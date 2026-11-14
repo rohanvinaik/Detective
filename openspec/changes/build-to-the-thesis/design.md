@@ -29,8 +29,9 @@ below quotes its warrant verbatim. The **source abbreviations** are:
 - **R**: a ruling, with its date and ledger entry, as recorded there. The founder's own words appear only after "the
   founder:", in quotation marks. Recorded wording that is the ledger's, not his, is given without quotation marks.
 
-The entry↔row mapping is mechanical, not declared: `python3 crosscheck.py LEDGER.md design.md` (run here) reports every
-ledger entry that names a build item but is missing from that item's row, and the reverse; it exits `1` on drift.
+The entry↔row mapping is mechanical, not declared: `python3 crosscheck.py LEDGER.md design.md ../../../docs/REPAIR_QUEUE_2026-10-24.json` (run
+here) reports every ledger entry that names a build item but is missing from that item's row, and every open issue
+whose queue placement and Issues line disagree; it exits `1` on drift.
 
 ---
 
@@ -238,7 +239,9 @@ grounding reproduces it.
 Each item lists:
 - **Warrant:** a verbatim quotation;
 - **Entries:** in the ledger (defects, plus the correct states the item moves);
-- **Issues:** existing (to update) or **new** (to file on approval);
+- **Issues:** existing (to update) or **new** (to file on approval). Placement's owner is the issue queue
+  (`docs/REPAIR_QUEUE_2026-10-24.json`: `build_disposition`, `build_items`, `acceptance_owner` on every open issue).
+  These lines mirror it, and `crosscheck.py` checks the mirror;
 - **Decision:** the pure decision and its codes;
 - **Acceptance:** the recorded defect no longer reproduces, measured.
 
@@ -258,7 +261,7 @@ Each item lists:
 - **Warrant:** K §10: "records observed kills, proven equivalences, and unresolved candidate-equivalents separately. A
   certificate modulo those candidates is conditional on their equivalence".
 - **Entries:** 18, 39, 42, 46, 54, 108, 121, 156, 157, 173.
-- **Issues:** W#53, D#110 (part), **new** (the partition and Wesker's kill rate).
+- **Issues:** W#53, D#110 (part), D#140 (part), **new** (the partition and Wesker's kill rate).
 - **Decision:**
   - the partition `total = value_killed + killable + crash_class + candidate_equivalent + proven_equivalent + manual +
     unclassified` (entry 173: today `crash_only_equivalent` is a sub-count of `candidate_equivalent`). The two new terms
@@ -351,7 +354,8 @@ value question open.**
   - CD §9.3: "Every consumer distinguishes all of a decision's codes";
   - CD §9.8.
 - **Entries:** 12, 15, 37, 46.
-- **Issues:** W#17, D#134.
+- **Issues:** D#134. W#17 (Detective reading the reach codes) was accepted on 2026-11-13; this item keeps its
+  cross-repo guard.
 - **Decision:**
   - every reach code Wesker emits has Detective's cause and remedy sentence, with a cross-repo guard;
   - `universe_size` comes from the measured population (one derivation with `universe_standing`);
@@ -387,7 +391,7 @@ value question open.**
     states and no stronger";
   - R 2026-09-26 (entry 28), as recorded: "disclose, never disable".
 - **Entries:** 28, 82.
-- **Issues:** D#98, D#140 (item 3), W#37 (its reporting half), **new**.
+- **Issues:** D#98, D#140 (item 3), W#37 (its reporting half), W#30, W#22 (part), **new**.
 - **Decision:**
   - the S3 record rides every verdict surface and record;
   - the certificate and every verdict name, at that function, the mutant population it speaks for, with stable mutant
@@ -427,7 +431,7 @@ value question open.**
     not arbitrary wall-clock on shifting resource baselines on different hardware";
   - NS Def. 1.4.
 - **Entries:** 14, 16, 21, 66, 67, 68, 78, 88, 100, 130, 147, 162.
-- **Issues:** W#27, D#80, D#130.
+- **Issues:** W#27, D#80, D#130, W#29 (part).
 - **Decision:**
   - effort is counted over all Python code a call executes, and is CPU time where C code or the target's threads run
     (scoped per S1's design point);
@@ -498,7 +502,7 @@ value question open.**
     declared by package directory;
   - K Def. 2.3: a kill compares $p(f(x))$ with $f(x)$, so an instrument running the mutated module is not measuring $f$.
 - **Entries:** 7, 11, 20, 27, 60, 61, 96, 113.
-- **Issues:** W#28, W#29.
+- **Issues:** W#28, W#29, W#52.
 - **Decision:**
   - in-process only when the target's module is observed NOT loaded by the instrument;
   - otherwise S2, with a distinct copy;
@@ -522,7 +526,7 @@ value question open.**
   - R 2026-11-13 (entry 34), as recorded: a cap below legitimate need is `2`; a runaway stop is crash class, `0` with
     the cause named. Narrowed on 2026-11-14: what is measured is a cap exceeded, not a runaway;
   - NS Def. 1.4.
-- **Entries:** 9, 11, 13, 44.
+- **Entries:** 9, 11, 13, 16, 44.
 - **Issues:** W#45, W#39, W#21.
 - **Decision:**
   - the original runs under the same cap. If it is also stopped, the cap is below need (`2`). If it fits, the mutant
@@ -604,7 +608,7 @@ value question open.**
 **B-reach-score: `tests_run == 0` split.**
 - **Warrant:** CD §3.1, row 1.
 - **Entries:** 27.
-- **Issues:** W#22 (likely).
+- **Issues:** W#22 (part).
 - **Decision:** no test exists, a scored gap (`no_test_ran`) · tests barred, named and not a gap (`barred`) ·
   subprocess-only, measured in the child via S2 or `incomplete_subprocess`.
 - **Acceptance:**

@@ -189,11 +189,21 @@
       "work_packages": [
         "B01"
       ],
-      "acceptance_state": "partial_2026_10_25",
+      "acceptance_state": "accepted_2026_11_13",
       "body_sha256": "1b7db2c01c1115fb02696b16be13e706c5b301074798334a0bbdb9741fd881ae",
       "latest_body_sha256": "86c93a62e93c27eab141a5b4f47412ba0a3c7a4ff8e17091381c37984d7c2fae",
-      "latest_state": "open",
-      "acceptance_receipt": "Partial 2026-10-25: (1) and (2) met through the CLI; (3) not met (a pre-existing pool thread reads as reach=complete with no lines)."
+      "latest_state": "closed",
+      "receipt_history": [
+        {
+          "acceptance_state": "partial_2026_10_25",
+          "receipt": "Partial 2026-10-25: (1) and (2) met through the CLI; (3) not met (a pre-existing pool thread reads as reach=complete with no lines).",
+          "retired": "replaced by a new --accept"
+        }
+      ],
+      "acceptance_receipt": "Closing comment 2026-11-13: Wesker 5a7b725 (incomplete_preexisting_thread), d878e76 (incomplete_subprocess), f811dd0 (the arc limit stated and pinned by test_arc_resolution_limit_intent.py), 47737bc (untyped); Detective f8205fc (reach_unobserved) and 99a6dcb (untyped counted by --check-strict). Regression list re-run on Wesker 8fcadfe. Audit: ledger entry 36 correct; the cross-repo code-pairing guard is build-to-the-thesis B-pairing.",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-13T01:56:12Z",
+      "closing_comment": "https://github.com/rohanvinaik/Wesker/issues/17#issuecomment-6841508152"
     },
     {
       "repository": "Wesker",
@@ -204,10 +214,14 @@
       "work_packages": [
         "B03"
       ],
-      "acceptance_state": "not_reaccepted_by_this_inventory",
+      "acceptance_state": "accepted_2026_11_13",
       "body_sha256": "19c3bd6d71a0e3cf36c843e4401475fcd50e5a71d82f1a6376ae520e04770fcc",
       "latest_body_sha256": "e8852b0639f130da0d54d4c6a0162b6bfcb69a72b2d7a79d1d15da57b142af72",
-      "latest_state": "open"
+      "latest_state": "closed",
+      "acceptance_receipt": "Closing comment 2026-11-13, Wesker 2e4865b / Detective f393268: on the fee fixture, @lru_cache fee --isolated went from a false 3-line gap to COMPLETE 15/15 (cdb9434: _definition_file follows the wrapper); the FEE alias --isolated COMPLETE 15/15; in-process names the decorator wrapper and routes --isolated. memo_reset_standing COMPLETE 7/7. Audit: ledger entry 6 (install_standing's not_proven renders installed) is build-to-the-thesis B-install/B-bind, task 0.15.",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-13T06:02:00Z",
+      "closing_comment": "https://github.com/rohanvinaik/Wesker/issues/18#issuecomment-6845515631"
     },
     {
       "repository": "Wesker",
@@ -221,7 +235,13 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "e13a5b073ebe586c0d6494ae96dada27a37e191be6b256bea07ffd63a5e2bf50",
       "latest_body_sha256": "92a21c8cbfb4c913fafc8bcff765227889151906604933bfe01078272eaca482",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "built_here",
+      "build_items": [
+        "B-cache"
+      ],
+      "acceptance_owner": "B-cache's acceptance, including this issue's partly warm case.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -235,7 +255,13 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "01c654b6dbcd82a48e9c08023806dcb46d31d4441af0a21f8b2f74d7647d6c15",
       "latest_body_sha256": "513ace09f75d07d446fdafd40bfcf6caf816f2668e25fbc8243b18b99c2709da",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "part_here",
+      "build_items": [
+        "B-memory"
+      ],
+      "acceptance_owner": "memory budgets in killable workers are B-memory and S2; streaming mutant plans is complete-paired-repair B09/B10.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -249,7 +275,14 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "a8e2d1356ec65bb43da84c304a4ef07f382586dde370ef20f866f11f2de567cd",
       "latest_body_sha256": "8860213989b61af83ea334b3f2e97982e1c573ca99d1cb5571107948f2c4ffb0",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "part_here",
+      "build_items": [
+        "B-reach-score",
+        "B-universe"
+      ],
+      "acceptance_owner": "the tests_run == 0 split is B-reach-score and the operator population on the verdict is B-universe; the site census itself is complete-paired-repair B04 (5.3).",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -264,7 +297,11 @@
       "body_sha256": "6604795ce3b08cf199fcf9457e5c7b0d32604e47dbfa8f82a7148f0c5d3d8336",
       "scope_note": "Repair presentation consumption; defer separately warranted static proof pruning.",
       "latest_body_sha256": "e59cd90834340d81f42dd977b68d562d9800403e6586c5009e875d206727c6d5",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B09; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -279,7 +316,13 @@
       "body_sha256": "4a0ff78451db96d607cdb29891dad9d4517f355134ba2d7c86e7a668cb010073",
       "latest_body_sha256": "b7373744fae95335c05459acffc8fb73d4df90c2392c37552c1ac9f22bc9cba3",
       "latest_state": "open",
-      "acceptance_receipt": "Partial 2026-10-25: the SAME check holds except steps_140m (a fixed 10 s isolated wall: P-cores COMPLETE vs taskpolicy -b UNGATEABLE). (c) the Mac Pro is not verifiable here. No timeout is counted as a kill."
+      "acceptance_receipt": "Partial 2026-10-25: the SAME check holds except steps_140m (a fixed 10 s isolated wall: P-cores COMPLETE vs taskpolicy -b UNGATEABLE). (c) the Mac Pro is not verifiable here. No timeout is counted as a kill.",
+      "build_disposition": "built_here",
+      "build_items": [
+        "B-effort"
+      ],
+      "acceptance_owner": "B-effort's acceptance: bounds in effort, the wall only a named hang detector.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -293,7 +336,13 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "c8d4d848e9f14616dddbe43ec92377cc47c3f5b87578c6dc5a4ad5fc833541ab",
       "latest_body_sha256": "3ae378af67db70bd2aca2192e9dd9e128cb07d12d5f965a66908a852dbddc78e",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "built_here",
+      "build_items": [
+        "B-instrument"
+      ],
+      "acceptance_owner": "B-instrument's acceptance: the target never shares module identity with the instrument.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -308,7 +357,16 @@
       "body_sha256": "85c5e374eeeb1c4b71b0d4d8dd8671429476f051d12e23077d5ce9507c2bf9df",
       "latest_body_sha256": "0d3edb618145061b11205e0aa63cce9f34757bc142982b240845747940e4e2ba",
       "latest_state": "open",
-      "acceptance_receipt": "Not met 2026-10-25: the 6ba533d spec-full timed out at 180 min; the stack dumps locate a permanent hang in Thread.start() -> _started.wait() from _run_test_with_timeout (issue comment)."
+      "acceptance_receipt": "Not met 2026-10-25: the 6ba533d spec-full timed out at 180 min; the stack dumps locate a permanent hang in Thread.start() -> _started.wait() from _run_test_with_timeout (issue comment).",
+      "build_disposition": "part_here",
+      "build_items": [
+        "B-instrument",
+        "B-merge",
+        "B-crash",
+        "B-effort"
+      ],
+      "acceptance_owner": "this issue's own acceptance: a full self-measurement completes and reports.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -323,7 +381,13 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "9cd9867dad99b71be25f332f1d87259a951137c9fc6655c3e5e498d1936c8e6f",
       "latest_body_sha256": "344e155c814829306f7898f2974f8902f70bdd9e339da8bd5113e5884d56f83b",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "built_here",
+      "build_items": [
+        "B-universe"
+      ],
+      "acceptance_owner": "B-universe's acceptance: withheld annotation sites counted and named on the verdict.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -359,10 +423,14 @@
       "work_packages": [
         "B01"
       ],
-      "acceptance_state": "not_reaccepted_by_this_inventory",
+      "acceptance_state": "accepted_2026_11_12",
       "body_sha256": "bd89557be863706a1a5f166b2fe436e2850e3a5f1bf9882ed876b040df07876a",
       "latest_body_sha256": "9c393c91b5e79fc08bf473b6957386eb6435ea0bfc1f2fdeb9231427e61bae41",
-      "latest_state": "open"
+      "latest_state": "closed",
+      "acceptance_receipt": "Closing comment 2026-11-12, re-run on f7b4b67 under 3.14 and 3.12: AST ownership guards (Wesker aed82d8, Detective 64732f6); per-TestId lines and arcs equal in-process vs isolated beside a foreign monitoring tool (c6718a2), a setprofile hook, cProfile and coverage.py (e445e79); B01 rows tested (e94fd07). Audit: ledger entries 88 and 100 correct.",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-12T20:15:54Z",
+      "closing_comment": "https://github.com/rohanvinaik/Wesker/issues/32#issuecomment-6834818803"
     },
     {
       "repository": "Wesker",
@@ -376,7 +444,13 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "04f1240f72d9e0a876758a97d53458fe13c31270c5f62bef38c62e24e754385e",
       "latest_body_sha256": "04f1240f72d9e0a876758a97d53458fe13c31270c5f62bef38c62e24e754385e",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "part_here",
+      "build_items": [
+        "B-merge"
+      ],
+      "acceptance_owner": "function scheduling and shard agreement are B-merge; the spawn executor, its plain-data protocol and serial-versus-parallel equality are complete-paired-repair B10 (11.1).",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -416,7 +490,11 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "2a4d04ffb3109a98141312f22cc7694b281db461adc9fb474ff647b2d605a414",
       "latest_body_sha256": "fc9bbe132bbe932423fe07f2e2a50afca9854fd164c9f05a7d9fb246d867eccc",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B00, B12; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -428,7 +506,11 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "0c3dad7114fc226d7312f9ab846ad6cd1e3d9f2eb280bb7c1247839b307ada88",
       "latest_body_sha256": "ddecbc20741822a6f9b866b8f92c9aa4563fd3bce99341f649e7061133d78642",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "tracking",
+      "build_items": [],
+      "acceptance_owner": "an index issue: closes when the issues it indexes do.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -443,7 +525,14 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "57cafc0fc400bfaab454241b2b59ca90a24dcffc8e3ca029113625930e321fc4",
       "latest_body_sha256": "57cafc0fc400bfaab454241b2b59ca90a24dcffc8e3ca029113625930e321fc4",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "part_here",
+      "build_items": [
+        "B-redundant",
+        "B-universe"
+      ],
+      "acceptance_owner": "never redundant where narrowing is unsupported (B-redundant), named on the verdict (B-universe); the narrowing operator is complete-paired-repair B06 (14.3a D4).",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -476,7 +565,13 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "3d5fefa027230450e9797907674a5255755123955eacbe3b0cc7d2b239ca8dc2",
       "latest_body_sha256": "3a70ecc1a2e0c9b96b305f77b0893cec63f25ac5d038ef5e390788e92c4f8cda",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "built_here",
+      "build_items": [
+        "B-memory"
+      ],
+      "acceptance_owner": "B-memory's acceptance on itertoolz.py.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -490,7 +585,11 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "b4077196ded8b4f86efa76c76aa2185c9edea8dab8feeca6e69eca678990852e",
       "latest_body_sha256": "d052c710f3a49ced4170fcd63e84af06d5320f0c685ab5155ec6857ee517c76e",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B09; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -505,7 +604,11 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "b617e2207bf1dfaef700a6eb236890291b5b0d528d4410bbcd0203b538fc5b6a",
       "latest_body_sha256": "ef422e8e3805eeb46a57a1da44ae3fa539d54ca7c564f418cf54c90eda0ee764",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B00, B09; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -519,7 +622,11 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "128b10e17f527e0525dd39634c5f8ac86868a659ad27fc1d677ae8219ca713c1",
       "latest_body_sha256": "e7c6827fb23751e8050baa594b367628673fa1bc4236cc7ae41fc20780b0eb74",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B09; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -533,7 +640,11 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "be3792e988cc59984991d9bf793d84babaa500e4f7ef4c645b3bf81b494f90b9",
       "latest_body_sha256": "be3792e988cc59984991d9bf793d84babaa500e4f7ef4c645b3bf81b494f90b9",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B12; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -548,7 +659,11 @@
       "body_sha256": "e76ac1d8e5ae345ee388c2889f6404eb0b330b4a214d7af8dd90e70596954b90",
       "latest_body_sha256": "14d0562ba401b1e719f354369b10d5245c0e297cc94728388efbc246ac987613",
       "latest_state": "open",
-      "acceptance_receipt": "Partial 2026-10-25: of 38 operators, 30 built, 2 partial, 2 realized by others, 4 unsupported; families (i)-(iv) accepted; AC1-AC3 not met as written."
+      "acceptance_receipt": "Partial 2026-10-25: of 38 operators, 30 built, 2 partial, 2 realized by others, 4 unsupported; families (i)-(iv) accepted; AC1-AC3 not met as written.",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B06; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -563,7 +678,13 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "4a2ee1d5138b32a4cc0da1f2e30fe08cacfffd9bbdaa93456c09e7c868e67049",
       "latest_body_sha256": "9af0c9c9d77c16e4f9b42b5bdd95c9edd297847a9402c82b87f4ab690f8679fd",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "built_here",
+      "build_items": [
+        "B-memory"
+      ],
+      "acceptance_owner": "B-memory's acceptance, with S2's unenforced cap named on the verdict.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -575,10 +696,14 @@
         "B00",
         "B03"
       ],
-      "acceptance_state": "not_reaccepted_by_this_inventory",
+      "acceptance_state": "accepted_2026_11_13",
       "body_sha256": "06a98f6484a11250b4accc3612b2f5c7df1cc99455cf407b3abc0d8064cb3cf3",
       "latest_body_sha256": "e05bbf950c0a70768dc214bb2a771b4b74cb558deb8207a6df635de5baf3cdff",
-      "latest_state": "open"
+      "latest_state": "closed",
+      "acceptance_receipt": "Closing comment 2026-11-13, 173736a (on main since 6d8e13e): standalone_load_standing real_name|standalone|unconstructible; reproduced harness_error [4] before, not_entered 4 (no_reach_data) after; the acceptance met on all three paths (daad6cf in-process, worker import, worker standalone). Audit: ledger entry 8 (unconstructible carried as harness_error; the worker's import regime) is build-to-the-thesis B-load, task 0.21.",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-13T03:39:29Z",
+      "closing_comment": "https://github.com/rohanvinaik/Wesker/issues/46#issuecomment-6843080378"
     },
     {
       "repository": "Detective",
@@ -591,7 +716,11 @@
       "body_sha256": "2e6f6cd59f6cb2dbd82c725f29255eb2b3fa5b7896eca89fe3d5748a1aa078de",
       "deferred_scope": "Object constructor/fixture models",
       "latest_body_sha256": "2e6f6cd59f6cb2dbd82c725f29255eb2b3fa5b7896eca89fe3d5748a1aa078de",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "a deferred addition: its own proposal when started.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -604,7 +733,11 @@
       "body_sha256": "4cdb4cb2bfce88761ecf1e9b5fd7932144750511714c0791133fc0477be37c7e",
       "deferred_scope": "Meaning-based ledger retention",
       "latest_body_sha256": "4cdb4cb2bfce88761ecf1e9b5fd7932144750511714c0791133fc0477be37c7e",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "a deferred addition: its own proposal when started.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -617,7 +750,11 @@
       "body_sha256": "f86d26023cfa0f5b8366f0d627a970ccbe7fa2e6575fedf4204385a8d2d7a534",
       "deferred_scope": "New drop-to-synthesis machinery",
       "latest_body_sha256": "f86d26023cfa0f5b8366f0d627a970ccbe7fa2e6575fedf4204385a8d2d7a534",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "a deferred addition: its own proposal when started.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -631,7 +768,11 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "3271bd2d08a49979426da3552647f229c52e28db1a72f41fc60da6a73a278b78",
       "latest_body_sha256": "3271bd2d08a49979426da3552647f229c52e28db1a72f41fc60da6a73a278b78",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B12; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -643,10 +784,14 @@
         "B02",
         "B05"
       ],
-      "acceptance_state": "not_reaccepted_by_this_inventory",
+      "acceptance_state": "accepted_2026_11_12",
       "body_sha256": "3d73c8706712460d96719cf83a4607501c2df59d21133ed577a46e8cbf0d282e",
       "latest_body_sha256": "1f605e4399758cb2e8b1885ece9dcfff7c15b4c62ce73f02932f477af24db265",
-      "latest_state": "open"
+      "latest_state": "closed",
+      "acceptance_receipt": "Closing comment 2026-11-12, ca1cf3b (main at 82ace29): satisfiable repr assertions, each naming its mutant; FINAL reads 'N killable (no value pin)' (_final_banner COMPLETE 10/10); integrator re-run on spread_ratio: COMPLETE modulo 2 crash-only value gaps, 12/12, pins assert repr(result) == 'nan'. Audit: ledger entry 38 correct; its lead (repr pins hash-order dependent) is build-to-the-thesis task 0.23 -> B-golden.",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-12T01:29:28Z",
+      "closing_comment": "https://github.com/rohanvinaik/Detective/issues/76#issuecomment-6811681622"
     },
     {
       "repository": "Detective",
@@ -657,11 +802,21 @@
       "work_packages": [
         "B03"
       ],
-      "acceptance_state": "partial_2026_10_25",
+      "acceptance_state": "accepted_2026_11_12",
       "body_sha256": "8035a8cb4498d565735618864977aac498a853bea20969f07c239e3ae706e668",
       "latest_body_sha256": "4fcf345f008a6985067a0683a0d972384ee03cecfeb261760b5ab4c2c392279c",
-      "latest_state": "open",
-      "acceptance_receipt": "Partial 2026-10-25: item 1 met for four causes; item 2's premise no longer holds; items 3 and 5 not met on natural forms (routing); the decorator_wrapper repair cannot work."
+      "latest_state": "closed",
+      "receipt_history": [
+        {
+          "acceptance_state": "partial_2026_10_25",
+          "receipt": "Partial 2026-10-25: item 1 met for four causes; item 2's premise no longer holds; items 3 and 5 not met on natural forms (routing); the decorator_wrapper repair cannot work.",
+          "retired": "replaced by a new --accept"
+        }
+      ],
+      "acceptance_receipt": "Closing comment 2026-11-12, main at 82ace29: alias reach consulted (9a3be95, with the package __init__ anchor fix); the decorator_wrapper repair sentence true (cd7ddec; test_decorator_wrapper_repair_is_true_intent.py 2 of 3 fail with the old sentence); module-constant reach consulted. test_static_route_completeness_intent.py: 22 tests, the 12 end-to-end fail with routing disarmed; 3.14 and 3.12. Audit: ledger entry 43: the test side is per file (correct); the module side still closes by simple name: build-to-the-thesis B-route.",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-12T01:29:16Z",
+      "closing_comment": "https://github.com/rohanvinaik/Detective/issues/77#issuecomment-6811678619"
     },
     {
       "repository": "Detective",
@@ -700,7 +855,11 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "286d8ae425755c9740a216f3b8d06e12063ef578efa6edc1d51e16c850bd5136",
       "latest_body_sha256": "48d0399bfea4709837837118bcb54764603c14d58f0b60fb7b4cda98fdb97568",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B12; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -716,7 +875,13 @@
       "body_sha256": "a7bcc9eb98da22ab662785510f3744a63d85321714d2a4816213b2c443bc7153",
       "latest_body_sha256": "eefd9bdcc10e5792f111503c2d7ee7fd89e2e187a5530e03c6a7891edccf0d89",
       "latest_state": "open",
-      "acceptance_receipt": "Partial 2026-10-25: (1) the strict gate fails only on a repairable no-verdict cause (founder ruling) and (2) the witness budget uses Wesker's calibrated constants (01337aa). Open: the original's probe cap, the named outcomes, and (3) the harvest step budget."
+      "acceptance_receipt": "Partial 2026-10-25: (1) the strict gate fails only on a repairable no-verdict cause (founder ruling) and (2) the witness budget uses Wesker's calibrated constants (01337aa). Open: the original's probe cap, the named outcomes, and (3) the harvest step budget.",
+      "build_disposition": "built_here",
+      "build_items": [
+        "B-effort"
+      ],
+      "acceptance_owner": "B-effort's acceptance, plus this issue's own: the witness search and the harvest on step budgets.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -730,7 +895,11 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "0bd1aa7fedfbc2df78be15efc6111861a9f48204203cd0bc9a93205feea00862",
       "latest_body_sha256": "0bd1aa7fedfbc2df78be15efc6111861a9f48204203cd0bc9a93205feea00862",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B07; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -744,7 +913,11 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "c01b3266537ca3ca69750a76de1842f857bc555425b5b304a284720461991670",
       "latest_body_sha256": "c01b3266537ca3ca69750a76de1842f857bc555425b5b304a284720461991670",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B07; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -758,7 +931,13 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "1825a8dc081f0d1fee5ac43a057ef48424e0759a5ae25b2eea69720b03129143",
       "latest_body_sha256": "324e55527c623c17fe2ee97da7150885f4914d93913ea8207d5d5713e168f143",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "built_here",
+      "build_items": [
+        "B-cache"
+      ],
+      "acceptance_owner": "B-cache's acceptance (verify first, then propagate; never served from source alone).",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -772,7 +951,11 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "d406f62b459933e14a325f9199f0c57c9cce4b42c89ebc12722e5ea888276c81",
       "latest_body_sha256": "d406f62b459933e14a325f9199f0c57c9cce4b42c89ebc12722e5ea888276c81",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B10; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -787,7 +970,11 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "971b118003de834c5d45637f70f77cf1455fe827c6430472eff4e610f5331574",
       "latest_body_sha256": "0794f8eeaa42ae12ea4949ed982a6bb2b70b7e4faf0434c36c82108ff7fdb740",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B08, B10; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -798,10 +985,14 @@
       "work_packages": [
         "B03"
       ],
-      "acceptance_state": "not_reaccepted_by_this_inventory",
+      "acceptance_state": "accepted_2026_11_11",
       "body_sha256": "d0cb36fd0f94c4fcfefff100fdaff83396b0ccae9ac9d98ca8eab4559ffabfd7",
       "latest_body_sha256": "d0cb36fd0f94c4fcfefff100fdaff83396b0ccae9ac9d98ca8eab4559ffabfd7",
-      "latest_state": "open"
+      "latest_state": "closed",
+      "acceptance_receipt": "Closing comment 2026-11-11: e0ad9e4 (process_state.py snapshot and restore at the outermost entry), b754547 (every library entry wrapped, guard test); re-run: 54 pairs, victim green 54/54 armed, 50/54 disarmed. Audit: ledger entry 60 correct (between profiles; between mutant evaluations is build-to-the-thesis B-control).",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-11T20:33:38Z",
+      "closing_comment": "https://github.com/rohanvinaik/Detective/issues/86#issuecomment-6806542003"
     },
     {
       "repository": "Detective",
@@ -815,7 +1006,11 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "df681938eaab537f3f59f946ba18545a2ecf66d2a7173936da5a7cba435009a1",
       "latest_body_sha256": "df681938eaab537f3f59f946ba18545a2ecf66d2a7173936da5a7cba435009a1",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B09; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -830,7 +1025,11 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "1a0b868eb2f907e7b460a7725a0919e3dc874b482676b8169cb547f7c2b31c47",
       "latest_body_sha256": "2065580e1f63365b68b9eff91155373741787873b3cff68bef740e8a9600b623",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B00, B12; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -844,7 +1043,11 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "31deeee4440e39a23dfdfbefafc3eb0f3797a6eee027bc3a3052181e0449abc1",
       "latest_body_sha256": "b9d44662f49785c231a303b4ecc162c60fea7c2c3cb15479ce18ebf853debc55",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B05; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -857,7 +1060,11 @@
       "body_sha256": "5fb6fb187c5707fa1016fe105068440ba2ea62c9dc7469992ba8950f85784202",
       "deferred_scope": "Effect archetypes and explicit world models",
       "latest_body_sha256": "d6c60c59b8d6fab417769b00ca99e7632ac5ce71025a7a1f459952299d0706d3",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "a deferred addition: its own proposal when started.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -921,10 +1128,14 @@
       "work_packages": [
         "B05"
       ],
-      "acceptance_state": "not_reaccepted_by_this_inventory",
+      "acceptance_state": "accepted_2026_11_13",
       "body_sha256": "92272054b984bb311c30a85d10b91d0c14a4760cbff1e69b9130473e4094f374",
       "latest_body_sha256": "92272054b984bb311c30a85d10b91d0c14a4760cbff1e69b9130473e4094f374",
-      "latest_state": "open"
+      "latest_state": "closed",
+      "acceptance_receipt": "Closing comment 2026-11-13, 607faa7 (pushed in a817b1d): test_consumer_distinction_intent.py's OPEN holds 0 entries, measured 2026-11-13 under 3.14 and 3.12; obligation_portability COMPLETE 17/17, abstain_reason COMPLETE 29/29, array_source_disposition COMPLETE modulo 1, 57/58. Audit: ledger entry 103 (the invariant-3 guard) correct.",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-13T01:13:30Z",
+      "closing_comment": "https://github.com/rohanvinaik/Detective/issues/93#issuecomment-6840813054"
     },
     {
       "repository": "Detective",
@@ -938,7 +1149,13 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "302d75e494bf7d50077a19c645e60d196aeabd1fd1f1144cc91a127ef4fbfa36",
       "latest_body_sha256": "302d75e494bf7d50077a19c645e60d196aeabd1fd1f1144cc91a127ef4fbfa36",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "part_here",
+      "build_items": [
+        "B-receiver"
+      ],
+      "acceptance_owner": "B-receiver takes TargetBinding.receiver_params off the guard's OPEN list; the rest of the list is complete-paired-repair 6.4.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -952,7 +1169,13 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "0efba949e3db0c18e053557d8b61c4d6f438fc5aa73a145cbbe8dd425c84b27b",
       "latest_body_sha256": "0efba949e3db0c18e053557d8b61c4d6f438fc5aa73a145cbbe8dd425c84b27b",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "built_here",
+      "build_items": [
+        "B-faults"
+      ],
+      "acceptance_owner": "B-faults' acceptance: FAULT_OPEN empty, and a planted clean-default read fails the guard.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -963,10 +1186,14 @@
       "work_packages": [
         "B05"
       ],
-      "acceptance_state": "not_reaccepted_by_this_inventory",
+      "acceptance_state": "accepted_2026_11_12",
       "body_sha256": "2080233cd4f27448749ba68b6891585ec459f1e40db16953cfa4c62e41802afe",
       "latest_body_sha256": "2080233cd4f27448749ba68b6891585ec459f1e40db16953cfa4c62e41802afe",
-      "latest_state": "open"
+      "latest_state": "closed",
+      "acceptance_receipt": "Closing comment 2026-11-12, cf8c2d5 (re-run on Detective eb208d4 / Wesker f7b4b67): purity.process_state_read; the issue's numeric_backend_for case prints 'golden refused - reads process state via sys.modules' and writes no test. Audit: ledger entries 25 and 34: refusal decided from a static scan and per function, and DO THIS still asks for --input the refusal refuses again (this comment's own finding): build-to-the-thesis B-golden.",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-12T20:16:23Z",
+      "closing_comment": "https://github.com/rohanvinaik/Detective/issues/96#issuecomment-6834829294"
     },
     {
       "repository": "Detective",
@@ -979,7 +1206,11 @@
       "body_sha256": "c1ded01129fb92caa8c8c5d0115c9c8074d59b486a127928c34a2f36ab8930aa",
       "deferred_scope": "New explain command",
       "latest_body_sha256": "c1ded01129fb92caa8c8c5d0115c9c8074d59b486a127928c34a2f36ab8930aa",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "a deferred addition: its own proposal when started.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -993,7 +1224,13 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "bdefd6b8346cd4da58c9f24209469e6e46a49eee5e25e41dcdd1e6d29ac31ab2",
       "latest_body_sha256": "bdefd6b8346cd4da58c9f24209469e6e46a49eee5e25e41dcdd1e6d29ac31ab2",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "part_here",
+      "build_items": [
+        "B-universe"
+      ],
+      "acceptance_owner": "regime and doctor disclose (ledger entry 28, correct); B-universe puts the disclosure on every verdict surface. Closed on this issue's own acceptance, re-run.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -1005,7 +1242,11 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "d767526353a62316adbfc3611ad195db4aff94577bc290d1ad0fcb2d096ca244",
       "latest_body_sha256": "63e0a760b441e4b00e552e6cfba8a2bd20d0199452d1213380dd966d24c85788",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "tracking",
+      "build_items": [],
+      "acceptance_owner": "an index issue: closes when the issues it indexes do.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -1019,7 +1260,13 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "3a8f82e934ad89df1901837d895627c3a0bd85bda47f2ca7b6c456b4905ceab8",
       "latest_body_sha256": "8e3e773c2a9ab0c205ea4dd87f0853308c3c3e29690ab08efd7645402d4ded88",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "built_here",
+      "build_items": [
+        "B-cache"
+      ],
+      "acceptance_owner": "B-cache's acceptance (the /tmp/vcprobe probe; cold, warm and partly warm identical).",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -1030,10 +1277,14 @@
       "work_packages": [
         "B05"
       ],
-      "acceptance_state": "not_reaccepted_by_this_inventory",
+      "acceptance_state": "accepted_2026_11_12",
       "body_sha256": "9364170350e8987e4d9ad0cd49ed2b0008442340fa11a5929fc57655298bdebd",
       "latest_body_sha256": "01d8516c608ccf20d9ac13cb63b77951a8074198fa6e3be581b7bff9140b16a9",
-      "latest_state": "open"
+      "latest_state": "closed",
+      "acceptance_receipt": "Closing comment 2026-11-12, 83bb5fc (main at e6881a5): environment_gate_kind COMPLETE 21/21; converge_next_action gains declare_clock, declare_env, environment_fixture; integrator re-run on stamp(label): run 1 DO THIS --clock 1700000000.0, run 2 COMPLETE under clock=1700000000.0, 3/3. Then a3eb46c (2026-11-13, ledger entry 2). Audit: ledger entry 45: the fixture hand-back yields to a killable witness no golden can pin: build-to-the-thesis B-golden.",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-12T01:07:04Z",
+      "closing_comment": "https://github.com/rohanvinaik/Detective/issues/101#issuecomment-6811324126"
     },
     {
       "repository": "Detective",
@@ -1049,7 +1300,11 @@
       "body_sha256": "c9c0dd77c8d35f060a687516443f10f48cd74cbbf608fc93b8cc485400bd5d86",
       "scope_note": "Repair existing identity, transaction and action/ledger paths; defer new scope to #135/#136.",
       "latest_body_sha256": "40b292361482ea0ad58e8334aba43a799c7c8ff9ebb3ca17944a8decad8ab72c",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "tracking",
+      "build_items": [],
+      "acceptance_owner": "an index issue: closes when the issues it indexes do.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -1061,10 +1316,14 @@
         "B03",
         "B08"
       ],
-      "acceptance_state": "not_reaccepted_by_this_inventory",
+      "acceptance_state": "accepted_2026_11_11",
       "body_sha256": "43fa3a9f7422c36d8334121ce3c56db00d71050101250b51178d430b85fd4d2b",
       "latest_body_sha256": "f3dcbf078e1ad853c957c1df18f101e914494c1a2ddc36520f9fe295197a92a5",
-      "latest_state": "open"
+      "latest_state": "closed",
+      "acceptance_receipt": "Closing comment 2026-11-11, c62c790 (59a38ce re-checks in a new process): removal_recheck_standing measured|not_run|collection_short|collection_extra; removal_basis_disposition unchanged|changed|unrecorded; integrator re-run on the issue's fixture. Audit: ledger entry 53 correct.",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-11T21:41:03Z",
+      "closing_comment": "https://github.com/rohanvinaik/Detective/issues/104#issuecomment-6807694564"
     },
     {
       "repository": "Detective",
@@ -1094,10 +1353,14 @@
         "B03",
         "B08"
       ],
-      "acceptance_state": "not_reaccepted_by_this_inventory",
+      "acceptance_state": "accepted_2026_11_12",
       "body_sha256": "f1d0535a6bdcd6cbc66a57a95c9fd8a3f052981cf92d6cca084cf319cd1271a9",
       "latest_body_sha256": "f1d0535a6bdcd6cbc66a57a95c9fd8a3f052981cf92d6cca084cf319cd1271a9",
-      "latest_state": "open"
+      "latest_state": "closed",
+      "acceptance_receipt": "Closing comment 2026-11-12, 9a3be95 and e0ea528 (main at 82ace29): a static name closure per test file (module_bindings, reacher_names, file_role, file_reacher_names); a computed getattr named not_consulted_dynamic; the verdict cache keyed on a routing revision; integrator re-run cold and warm. Audit: ledger entries 43 and 48: the module side by simple name is build-to-the-thesis B-route; named-but-unconsulted tests are B-consult.",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-12T01:29:08Z",
+      "closing_comment": "https://github.com/rohanvinaik/Detective/issues/107#issuecomment-6811676597"
     },
     {
       "repository": "Detective",
@@ -1108,10 +1371,14 @@
       "work_packages": [
         "B02"
       ],
-      "acceptance_state": "not_reaccepted_by_this_inventory",
+      "acceptance_state": "accepted_2026_11_13",
       "body_sha256": "d23d616a2f04086a1bc5e883cf837f6d31b13b54c6da0fd136e1b894203555b8",
       "latest_body_sha256": "f3ab3b3577effd4416b9c7cbbe77bb145147100e137f256bc4398219946e369b",
-      "latest_state": "open"
+      "latest_state": "closed",
+      "acceptance_receipt": "Closing comment 2026-11-13, 7784c2a (pushed in f393268): test_recursive_accumulator_converge_intent.py drives the CLI: inside its deadline, no cut, gateable, every witness an entry state, one FINAL agreeing with --json; converges under 2 s; fails with 1ca0202 and 219a062 disarmed; 540 passed under 3.14 and 3.12 across the Wave 3 intent files. Clauses 1 and 2 measured 2026-10-26.",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-13T06:02:18Z",
+      "closing_comment": "https://github.com/rohanvinaik/Detective/issues/108#issuecomment-6845519964"
     },
     {
       "repository": "Detective",
@@ -1124,7 +1391,11 @@
       "body_sha256": "6d06b38af498f3d230f42e507509ae503491cf6441fb95d662e6233d87f3df40",
       "deferred_scope": "Broader content/constant-directed synthesis",
       "latest_body_sha256": "6d06b38af498f3d230f42e507509ae503491cf6441fb95d662e6233d87f3df40",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "a deferred addition: its own proposal when started.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -1139,7 +1410,13 @@
       "body_sha256": "c061f26afabd0fc5ec67a00a797149293031564cf62388635e19f769b987f4b8",
       "scope_note": "Repair crash-only reporting/flag eligibility; defer expanded search capability with #109.",
       "latest_body_sha256": "f890eaa7e073d0b2e3a77ef8e6a1f3d36be480db44e23ca45f3e168300864432",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "part_here",
+      "build_items": [
+        "B-classes"
+      ],
+      "acceptance_owner": "flag admission and the partition are B-classes; the expanded literal search stays deferred with #109.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -1201,10 +1478,14 @@
       "work_packages": [
         "B03"
       ],
-      "acceptance_state": "not_reaccepted_by_this_inventory",
+      "acceptance_state": "accepted_2026_11_11",
       "body_sha256": "8054a7f66b2bb8e78352e680fb119d97f36df9373e0d40933321b2fb3ede8887",
       "latest_body_sha256": "780cbbce1935b86c8cac8b9c54446a3838e340acd9c363378e4df7aa928a732a",
-      "latest_state": "open"
+      "latest_state": "closed",
+      "acceptance_receipt": "Closing comment 2026-11-11, 1091290 (main at c62c790): equivalence.distinguishing_fact value_witness|suite_crash|search_crash|none; integrator re-run of audit 'expr.py::attach': the four suite-killed mutants listed under detected-by and never offered; flag on ARITHMETIC_8fc3babf refused, exit 1; a genuine candidate's flag recorded. Audit: ledger entry 54 correct; flag admission's default-admit of an unknown fact is build-to-the-thesis B-classes.",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-11T21:42:26Z",
+      "closing_comment": "https://github.com/rohanvinaik/Detective/issues/113#issuecomment-6807721063"
     },
     {
       "repository": "Detective",
@@ -1234,11 +1515,21 @@
         "B00",
         "B04"
       ],
-      "acceptance_state": "reopened_2026_10_26",
+      "acceptance_state": "accepted_2026_11_12",
       "body_sha256": "a69d20a7e2d435ec33c214187c083b5cd76d2729b9285cb11b769b104258c750",
       "latest_body_sha256": "a69d20a7e2d435ec33c214187c083b5cd76d2729b9285cb11b769b104258c750",
-      "latest_state": "open",
-      "acceptance_receipt": "Closed 2026-10-25 (2253c2b); reopened 2026-10-26: diagnose --two-sign prints its next commands without --two-sign, so the Expected is not met. https://github.com/rohanvinaik/Detective/issues/115#issuecomment-6413845109"
+      "latest_state": "closed",
+      "receipt_history": [
+        {
+          "acceptance_state": "reopened_2026_10_26",
+          "receipt": "Closed 2026-10-25 (2253c2b); reopened 2026-10-26: diagnose --two-sign prints its next commands without --two-sign, so the Expected is not met. https://github.com/rohanvinaik/Detective/issues/115#issuecomment-6413845109",
+          "retired": "replaced by a new --accept"
+        }
+      ],
+      "acceptance_receipt": "Closing comment 2026-11-12, 6529d5b (main at e6881a5): every printed next command goes through _carried_argv/_command_text with UniverseOptions; integrator re-run: diagnose --two-sign -> DO THIS converge ... --two-sign, and audit, decompose, --remove, --plan, flag --line likewise. Audit: ledger entry 82 correct.",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-12T01:06:55Z",
+      "closing_comment": "https://github.com/rohanvinaik/Detective/issues/115#issuecomment-6811321370"
     },
     {
       "repository": "Detective",
@@ -1325,7 +1616,11 @@
       "body_sha256": "bc351d17ca2689681f8265729b227efca49293d506115f04ccfb18f5c6b26de5",
       "latest_body_sha256": "a228ceb177d6ba671416a4afa52833c70f1105ae3576b3c2e1572f13fb189b19",
       "latest_state": "open",
-      "acceptance_receipt": "Progress 2026-10-25 in the issue: built / partial / unsupported members listed (Wesker 6ba533d)."
+      "acceptance_receipt": "Progress 2026-10-25 in the issue: built / partial / unsupported members listed (Wesker 6ba533d).",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B06; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -1340,7 +1635,11 @@
       "body_sha256": "b4f27b6c473c4be52877bc360eb1e5504611a0fe608d46dc65cd3eca8493e4fc",
       "latest_body_sha256": "6b3df2838de38977b9cd5734da652631c0a0d2c451c99c1f1d0dc04117ea6c01",
       "latest_state": "open",
-      "acceptance_receipt": "Progress 2026-10-25 in the issue: built / partial / unsupported members listed (Wesker 6ba533d)."
+      "acceptance_receipt": "Progress 2026-10-25 in the issue: built / partial / unsupported members listed (Wesker 6ba533d).",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B06; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -1355,7 +1654,11 @@
       "body_sha256": "253a5ccc3bc8734c402cd939eb282bf53480fe9509b927693db17e4feff3d932",
       "latest_body_sha256": "78adf84c14683858ca74fb5557045fd3dbe818ca12aaa5c67c410697c7b9f643",
       "latest_state": "open",
-      "acceptance_receipt": "Progress 2026-10-25 in the issue: built / partial / unsupported members listed (Wesker 6ba533d)."
+      "acceptance_receipt": "Progress 2026-10-25 in the issue: built / partial / unsupported members listed (Wesker 6ba533d).",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B06; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -1370,7 +1673,11 @@
       "body_sha256": "9cefa83f2038be0f0a719c58eac7bc77caa9280dc92d835bf8ec9add805222aa",
       "latest_body_sha256": "ba00ecc62e582df113582e6683ec05142bfe7cbd586f480ee22118ed55763209",
       "latest_state": "open",
-      "acceptance_receipt": "Progress 2026-10-25 in the issue: built / partial / unsupported members listed (Wesker 6ba533d)."
+      "acceptance_receipt": "Progress 2026-10-25 in the issue: built / partial / unsupported members listed (Wesker 6ba533d).",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B06; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -1451,10 +1758,14 @@
         "B00",
         "B02"
       ],
-      "acceptance_state": "not_reaccepted_by_this_inventory",
+      "acceptance_state": "accepted_2026_11_11",
       "body_sha256": "05c002932d4eafbfd4e6403fecf6d8fddf968f5decfdee8bbe484e7a62060ed7",
       "latest_body_sha256": "c9fe11f6121539861d2242becc2a7f0fe122bea61a7b288ebef3a76052798da6",
-      "latest_state": "open"
+      "latest_state": "closed",
+      "acceptance_receipt": "Closing comment 2026-11-11, main at c62c790 with Wesker fb2f8b4 (Wesker#55): 28 mutants, 22 killed, 6 survived, 0 rows differing; converge and --isolated both end COMPLETE modulo 7 unproven-equivalent and 3 crash-only, 22/28; 1da374b names original_also_fails. Audit: ledger entries 52 and 56 contest the control's state and shared_state's routing: build-to-the-thesis B-control (tasks 0.7, 0.8).",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-11T21:39:25Z",
+      "closing_comment": "https://github.com/rohanvinaik/Detective/issues/127#issuecomment-6807662772"
     },
     {
       "repository": "Detective",
@@ -1513,7 +1824,13 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "77d99af7eb94d5d96ab2848176c67882150bf23039ce52c62c372711aa53de17",
       "latest_body_sha256": "4ad8d72628db987abd5d445f6324c0978b4747fa0aee099882daef9887d450cb",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "part_here",
+      "build_items": [
+        "B-effort"
+      ],
+      "acceptance_owner": "the step budget in _outcome is B-effort; worker-thread reuse is performance work (complete-paired-repair B09).",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -1528,7 +1845,11 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "38e4a91c6c8ea301caa30f8a2bb3784a496cd19a44c3b2bf531253d12b8a1654",
       "latest_body_sha256": "09ef807681877b8a248e2f86eb9fd47bf52900de388c27f7189b1cec4df22566",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B00, B09; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -1542,7 +1863,11 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "e92ee2de666b42decef01cf21c3fffd2460bcd91ec1ccefec467bc10cdc425cf",
       "latest_body_sha256": "e92ee2de666b42decef01cf21c3fffd2460bcd91ec1ccefec467bc10cdc425cf",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B12; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -1554,7 +1879,11 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "259ee9d3380546c9be1c5063adfe4ea99a8e45ed4bc5cda0cef247f8863842f4",
       "latest_body_sha256": "15fdf0bf3e128556dd6bd63665806e9a0dbf41cd39cf2a191825071c40884705",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "tracking",
+      "build_items": [],
+      "acceptance_owner": "an index issue: closes when the issues it indexes do.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -1568,7 +1897,13 @@
       "acceptance_state": "not_reaccepted_by_this_inventory",
       "body_sha256": "54bdfb2757b7b5c900d4b553412a5996e0c5ee2827805deef224304cdc68e4c2",
       "latest_body_sha256": "77b0ea2e0e9034bc85ec80ab6c6dc11d1460fb99196582eda674a14ec1d0090d",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "built_here",
+      "build_items": [
+        "B-pairing"
+      ],
+      "acceptance_owner": "B-pairing's acceptance: one derivation of the measured population and its count unit.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -1581,7 +1916,11 @@
       "body_sha256": "5793983220bcb5dbd2433377d33b640125416dede0444641ae3b09e9d528e669",
       "deferred_scope": "Certified negative residuals",
       "latest_body_sha256": "5793983220bcb5dbd2433377d33b640125416dede0444641ae3b09e9d528e669",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "a deferred addition: its own proposal when started.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -1594,7 +1933,11 @@
       "body_sha256": "435fbb47ad9d49e106ba64e0a1231f410300bd7a7938f0e3e0239306a0d96db0",
       "deferred_scope": "Sweep and additional supported row-editing forms",
       "latest_body_sha256": "435fbb47ad9d49e106ba64e0a1231f410300bd7a7938f0e3e0239306a0d96db0",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "a deferred addition: its own proposal when started.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -1608,7 +1951,11 @@
       "latest_body_sha256": "10ad0d7239023d4d1ca5878ae046e385297ad44eda0052b90a0423194ec3e73c",
       "latest_state": "open",
       "deferred_scope": "Optional declared construction contracts and policy-qualified operator interchange",
-      "proposal_change": "openspec/changes/declare-construction-contracts"
+      "proposal_change": "openspec/changes/declare-construction-contracts",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "a deferred addition: its own proposal when started (openspec/changes/declare-construction-contracts).",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -1646,7 +1993,15 @@
       ],
       "acceptance_state": "filed_2026_10_25",
       "latest_state": "open",
-      "latest_body_sha256": "92fa5ebf7ebcb31d7ff0fa77ac32ba08b78e0e41ba3143f1a4c434d24671e64b"
+      "latest_body_sha256": "92fa5ebf7ebcb31d7ff0fa77ac32ba08b78e0e41ba3143f1a4c434d24671e64b",
+      "build_disposition": "part_here",
+      "build_items": [
+        "B-history",
+        "B-universe",
+        "B-classes"
+      ],
+      "acceptance_owner": "item 1 is B-history, unbuilt operators named is B-universe, a killable mutant offered flag is B-classes; item 3's operators are complete-paired-repair B06.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -1659,7 +2014,13 @@
       ],
       "acceptance_state": "filed_2026_10_25",
       "latest_state": "open",
-      "latest_body_sha256": "e4ae5fa7fbb605cddd8ade5c7f945e41d54e96db01cec728a3421d58c5e530ed"
+      "latest_body_sha256": "e4ae5fa7fbb605cddd8ade5c7f945e41d54e96db01cec728a3421d58c5e530ed",
+      "build_disposition": "part_here",
+      "build_items": [
+        "B-identity"
+      ],
+      "acceptance_owner": "observed identity is B-identity; the one canonical serializer (14.3a D1) is complete-paired-repair.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -1670,9 +2031,13 @@
       "work_packages": [
         "B06"
       ],
-      "acceptance_state": "filed_2026_10_25",
-      "latest_state": "open",
-      "latest_body_sha256": "0e2f6d5af1e96880e419c2579576b707070ef5dae0cebf53bde689a5b9f7ad13"
+      "acceptance_state": "accepted_2026_11_11",
+      "latest_state": "closed",
+      "latest_body_sha256": "0e2f6d5af1e96880e419c2579576b707070ef5dae0cebf53bde689a5b9f7ad13",
+      "acceptance_receipt": "Closing comment 2026-11-11, 6e5c7fa (main at fb2f8b4): mu_minus.begin_test, stale_memory_standing COMPLETE 11/11; integrator re-run: a stale kill needs two calls in one test, credited to it, independent of order and subset, both modes; two-sign policy id 9+neg.f5a15364c11d -> 9+neg.1a13fddd1d5f. Audit: ledger entry 58 correct.",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-11T21:39:10Z",
+      "closing_comment": "https://github.com/rohanvinaik/Wesker/issues/49#issuecomment-6807657820"
     },
     {
       "repository": "Wesker",
@@ -1683,9 +2048,13 @@
       "work_packages": [
         "B03"
       ],
-      "acceptance_state": "filed_2026_10_25",
-      "latest_state": "open",
-      "latest_body_sha256": "78a19ecac6889a552f76df0a0b585e54bd011824f868b72304d545a4b828a7ed"
+      "acceptance_state": "accepted_2026_11_13",
+      "latest_state": "closed",
+      "latest_body_sha256": "78a19ecac6889a552f76df0a0b585e54bd011824f868b72304d545a4b828a7ed",
+      "acceptance_receipt": "Closing comment 2026-11-13, 4df4ccb (main since 6d8e13e): bare_binding_standing module_reserved|bindable; install_standing; real toolz 1.2.0: Compose.__name__ not_entered 8 -> not_installed 8, both modes. Audit: ledger entry 6: not_proven still reads installed, and a bare-name site should hold the original, not merely its name: build-to-the-thesis B-install and B-bind.",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-13T03:39:40Z",
+      "closing_comment": "https://github.com/rohanvinaik/Wesker/issues/50#issuecomment-6843083018"
     },
     {
       "repository": "Wesker",
@@ -1746,7 +2115,13 @@
       ],
       "acceptance_state": "filed_2026_10_26",
       "latest_body_sha256": "d5bd85db2a64d73f1481f19f76a5e4e837f1093e6244ed500537ed652e612e32",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "part_here",
+      "build_items": [
+        "B-instrument"
+      ],
+      "acceptance_owner": "this issue's own acceptance: the Docker reproduction re-run with no finalizer warnings at exit (reopened 2026-11-14).",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -1759,7 +2134,13 @@
       ],
       "acceptance_state": "filed_2026_10_26",
       "latest_body_sha256": "41b529afccb228e0bcc52723ce0acd905c5685efbd291246795c345eec9b55b1",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "built_here",
+      "build_items": [
+        "B-classes"
+      ],
+      "acceptance_owner": "B-classes' acceptance: an identical mutant is never generated, never a modulo condition.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Wesker",
@@ -1770,9 +2151,13 @@
       "work_packages": [
         "B04"
       ],
-      "acceptance_state": "filed_2026_10_26",
+      "acceptance_state": "accepted_2026_11_12",
       "latest_body_sha256": "73c6b887821f62204029a25f5a8301374030137cb18de14f350504c461c19e0b",
-      "latest_state": "open"
+      "latest_state": "closed",
+      "acceptance_receipt": "Closing comment 2026-11-12, 368c2db (main at d6df1cd): harness_dispositions COMPLETE 10/10, harness_standing COMPLETE 13/13 (not_recorded|none|left_ratio); integrator re-run: Kill rate 100% (4/4) with the Harness line naming harness_error 4 in calc.py::five; --json keys total_harness, total_harness_mutants, harness_mutants, harness_functions. Audit: ledger entry 47 correct (14.3a C1).",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-12T01:07:50Z",
+      "closing_comment": "https://github.com/rohanvinaik/Wesker/issues/54#issuecomment-6811338316"
     },
     {
       "repository": "Detective",
@@ -1785,7 +2170,11 @@
       ],
       "acceptance_state": "filed_2026_10_24",
       "latest_body_sha256": "1da0103df5e669e9b90ad718807f88ad1701cba9f33ca65ed5bc400fbe289b9e",
-      "latest_state": "open"
+      "latest_state": "open",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "complete-paired-repair B10; this issue's own acceptance.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -1820,9 +2209,13 @@
       "work_packages": [
         "B05"
       ],
-      "acceptance_state": "filed_2026_10_26",
+      "acceptance_state": "accepted_2026_11_13",
       "latest_body_sha256": "5187fbc384c23d00d1b3763a6c50cc0f651b10507d9771a63ef77abe40c0f5c2",
-      "latest_state": "open"
+      "latest_state": "closed",
+      "acceptance_receipt": "Closing comment 2026-11-13: 1795cff, f59b8e1, 4dff584, e6881a5, c7a716f: all four items plus the two found while fixing them, re-run on main. Audit: ledger entry 42 correct (under build-to-the-thesis B-diverged and B-classes the divergent ids become crash-class ids).",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-13T01:55:55Z",
+      "closing_comment": "https://github.com/rohanvinaik/Detective/issues/142#issuecomment-6841503655"
     },
     {
       "repository": "Detective",
@@ -1834,8 +2227,15 @@
         "B02"
       ],
       "acceptance_state": "filed_2026_10_26",
-      "latest_body_sha256": "4db6e81c53d7ab48c150d2e5628845289240eb315dcf6ce1e33dbbf3d6734ad2",
-      "latest_state": "open"
+      "latest_body_sha256": "84f9d4aaad887ad437aad988da3bf9abb4808c5fab58e34691e05ddc8d5c5724",
+      "latest_state": "open",
+      "build_disposition": "built_here",
+      "build_items": [
+        "B-sandbox",
+        "B-write"
+      ],
+      "acceptance_owner": "B-sandbox's acceptance (the c1 writer's always-raising mutants classified; nothing written outside the root) and B-write's.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     },
     {
       "repository": "Detective",
@@ -1847,9 +2247,13 @@
         "B01",
         "B10"
       ],
-      "acceptance_state": "filed_2026_10_26",
+      "acceptance_state": "accepted_2026_11_11",
       "latest_body_sha256": "ea15ee5b50c4bae91dda21760088c6473ad8d7af7a5b680cf97b4b41a3f24e41",
-      "latest_state": "open"
+      "latest_state": "closed",
+      "acceptance_receipt": "Closing comment 2026-11-11, 4a0b5b3: the test's worker waits on a threading.Event and cannot be stopped by construction; the mechanism reproduced 60/60; test_harvest_containment_intent.py 38 passed, the two harvest tests 200/200 under four CPU-bound processes; CI run 43044587732 shows the failure before the fix.",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-11T21:23:13Z",
+      "closing_comment": "https://github.com/rohanvinaik/Detective/issues/144#issuecomment-6807349047"
     },
     {
       "repository": "Detective",
@@ -1860,9 +2264,13 @@
       "work_packages": [
         "B08"
       ],
-      "acceptance_state": "filed_2026_10_26",
+      "acceptance_state": "accepted_2026_11_11",
       "latest_body_sha256": "fe12a02c05058bf027b7026ea0c7704493eb7f05c68346e92c8cf29698145c5b",
-      "latest_state": "open"
+      "latest_state": "closed",
+      "acceptance_receipt": "Closing comment 2026-11-11, f51cd6d (main at c62c790): the full per-test kill relation; cover_standing full_matrix|main_unresolved|test_unmeasured|relation_disagrees; integrator re-run cold: cover 2, redundant test_dup, test_more_pos[3], test_more_pos[4]; test_cover_cache_independence_intent.py drives the cold, warm and partial cache with identical results. Audit: ledger entries 49 and 50 correct.",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-11T21:40:52Z",
+      "closing_comment": "https://github.com/rohanvinaik/Detective/issues/145#issuecomment-6807691135"
     },
     {
       "repository": "Wesker",
@@ -1874,9 +2282,45 @@
         "B02",
         "B07"
       ],
-      "acceptance_state": "filed_2026_10_26",
+      "acceptance_state": "accepted_2026_11_11",
       "latest_body_sha256": "4eb55164795b219ea7a2d863f92c8782de16d28009c7d3dcd86e730a5ddc5aa0",
-      "latest_state": "open"
+      "latest_state": "closed",
+      "acceptance_receipt": "Closing comment 2026-11-11: 478d450 (FreshArguments, and an original control), dd87a62 (identity_sensitive); integrator re-run on the issue's fixture: 28 mutants, 22 killed, 6 survived, 0 rows differing between modes, the identical SWAP never killed. Audit: the fresh-arguments half stands. Ledger entry 56 contests the control's state (the original is re-run in the state the mutant left; KNOWABILITY Def. 2.3 asks for the authored state): build-to-the-thesis B-control, decided by reproduction (task 0.7).",
+      "tracker_close_reason": "completed",
+      "tracker_closed_at": "2026-11-11T21:39:01Z",
+      "closing_comment": "https://github.com/rohanvinaik/Wesker/issues/55#issuecomment-6807655011"
+    },
+    {
+      "repository": "Detective",
+      "number": 146,
+      "url": "https://github.com/rohanvinaik/Detective/issues/146",
+      "scope": "DEFERRED_ADDITION",
+      "work_packages": [],
+      "acceptance_state": "filed_2026_11_12",
+      "title": "Template transforms are named but never emitted: an admissible, gated move cannot land unless someone writes the rewrite by hand",
+      "latest_state": "open",
+      "latest_body_sha256": "b8cc63a55a345f46a37f54387a51c82cb368ec29d7b1a8b25a42c73412d4b989",
+      "deferred_scope": "Template transform emitters for an admissible, gated move (Uroboros' taste pass)",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "a deferred addition: its own proposal when started.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
+    },
+    {
+      "repository": "Detective",
+      "number": 147,
+      "url": "https://github.com/rohanvinaik/Detective/issues/147",
+      "scope": "DEFERRED_ADDITION",
+      "work_packages": [],
+      "acceptance_state": "filed_2026_11_13",
+      "title": "Expose measured composition costs for decomposition candidates beyond the γ-seam proxy",
+      "latest_state": "open",
+      "latest_body_sha256": "526d03b6f0f235c2b0be778d6bf043ceec54d475a546f52338b8dc8ad2c65732",
+      "deferred_scope": "Measured composition costs for decomposition candidates (Uroboros)",
+      "build_disposition": "elsewhere",
+      "build_items": [],
+      "acceptance_owner": "a deferred addition: its own proposal when started.",
+      "build_plan": "openspec/changes/build-to-the-thesis"
     }
   ],
   "owner_decisions": [

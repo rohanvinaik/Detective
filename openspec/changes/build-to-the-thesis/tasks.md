@@ -4,7 +4,12 @@ Every unchecked box is remaining work. A checked box names its commit and the me
 - Take the first unchecked task whose deps are checked.
 - The item's warrant, decision, codes and acceptance criterion are its row in [`design.md`](design.md) §6. They are
   not restated here.
-- When a row's entries change, re-run `python3 crosscheck.py LEDGER.md design.md` from this directory (exit `0`).
+- When a row's entries or issues change, re-run
+  `python3 crosscheck.py LEDGER.md design.md ../../../docs/REPAIR_QUEUE_2026-10-24.json` from this directory (exit
+  `0`).
+- An issue closes only on its own acceptance, re-run, with a receipt recorded through
+  `scripts/sync_repair_queue.py --accept`. Each open issue's `acceptance_owner` in the queue says what that
+  acceptance is.
 
 **Standing commands (AGENTS.md).**
 - `export PP=/Users/rohanvinaik/tools/Detective:/Users/rohanvinaik/tools/Wesker`.
