@@ -118,6 +118,11 @@ def _ungateable_result(cut_reasons: tuple[str, ...]):
         engine_ownership="ordinary",
         not_consulted_dynamic=(),
         stale_target=False,
+        routing_error="",
+        unresolved_mutants=(),
+        not_consulted=0,
+        environment_gated=(),
+        floor_failing_tests=(),
         admits_certificate=False,
         written_path="",
         cut_reasons=cut_reasons,
@@ -138,6 +143,7 @@ def _loadfail_rep(note=_NOTE):
         inputs_expressible=None,
         load_failed=True,
         note=note,
+        step_budget_divergent=(),
     )
 
 

@@ -31,6 +31,11 @@ def _report(equivalent):
         equivalent=tuple(equivalent),
         unclassified=(),
         load_failed=False,  # #95: read directly; the real SurvivorReport declares it
+        # B-faults (#95): read directly too, each declared by the real SurvivorReport
+        routing_error="",
+        write_refused_records=(),
+        step_budget_divergent=(),
+        contradicted_flags=(),  # read directly too (D#110); the real SurvivorReport declares it
     )
 
 

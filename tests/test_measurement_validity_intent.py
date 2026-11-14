@@ -145,6 +145,10 @@ def test_a_current_engine_normalizes_to_a_clean_validity():
             execution_mode="isolated",
             collection_errors=(),
             shared_arguments=(),
+            # B-faults (#95): the three the adapter now reads three-valued, reported as none.
+            shape_hazards=(),
+            unscored_records=[],
+            failing_tests=[],
         )
     )
     assert validity.admits_certificate is True
@@ -188,6 +192,10 @@ def test_an_older_engine_names_every_field_it_could_not_supply():
         "absent:execution_mode",
         # an engine that reports no `shared_arguments` is a NAMED state, never "nothing was shared"
         "absent:shared_arguments",
+        # B-faults (#95): nor is one that reports no hazards, no unscored records or no failing tests
+        "absent:shape_hazards",
+        "absent:unscored_records",
+        "absent:failing_tests",
         # execution_mode absent -> defaults to in_process -> the count is an in-process estimate
         "approximate:mutant_universe",
     }
@@ -432,6 +440,14 @@ def test_banner_warranted_floor_vs_diagnostic_counts():
             self.admits_certificate = False
             self.measurement_gateable = False
             self.stale_target = False
+            self.routing_error = ""
+            self.not_consulted_dynamic = ()
+            self.missing_line_standings = ()
+            self.unresolved_mutants = ()
+            self.not_consulted = 0
+            self.environment_gated = ()
+            self.collection_conflicts = ()
+            self.floor_failing_tests = ()
             self.budget_exhausted = False
 
     # Clean partiality has warranted floor
@@ -459,6 +475,12 @@ def test_isolate_action_identifies_affected_tests():
             self.admits_certificate = False
             self.measurement_gateable = False
             self.stale_target = False
+            self.routing_error = ""
+            self.unresolved_mutants = ()
+            self.not_consulted = 0
+            self.environment_gated = ()
+            self.collection_conflicts = ()
+            self.floor_failing_tests = ()
             self.budget_exhausted = False
             self.missing_line_standings = ()
             self.engine_ownership = "ordinary"
@@ -466,9 +488,16 @@ def test_isolate_action_identifies_affected_tests():
             self.functionally_complete = False
             self.line_complete = True
             self.missing_lines = ()
-            self.shape_hazards = (
-                {"hazard": "signal_main_thread", "test_id": "test_m.py::test_sig"},
-                {"hazard": "starts_background_thread", "test_id": "test_m.py::test_bg"},
+            # The hazards ride on the measurement's validity, as on a real ConvergeResult (B-faults, #95):
+            # this double used to carry `shape_hazards` on the result itself, a field ConvergeResult never
+            # declared, so the page read it here and never on a real run.
+            self.validity = MeasurementValidity(
+                gateable=False,
+                cut_reasons=self.cut_reasons,
+                shape_hazards=(
+                    {"hazard": "signal_main_thread", "test_id": "test_m.py::test_sig"},
+                    {"hazard": "starts_background_thread", "test_id": "test_m.py::test_bg"},
+                ),
             )
 
     res = DummyResult()

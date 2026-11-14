@@ -28,6 +28,12 @@ def _complete_result():
         engine_ownership="ordinary",
         not_consulted_dynamic=(),
         stale_target=False,
+        routing_error="",
+        unresolved_mutants=(),
+        not_consulted=0,
+        collection_conflicts=(),
+        cut_reasons=(),
+        floor_failing_tests=(),
         budget_exhausted=False,
         admits_certificate=True,
         written_path="tests/detective/test_dsl_add_synth.py",
@@ -44,6 +50,7 @@ def _rep(equivalent):
         inputs_expressible=True,
         load_failed=False,
         note="",
+        step_budget_divergent=(),
     )
 
 

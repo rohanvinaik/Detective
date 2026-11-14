@@ -74,7 +74,11 @@ the new acceptance cases are in `design.md` §6. Each row ends one of two ways:
 
 ## 1. P1: Signs (S4)
 
-- [ ] 1.1 B-faults. Deps: 0.2, 0.25.
+- [ ] 1.1 B-faults. Deps: 0.2, 0.25. **2026-11-14:** 71 of 76 converted (66 direct, 5 three-valued), plus a
+  real defect fixed: converge read `shape_hazards` off a type that never declares it, so its rows never rendered.
+  The residue (5) is reads of facts Detective stashes on Wesker's `ProfilingResult`, which no type declares
+  (`not_consulted_dynamic` ×4, `routing_error` ×1). It completes with 2.1, where the S3 record declares the
+  profile's own facts, and 7.1, where a cache hit's routing evidence is part of the revalidated basis.
 - [ ] 1.2 B-exit: the per-cause table and its registration, first, so later items register into it. Deps: 0.2, 0.18.
 - [ ] 1.3 B-classes. The rename of `genuine_equivalent` changes the one line of Knowability II's constraint block
   that names it, in the same commit. Deps: 0.4, 1.2, 0.14, 0.16.
@@ -84,7 +88,8 @@ the new acceptance cases are in `design.md` §6. Each row ends one of two ways:
 
 ## 2. P2: Identity and universe (S3)
 
-- [ ] 2.1 The S3 record (both repositories). Deps: P1.
+- [ ] 2.1 The S3 record (both repositories). It also declares the facts Detective records about a profile
+  (`not_consulted_dynamic`, `routing_error`), so B-faults' last 5 reads go direct. Deps: P1.
 - [ ] 2.2 B-identity. Deps: 2.1.
 - [ ] 2.3 B-universe. Deps: 2.1.
 - [ ] 2.4 B-load. Deps: 2.2, 0.21.

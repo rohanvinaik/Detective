@@ -1755,7 +1755,8 @@ def _named_write_refused(report: Any, result: Any) -> tuple[tuple[str, str, str,
     accessor unpacks the objects; the decision is audit's, so the two verbs name them alike."""
     from .audit import write_refused_survivors
 
-    records = getattr(report, "write_refused_records", ()) if report is not None else ()
+    # Direct (#95, B-faults): `SurvivorReport` declares it and every producer carries it.
+    records = report.write_refused_records if report is not None else ()
     return write_refused_survivors([list(r) for r in records], dict(getattr(result, "kill_matrix", {}) or {}))
 
 
@@ -1780,9 +1781,8 @@ def _missing_line_standings(result: Any, missing: list[int]) -> tuple[tuple[int,
     kill_matrix = dict(getattr(result, "kill_matrix", {}) or {})
     line_coverage = dict(getattr(result, "line_coverage", {}) or {})
     typed = baseline_typed_outcomes(result)
-    failing = function_failing_tests(
-        list(getattr(result, "failing_tests", ()) or ()), kill_matrix, line_coverage, typed
-    )
+    # Direct (#95, B-faults): Wesker's `ProfilingResult` declares `failing_tests` (floor >=1.2.2).
+    failing = function_failing_tests(list(result.failing_tests or ()), kill_matrix, line_coverage, typed)
     errored = function_errored_tests(kill_matrix, line_coverage, typed)
     return tuple(
         (
@@ -2322,7 +2322,7 @@ def _converge_impl(
             from .audit import baseline_typed_outcomes, function_failing_tests
 
             floor_failing_tests = function_failing_tests(
-                list(getattr(result, "failing_tests", ()) or ()),
+                list(result.failing_tests or ()),
                 dict(getattr(result, "kill_matrix", {}) or {}),
                 dict(getattr(result, "line_coverage", {}) or {}),
                 baseline_typed_outcomes(result),
@@ -2915,7 +2915,7 @@ def _converge_impl(
         and not survivor_report.killable
         and not survivor_report.unclassified
         and not survivor_report.authored_fence
-        and not getattr(survivor_report, "step_budget_divergent", ())
+        and not survivor_report.step_budget_divergent
     )
     # A CUT run measured only PART of the universe (issue #31): its "every killable mutant
     # killed" is a claim about mutants that never ran. The wall makes the measurement
@@ -2973,7 +2973,7 @@ def _converge_impl(
     _validity = normalize_validity(
         final_result,
         load_failed=survivor_report.load_failed if survivor_report is not None else False,
-        routing_failed=bool(getattr(survivor_report, "routing_error", "")),
+        routing_failed=bool(survivor_report.routing_error) if survivor_report is not None else False,
     )
     _verify_result: ProfilingResult | None = None
     # A certificate-facing check observes the SAME function/test basis in isolated
@@ -3163,7 +3163,7 @@ def _converge_impl(
         fast or bool(budget_cut),
         estimate_universe_size(node, _cats, getattr(final_result, "observed_return_types", None) or None),
         final_result.total_mutants,
-        len(getattr(final_result, "unscored_records", None) or ()),
+        len(final_result.unscored_records or ()),
     )
     # The argument-order budget's disclosure, read off the FINAL profile's census (policy 7).
     _swap_withheld, _swap_generated, _swap_seen = _swap_census_counts(final_result)
@@ -3251,10 +3251,10 @@ def _converge_impl(
         # so the larger is the whole boundary.
         not_consulted=max(
             getattr(final_result, "test_routing", {}).get("not_consulted", 0),
-            getattr(survivor_report, "not_consulted", 0) if survivor_report is not None else 0,
+            survivor_report.not_consulted if survivor_report is not None else 0,
         ),
         function_basis=_basis,
-        unresolved_mutants=unresolved_mutant_records(getattr(final_result, "unscored_records", None) or ()),
+        unresolved_mutants=unresolved_mutant_records(final_result.unscored_records or ()),
         original_also_fails=_validity.original_also_fails,
         shared_arguments=_validity.shared_arguments,
         memory_standing=_validity.memory_standing,
@@ -3282,7 +3282,7 @@ def _converge_impl(
         measurement_gateable=_validity.gateable,
         coverage_depth=str(getattr(final_result, "coverage_depth", "") or ""),
         engine_ownership=getattr(final_result, "engine_ownership", "unresolved"),
-        collection_conflicts=tuple(getattr(final_result, "collection_conflicts", ()) or ()),
+        collection_conflicts=tuple(final_result.collection_conflicts or ()),
         cut_reasons=_validity.cut_reasons,
         # The evidence for `routing_failed`, from every measurement `_validity` rests on (#91).
         routing_error=_routing_evidence(final_result, _verify_result, survivor_report),

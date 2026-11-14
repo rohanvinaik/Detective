@@ -53,6 +53,7 @@ def _run(argv, monkeypatch, tmp_path):
         return SimpleNamespace(
             function_key="m.py::scale",
             value_survivor_records=[{"mutant_id": "STATE_bde50f1f", "diff_summary": "return None -> pass"}],
+            unscored_records=[],
         )
 
     # `flag` measures through `audit.audit_profile` (#127), the one measurement audit shares.

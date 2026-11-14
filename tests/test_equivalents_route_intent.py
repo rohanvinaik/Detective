@@ -185,6 +185,12 @@ def _converge(equivalent):
         policy_id="p",
         synthesized_only=False,
         stale_target=False,
+        routing_error="",
+        unresolved_mutants=(),
+        not_consulted=0,
+        collection_conflicts=(),
+        cut_reasons=(),
+        floor_failing_tests=(),
         engine_ownership="unresolved",
         budget_exhausted=False,
     )

@@ -278,9 +278,7 @@ def _format_scope(scope, universe: UniverseOptions | None = None) -> str:
     lines = [_RULE, head, ""]
     lines += _engine_owned_rows(scope.engine_ownership)
 
-    _attribution = no_tests_attribution(
-        int(getattr(scope, "tests_discovered", -1)), bool(getattr(scope, "load_failure", ""))
-    )
+    _attribution = no_tests_attribution(int(getattr(scope, "tests_discovered", -1)), bool(scope.load_failure))
     if _attribution == "absent_tests":
         lines.append(_row("⚠ NO tests", "nothing pins this function yet — the counts above"))
         lines.append(_row("", "reflect ABSENT tests, not weak ones."))
@@ -936,7 +934,7 @@ def _diagnose_action(
     # The SHARED route, not a second reading of the same facts (R3). Diagnose carries neither an
     # expressibility verdict nor a sample signal — it never classifies survivors — so it supplies
     # the one observation it does have and lets the shared decision rank it.
-    _block = measurement_block_route(bool(getattr(scope, "load_failure", "")), None, False)
+    _block = measurement_block_route(bool(scope.load_failure), None, False)
     kind = diagnose_next_action(_block, entangled, seams, int(spec.unspecified_dof or 0))
     # The ledger's third outcome site (docs/INVOCATION_LEDGER.md §6) — no output, no branch, no
     # exit code changes; it records WHICH instruction diagnose gave.
@@ -946,7 +944,7 @@ def _diagnose_action(
         # two dialects, or "you got fix_load twice" stops being one story for the reader and for the
         # ledger. Only the trailing re-run command differs, because that is the one thing that is
         # genuinely per-verb.
-        reason = getattr(scope, "load_failure", "") or _MODULE_NOT_IMPORTED
+        reason = scope.load_failure or _MODULE_NOT_IMPORTED
         return [
             f"STOP:  the live original could not be loaded: {reason}",
             "",
@@ -1149,7 +1147,7 @@ def _contradicted_flag_sentence(v) -> str:
 def _contradicted_flag_lines(rep) -> list[str]:
     """One line per mutant whose ``equivalent`` flag is contradicted (D#110), for the report and the
     survivor block — from the verdicts, the one place the fact is carried."""
-    verdicts = list(getattr(rep, "contradicted_flags", ()) or ()) if rep is not None else []
+    verdicts = list(rep.contradicted_flags) if rep is not None else []
     if not verdicts:
         return []
     return [
@@ -1886,7 +1884,7 @@ def _format_survivor_report(
     ]
     history = [v for v in rep.equivalent if not v.crash_only and v.history in _HISTORY_CODES]
     identical = [v for v in rep.equivalent if not v.crash_only and v.identical]
-    divergent = list(getattr(rep, "step_budget_divergent", ()))
+    divergent = list(rep.step_budget_divergent)
     if (unproven or history) and not rep.killable and not rep.unclassified and not divergent:
         lines.append(
             "  ✓ every killable mutant killed — remaining survivors have no distinguishing "
@@ -2064,7 +2062,7 @@ def _completeness_verdict(result, *, flag_offered: bool = True) -> str:
     # so converge writes no test and certifies nothing — ranked as `certificate_standing` ranks it. The
     # ledger still records that standing (`floor_failing`), so the FINAL says "no test written", never
     # "nothing written": a file this run did write would make that clause false.
-    _floor = tuple(getattr(result, "floor_failing_tests", ()) or ())
+    _floor = tuple(result.floor_failing_tests)
     if _floor:
         return (
             f"⚠ FAILING NOW — {len(_floor)} test(s) that reach this function fail on current code; "
@@ -2143,7 +2141,7 @@ def _plain_terms(result) -> str:
     Names EVERY remaining disposition — killable, uncertain, candidate-equivalent, and a
     line gap — so INCOMPLETE is never opaque. Candidate-equivalents lead with 'supply an
     input' (they are usually killable with a richer input), not 'flag' (which is giving up)."""
-    if getattr(result, "floor_failing_tests", ()):
+    if result.floor_failing_tests:
         # #114: nothing below a failing floor is evidence until the test passes or is corrected.
         return (
             "a test written for this function fails on current code — decide whether the TEST or the "
@@ -2246,7 +2244,7 @@ def _final_banner_status(result) -> str:
         # sends the reader to fix it, re-run, and meet the second with no way to know it was
         # always there. `cut_reason_sentence` is the single owner of the wording, so --json,
         # MCP and receipts render the identical vocabulary.
-        _reasons = tuple(getattr(result, "cut_reasons", ()) or ())
+        _reasons = tuple(result.cut_reasons)
         if _reasons:
             from .validity import CUT_REASONS
 
@@ -2267,7 +2265,7 @@ def _final_banner_status(result) -> str:
                 f"FINAL {result.function}: ⚠ UNGATEABLE — {_why}; "
                 "diagnostic counts; no certified bound or verdict established"
             )
-        _conflicts = tuple(getattr(result, "collection_conflicts", ()) or ())
+        _conflicts = tuple(result.collection_conflicts)
         if _conflicts:
             return (
                 f"FINAL {result.function}: ⚠ UNGATEABLE — the live collection resolved "
@@ -2283,7 +2281,7 @@ def _final_banner_status(result) -> str:
     # A floor that does not hold (#114) disowns the verdict too, and names a different remedy: a test
     # that is this function's business fails on current code, so converge wrote nothing over it.
     # Ranked as `certificate_standing` ranks it — below an invalid measurement, above UNVERIFIED.
-    _floor = tuple(getattr(result, "floor_failing_tests", ()) or ())
+    _floor = tuple(result.floor_failing_tests)
     if _floor:
         _more = f" (+{len(_floor) - 1} more)" if len(_floor) > 1 else ""
         # The run that found the failing floor was measured under a receiver/capability set too, and
@@ -2857,7 +2855,7 @@ def _format_converge(
         val_line,
         f"  every-killable-killed={result.functionally_complete}  line-complete={result.line_complete}",
     ]
-    if floor := tuple(getattr(result, "floor_failing_tests", ()) or ()):
+    if floor := tuple(result.floor_failing_tests):
         # #114: named in the archive as on the page, so `--full`, the report file and `--json` agree.
         lines.append(f"  ⚠ FAILING NOW — fail on current code: {_first_n(floor, 8)}")
     lines += _engine_owned_rows(result.engine_ownership)
@@ -2899,7 +2897,7 @@ def _format_converge(
         # before VALUE:int~off1 existed).
         _tail = universe_tail(
             bool(result.fast),
-            list(getattr(result, "validity_cut_reasons", None) or getattr(result, "cut_reasons", ()) or ()),
+            list(getattr(result, "validity_cut_reasons", None) or result.cut_reasons or ()),
         )
         if _tail == "truncated":
             tail = "truncated — the run stopped before every operator-universe mutant was tested"
@@ -2959,7 +2957,7 @@ def _format_converge(
                 f"  spec-completeness: {free} · ≈{pr} more pass{'es' if pr != 1 else ''} "
                 "to complete (greedy bulk decay)"
             )
-        elif getattr(result, "floor_failing_tests", ()):
+        elif result.floor_failing_tests:
             # #114/#139: nothing was synthesized over a failing floor, so the residual is not I_solve.
             # No input finishes it before that test or the code is fixed.
             lines.append(f"  spec-completeness: {free} · not synthesized — a failing test holds the floor")
@@ -3033,7 +3031,7 @@ def _format_converge(
         lines.append(f"  ⚠ {refusal}")
     # The applicability bound's boundary (`engine.widen_admission`), stated in the archive as well:
     # collected tests with no static path to this function were neither widened nor harvested.
-    if skipped := getattr(result, "not_consulted", 0):
+    if skipped := result.not_consulted:
         lines.append(
             f"  · not consulted: {skipped} collected test(s) have no static path to this function — "
             "not traced (a missed dynamic reacher costs a redundant generated test, never a certificate)"
@@ -3190,7 +3188,7 @@ def _format_converge_terse(
     _ending_code = (
         decision.code if decision is not None else _converge_routing(result, rep, session_reason)[1]
     )
-    floor = tuple(getattr(result, "floor_failing_tests", ()) or ())
+    floor = tuple(result.floor_failing_tests)
     if floor:
         # First, always (#114), as audit's FAILING NOW is: the suite disagrees with the code RIGHT NOW,
         # so converge wrote nothing, and every count below describes a suite that does not pass.
@@ -3219,14 +3217,14 @@ def _format_converge_terse(
         lines.append(_row("⚠ unclassified", f"{len(rep.unclassified)} — the search could not run on them"))
         lines.extend(_write_refused_rows(result.write_refused_survivors))
         lines.extend(_blocked_cause_rows(result.blocked_causes))
-    if rep is not None and getattr(rep, "step_budget_divergent", ()):
+    if rep is not None and rep.step_budget_divergent:
         lines.append(
             _row(
                 "⚠ divergent",
                 f"{len(rep.step_budget_divergent)} — loop iterations exceeded step budget",
             )
         )
-    _no_verdict = tuple(getattr(result, "unresolved_mutants", ()) or ())
+    _no_verdict = tuple(result.unresolved_mutants)
     # The mutants the memory cap stopped have a row of their own below (`⚠ memory cut`, a different
     # remedy); naming them here too would count the same mutants twice.
     if _other_no_verdict := tuple(pair for pair in _no_verdict if pair[1] != "memory_cut"):
@@ -3250,14 +3248,14 @@ def _format_converge_terse(
         # disagreed about how much they were disclosing (S1). The helper's own docstring is the
         # rule: "a list that stops at N with no marker reads as the WHOLE list." One row per standing
         # (#139): a line only a failing test runs is unproven, never "uncovered".
-        lines += _missing_line_rows(gap, getattr(result, "missing_line_standings", ()))
-        lines += _not_consulted_dynamic_rows(getattr(result, "not_consulted_dynamic", ()))
+        lines += _missing_line_rows(gap, result.missing_line_standings)
+        lines += _not_consulted_dynamic_rows(result.not_consulted_dynamic)
         lines += _unobserved_reach_page_rows(result, bool(rep is not None and rep.killable))
         # Name each uncovered line's OWN reach requirement (the branch it sits behind), so it is not
         # conflated with a mutant's kill input — the boundary mutant on `if x < 0` wants `x == 0`, but
         # the body is reached only when `x < 0`. Capped so the block stays inside its line budget. Only
         # for a line no test executes: one a test already runs has no reach requirement left to name.
-        unexecuted = set(_unexecuted_lines(gap, getattr(result, "missing_line_standings", ())))
+        unexecuted = set(_unexecuted_lines(gap, result.missing_line_standings))
         guards = tuple((ln, guard) for ln, guard in result.missing_line_guards if ln in unexecuted)
         for ln, guard in guards[:3]:
             lines.append(_row("", f"line {ln} runs only when: {guard}"))
@@ -3345,7 +3343,7 @@ def _format_converge_terse(
     # Static environment-read gating on a live line gap: a distinct residual class from the
     # golden-refusal row above — those lines cannot be reached by ANY --input, so they are a
     # fixture/manual hand-back, not an input to author.
-    if (gated := getattr(result, "environment_gated", ())) and result.missing_lines:
+    if (gated := result.environment_gated) and result.missing_lines:
         _held = decision.run_universe if decision is not None else UniverseOptions()
         lines.append(
             _row(
@@ -3371,7 +3369,7 @@ def _format_converge_terse(
     # function were neither widened nor harvested. The boundary of the floor measurement, STATED — not
     # a knob (there is no opt-in) and not a gap: a missed dynamic reacher under-counts the floor (one
     # redundant generated test), never the ceiling.
-    if skipped := getattr(result, "not_consulted", 0):
+    if skipped := result.not_consulted:
         lines.append(
             _row(
                 "· not consulted",
@@ -4027,11 +4025,9 @@ def _converge_blocked(result, rep) -> bool:
     exists to prevent, and it produced "DONE" above `FINAL ... Incomplete` on a live run. The decision
     is `open_residual`; this reads the converge result and its survivor report into it.
     """
-    divergent = rep is not None and bool(getattr(rep, "step_budget_divergent", ()))
+    divergent = rep is not None and bool(rep.step_budget_divergent)
     survivors_open = (
-        rep is not None
-        and divergent
-        and bool(rep.killable or rep.unclassified or getattr(rep, "authored_fence", ()))
+        rep is not None and divergent and bool(rep.killable or rep.unclassified or rep.authored_fence)
     )
     return open_residual(result.functionally_complete, divergent, survivors_open)
 
@@ -4067,8 +4063,8 @@ def _floor_caused(result) -> bool:
     Read from the SAME reasons and floor `ConvergeResult.standing` reads, so the page cannot rank an
     `original_also_fails` over the floor it is caused by while the standing ranks it beneath.
     """
-    reasons = tuple(getattr(result, "validity_cut_reasons", None) or getattr(result, "cut_reasons", ()) or ())
-    floor = bool(getattr(result, "floor_failing_tests", ()))
+    reasons = tuple(getattr(result, "validity_cut_reasons", None) or result.cut_reasons or ())
+    floor = bool(result.floor_failing_tests)
     return floor_cause_standing(list(reasons), floor) == "floor_caused"
 
 
@@ -4098,7 +4094,7 @@ def _converge_routing(
         _ver is not None and bool(getattr(_ver, "ok", False)),
         bool(getattr(result, "admits_certificate", True)),
         # The same field `ConvergeResult.standing` consumes (#114), so this reading cannot drift from it.
-        floor_failing=bool(getattr(result, "floor_failing_tests", ())),
+        floor_failing=bool(result.floor_failing_tests),
         floor_caused=_floor_caused(result),
         # The reasons the measurement was refused, so an `ungateable` standing is NAMED when every one
         # is a mutant that reached no verdict (Wesker#27); the same tuple `ConvergeResult.standing` reads.
@@ -4123,7 +4119,7 @@ def _converge_routing(
         and _rep_expressible is None
         and bool(getattr(rep, "note", None))
     )
-    _has_diverged = bool(rep is not None and getattr(rep, "step_budget_divergent", ()))
+    _has_diverged = bool(rep is not None and rep.step_budget_divergent)
     # Whether the open residual is ONLY survivors a file write kept the search from (#105), and whether
     # the suite detects them, read off the one derivation both verbs name them from. Read only where an
     # unclassified survivor exists, and then directly (§9.7): a renamed field must raise, never route.
@@ -4149,7 +4145,7 @@ def _converge_routing(
         has_diverged=_has_diverged,
         write_refused=_write_refused,
         env_gate=environment_gate_kind(
-            list(getattr(result, "environment_gated", ()) or ()),
+            list(result.environment_gated),
             universe is not None and universe.clock is not None,
             universe is not None and bool(universe.env),
         ),
@@ -4789,8 +4785,8 @@ def _converge_decision(
         # The TYPED cut reasons (validity.CUT_REASONS), through the same call the page's repair block
         # names its remedy by — so the record and the page name one route.
         route = repair_measurement_route(
-            tuple(getattr(result, "cut_reasons", ()) or ()),
-            bool(getattr(result, "collection_conflicts", ())),
+            tuple(result.cut_reasons),
+            bool(result.collection_conflicts),
             budget_exhausted,
             getattr(getattr(result, "validity", None), "execution_mode", "") == "isolated",
         )
@@ -4847,7 +4843,7 @@ def _converge_decision(
             residual = _settled_residual(rep, getattr(result, "param_names", None))
             if residual[1] and _carried_argv(universe, "flag", fn, residual[1][0]) is None:
                 withheld.append(("flag", _universe_code(universe, "flag")[1]))
-    diverged = list(getattr(rep, "step_budget_divergent", ()) or ()) if rep is not None else []
+    diverged = list(rep.step_budget_divergent) if rep is not None else []
     if code == "step_budget_divergent":
         diverged_ids = tuple(getattr(v, "mutant_id", "") for v in diverged)
         residual = ("step_budget_divergent", diverged_ids)
@@ -5020,7 +5016,7 @@ def _converge_action(
         # byte-identically forever (Finding F). The typed reasons carry a ready remedy sentence.
         from .validity import cut_reason_sentence
 
-        reasons = tuple(getattr(result, "cut_reasons", ()) or ())
+        reasons = tuple(result.cut_reasons)
         route = d.route
         if route == "execution_budget":
             return [
@@ -5081,7 +5077,11 @@ def _converge_action(
             ]
         if route in ("reprofile", "isolate"):
             hazard_rows: list[str] = []
-            shape_hazards = getattr(result, "shape_hazards", ()) or ()
+            # The hazards live on the measurement's validity (B-faults, #95): `ConvergeResult` declares no
+            # `shape_hazards`, so the defaulted read this replaced was always empty and these rows never
+            # rendered. A result built without a measurement (`validity is None`) has no hazard record to
+            # name; the stop line above still names the cut.
+            shape_hazards = result.validity.shape_hazards if result.validity is not None else ()
             if shape_hazards:
                 hazard_tests: dict[str, list[str]] = {}
                 for rec in shape_hazards:
@@ -5132,7 +5132,7 @@ def _converge_action(
             # The ERROR is the remedy's input (#91): the sentence names the class, the error names WHICH —
             # an ImportError is an install to repair, anything else a defect to report with it. Read off
             # the result, which carries the evidence from every measurement its validity rests on.
-            error = str(getattr(result, "routing_error", "") or "").strip()
+            error = str(result.routing_error or "").strip()
             return [
                 f"STOP:  {cut_reason_sentence('routing_failed')}",
                 "",
@@ -5217,7 +5217,7 @@ def _converge_action(
     if kind == "fix_failing_test":
         # The floor does not hold (#114): converge stopped before it synthesized anything, and the
         # remedy is audit's — the same block, from the same renderer.
-        return _failing_test_action(tuple(getattr(result, "floor_failing_tests", ()) or ()), d.then)
+        return _failing_test_action(tuple(result.floor_failing_tests), d.then)
     if kind == "rerun_stale":
         return [
             "STOP:  the target changed while converge measured it — this is NOT a verdict.",
@@ -5306,7 +5306,7 @@ def _converge_action(
         # behind a read of the clock/filesystem/env, which no `--input` value reaches, so the ask
         # below is impossible for them. Saying so up front is the difference between a driver that
         # supplies a fixture and one that loops forever on inputs that never land.
-        if result.missing_lines and getattr(result, "environment_gated", ()):
+        if result.missing_lines and result.environment_gated:
             action = _environment_gated_caveat(result.environment_gated) + action
         return action + _unconsulted_beside_rows(result)
     # A synthesized suite has never been read by anyone. "Every behaviour pinned" is true of
@@ -5681,7 +5681,7 @@ def _residual_action(
     # A line gated by state no argument sets (#101): decompose takes no --clock/--env, so neither an
     # `--input` nor a re-run of decompose can close it; `converge` can declare the capability.
     gate = (
-        environment_gate_kind(list(getattr(proof, "environment_gated", ()) or ()), False, False)
+        environment_gate_kind(list(proof.environment_gated), False, False)
         if proof is not None and getattr(proof, "missing_lines", ())
         else "none"
     )
@@ -6483,8 +6483,7 @@ def _verdict_flag_pairs(rep) -> tuple[tuple[str, str], ...]:
     from .equivalence import verdict_distinction
 
     return tuple(
-        (v.mutant_id, verdict_distinction(v)[1])
-        for v in (getattr(rep, "contradicted_flags", ()) or () if rep is not None else ())
+        (v.mutant_id, verdict_distinction(v)[1]) for v in (rep.contradicted_flags if rep is not None else ())
     )
 
 
@@ -7085,7 +7084,7 @@ def _missing_line_report(result) -> list[str]:
     """The converge report's line gap, one line per standing (#139). The `--input` template is offered
     for every line a test written from an input could cover, which is every line except one only a
     failing test runs: converge writes nothing over that floor."""
-    by_line = _line_standings(list(result.missing_lines), getattr(result, "missing_line_standings", ()))
+    by_line = _line_standings(list(result.missing_lines), result.missing_line_standings)
     known = {code for code, _, _ in _MISSING_LINE_REPORT}
     unknown = tuple((code, f"unproven ({code})", "") for code in sorted(set(by_line.values()) - known))
     lines: list[str] = []
@@ -7380,10 +7379,10 @@ def _format_audit(
         lines.append(_row("✗ real gaps", real_gaps_text(len(a.killable_gaps), a.killable_crash_detected)))
     if a.missing_lines:
         # One row per standing (#139), in the renderer converge's page shares.
-        lines += _missing_line_rows(list(a.missing_lines), getattr(a, "missing_line_standings", ()))
-    lines += _not_consulted_dynamic_rows(getattr(a, "not_consulted_dynamic", ()))
+        lines += _missing_line_rows(list(a.missing_lines), a.missing_line_standings)
+    lines += _not_consulted_dynamic_rows(a.not_consulted_dynamic)
     lines += _unobserved_reach_page_rows(a, bool(a.killable_gaps))
-    if getattr(a, "authored_fence", 0):
+    if a.authored_fence:
         # A FENCE is a GAP, not an equivalent (Q8): an authored must-not the suite does not enforce.
         # Shown with the ✗ gaps and above the flagged-equivalent line so the two are never conflated.
         lines.append(
@@ -7412,14 +7411,14 @@ def _format_audit(
         lines.append(_row("⚠ unclassified", f"{a.unclassified} — the search could not run on them"))
         lines.extend(_write_refused_rows(a.write_refused_survivors))
         lines.extend(_blocked_cause_rows(a.blocked_causes))
-    if getattr(a, "step_budget_divergent", 0):
+    if a.step_budget_divergent:
         lines.append(
             _row(
                 "⚠ divergent",
                 f"{a.step_budget_divergent} — loop iterations exceeded step budget",
             )
         )
-    if _no_verdict := tuple(getattr(a, "unresolved_mutants", ()) or ()):
+    if _no_verdict := tuple(a.unresolved_mutants):
         lines.append(_row("⚠ no verdict", _no_verdict_text(_no_verdict)))
         lines += _original_also_fails_rows(tuple(a.original_also_fails))
     lines += _shared_arguments_rows(a.shared_arguments)
@@ -7716,13 +7715,7 @@ def _audit_measurement_block(a) -> str:
     load_failed = a.load_failed
     # The reasons the failing floor itself caused do not outrank the floor (`reasons_beyond_floor`): a mutant
     # whose only failing test fails on the unmutated code is the floor's doing. Everything else still does.
-    cut_kind = measurement_cut_kind(
-        list(
-            reasons_beyond_floor(
-                list(getattr(a, "cut_reasons", ()) or ()), bool(getattr(a, "failing_tests", ()))
-            )
-        )
-    )
+    cut_kind = measurement_cut_kind(list(reasons_beyond_floor(list(a.cut_reasons), bool(a.failing_tests))))
     # A cut whose every reason is "no consulted test calls this function" is a REACH gap, not a
     # measurement to repair (#77): with a gap to write, the ladder below names converge, which writes
     # the test that calls it. With nothing left to write (every line flagged unreachable) the ladder
@@ -7748,7 +7741,7 @@ def _audit_code(a, removing: bool = False) -> str:
         int(a.candidate_equivalent or 0),
         bool(a.candidate_equivalent_ids),
         int(a.unclassified or 0),
-        diverged=int(getattr(a, "step_budget_divergent", 0) or 0),
+        diverged=int(a.step_budget_divergent),
         # A direct read (§9.7): a renamed field must raise, never read as "no errored test" and close DONE.
         errored=len(a.errored_tests),
         untyped=len(a.untyped_tests),
@@ -7787,7 +7780,7 @@ def _redundant_kept(a) -> tuple[tuple[str, str], ...]:
     that recorded none (a redundant set with no dispositions) names none here, and the ladder then
     directs `--remove` as it always did: an unrecorded disposition is not a kept test.
     """
-    recorded = tuple(getattr(a, "redundant_dispositions", ()) or ())
+    recorded = tuple(a.redundant_dispositions)
     return tuple((test, code) for test, code in recorded if code != "remove")
 
 
@@ -8384,7 +8377,7 @@ def _audit_closing_action(a, kind: str, two_sign: bool = False) -> list[str]:
             ),
         ]
     if kind == "done_divergent":
-        n_div = getattr(a, "step_budget_divergent", 0)
+        n_div = a.step_budget_divergent
         return [
             f"INCOMPLETE:  {n_div} survivor(s) diverged deterministically (step budget exceeded).",
             "",
@@ -11236,7 +11229,7 @@ def _run_audit(args, file, function) -> int:
             len(report.killable_gaps),
             len(report.missing_lines),
             len(report.failing_tests),
-            getattr(report, "authored_fence", 0),  # Q8: an unenforced must-not is a spec gap
+            report.authored_fence,  # Q8: an unenforced must-not is a spec gap
         )
         # An errored test is absent evidence, never clean evidence (Wesker#17): it never ran to a verdict.
         _errored = tuple(report.errored_tests)
@@ -12137,7 +12130,7 @@ def _floor_cause_of(record: dict, result) -> str:
     return original_also_fails_cause(
         test,
         baseline_typed_outcomes(result).get(test, "unrecorded"),
-        test in list(getattr(result, "failing_tests", None) or ()),
+        test in list(result.failing_tests or ()),
     )
 
 
@@ -12155,7 +12148,7 @@ def _unscored_flag_refusal(args, result) -> int | None:
     rec = next(
         (
             r
-            for r in (getattr(result, "unscored_records", None) or ())
+            for r in (result.unscored_records or ())
             if args.mutant_id in (r.get("mutant_id"), r.get("mutant"))
         ),
         None,

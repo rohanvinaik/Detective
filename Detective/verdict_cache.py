@@ -32,6 +32,8 @@ from typing import Any
 from Wesker.engine import CategoryResult, MutationCategory, ProfilingResult
 from Wesker.trace_evidence import TraceEvidence
 
+from .faults import ABSENT, reading
+
 _CACHE_REL = (".detective", "verdict_cache.json")
 
 
@@ -357,7 +359,12 @@ def _to_json(result: ProfilingResult) -> dict:
     codomain = getattr(result, "observed_return_types", None)
     if codomain is not None:
         d[_CODOMAIN_KEY] = sorted(codomain)
-    d[_DYNAMIC_KEY] = list(getattr(result, "not_consulted_dynamic", ()) or ())
+    # Three-valued (#95, B-faults), stored as the codomain is: `ProfilingResult` does not declare the
+    # stash (`engine.profile` sets it), so a result that never carried it writes no key and round-trips
+    # as ABSENT, never as "no test was left unconsulted".
+    dynamic = reading(result, "not_consulted_dynamic")
+    if dynamic is not ABSENT:
+        d[_DYNAMIC_KEY] = list(dynamic or ())
     return d
 
 
@@ -402,7 +409,8 @@ def _from_json(d: dict) -> ProfilingResult:
     # restored below as the attribute it was (#92). A row written before the codomain was carried has
     # no key and restores none: absence, which `engine.codomain_source` re-observes, never empty.
     codomain = d.pop(_CODOMAIN_KEY, None)
-    dynamic = tuple(d.pop(_DYNAMIC_KEY, ()) or ())
+    # A row without the key restores none (ABSENT, #95), exactly as the codomain above does.
+    dynamic = d.pop(_DYNAMIC_KEY, ABSENT)
     cat_fields = {f.name for f in fields(CategoryResult)} - {"category"}
     d["per_category"] = [
         CategoryResult(
@@ -431,7 +439,8 @@ def _from_json(d: dict) -> ProfilingResult:
     if "proof_basis" in d:
         d["proof_basis"] = tuple(tuple(pair) for pair in d["proof_basis"])
     result = ProfilingResult(**d)
-    result.not_consulted_dynamic = dynamic  # ty: ignore[unresolved-attribute]
+    if dynamic is not ABSENT:
+        result.not_consulted_dynamic = tuple(dynamic or ())  # ty: ignore[unresolved-attribute]
     if codomain is not None:
         result.observed_return_types = frozenset(codomain)  # ty: ignore[unresolved-attribute]
     return result

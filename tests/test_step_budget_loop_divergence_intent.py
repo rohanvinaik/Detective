@@ -178,6 +178,7 @@ def test_flag_refusal_on_divergent_mutant(monkeypatch: pytest.MonkeyPatch) -> No
                 "disposition": "step-budget-divergent",
             }
         ]
+        unscored_records = []  # B-faults (#95): read directly; Wesker's ProfilingResult declares it
 
     # `flag` measures through `audit.audit_profile` (#127), the one measurement audit shares.
     monkeypatch.setattr("Detective.audit.profile", lambda *a, **kw: DummyResult())
@@ -211,6 +212,13 @@ def test_converge_divergence_action_and_decision() -> None:
         functionally_complete = False
         missing_lines = ()
         stale_target = False
+        routing_error = ""
+        unresolved_mutants = ()
+        not_consulted = 0
+        environment_gated = ()
+        collection_conflicts = ()
+        cut_reasons = ()
+        floor_failing_tests = ()
         engine_ownership = "unresolved"
         budget_exhausted = False
         admits_certificate = True

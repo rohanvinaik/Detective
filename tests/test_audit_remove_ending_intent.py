@@ -14,6 +14,8 @@ import sys
 import textwrap
 from types import SimpleNamespace
 
+import pytest
+
 from Detective.cli import (
     _audit_closing_action,
     _audit_commands,
@@ -78,7 +80,10 @@ def test_the_kept_tests_are_read_from_the_recorded_dispositions_never_from_the_i
 def test_a_report_that_recorded_no_disposition_names_no_kept_test():
     """An unrecorded disposition is not a kept test: the ladder then directs `--remove` as before."""
     assert _redundant_kept(SimpleNamespace(redundant_dispositions=())) == ()
-    assert _redundant_kept(SimpleNamespace()) == ()
+    # A report that does not CARRY the field is not one that recorded none (B-faults, #95): SuiteAudit
+    # declares it and its one producer always sets it, so its absence is a rename, and the read is loud.
+    with pytest.raises(AttributeError, match="redundant_dispositions"):
+        _redundant_kept(SimpleNamespace())
     assert _next(2, 0) == "remove_redundant"
 
 

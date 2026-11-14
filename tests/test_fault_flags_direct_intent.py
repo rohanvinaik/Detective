@@ -33,6 +33,12 @@ def _converge_like(**over):
         "cut_reasons": (),
         "measurement_gateable": True,
         "stale_target": False,
+        "routing_error": "",
+        "unresolved_mutants": (),
+        "not_consulted": 0,
+        "environment_gated": (),
+        "collection_conflicts": (),
+        "floor_failing_tests": (),
         "budget_exhausted": False,
         "missing_line_standings": (),
         "not_consulted_dynamic": (),
@@ -67,7 +73,13 @@ def test_a_result_that_cannot_say_which_lines_stand_open_is_not_read_as_having_n
     res = _converge_like()
     delattr(res, flag)
     rep = types.SimpleNamespace(
-        equivalent=[], killable=[], unclassified=[], inputs_expressible=True, load_failed=False, note=""
+        equivalent=[],
+        killable=[],
+        unclassified=[],
+        inputs_expressible=True,
+        load_failed=False,
+        note="",
+        step_budget_divergent=(),
     )
     with pytest.raises(AttributeError, match=flag):
         _converge_decision(res, rep, render_tests=False)
@@ -80,7 +92,13 @@ def test_a_result_that_cannot_say_whether_its_budget_ran_out_is_not_read_as_uncu
     res = _converge_like()
     del res.budget_exhausted
     rep = types.SimpleNamespace(
-        equivalent=[], killable=[], unclassified=[], inputs_expressible=True, load_failed=False, note=""
+        equivalent=[],
+        killable=[],
+        unclassified=[],
+        inputs_expressible=True,
+        load_failed=False,
+        note="",
+        step_budget_divergent=(),
     )
     with pytest.raises(AttributeError, match="budget_exhausted"):
         _converge_decision(res, rep, render_tests=False)

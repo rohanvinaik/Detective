@@ -300,10 +300,11 @@ def test_a_reach_gap_is_not_a_measurement_block_and_a_captured_copy_is():
         note="",
         killable_gaps=(),
         missing_lines=(2, 3, 4),
+        failing_tests=(),  # B-faults (#95): read directly; SuiteAudit declares it
     )
     assert _audit_measurement_block(gap) != "repair_measurement"
     captured = types.SimpleNamespace(
-        cut_reasons=("mutant_not_entered_captured_at_import",), load_failed=False
+        cut_reasons=("mutant_not_entered_captured_at_import",), load_failed=False, failing_tests=()
     )
     assert _audit_measurement_block(captured) == "repair_measurement"
 

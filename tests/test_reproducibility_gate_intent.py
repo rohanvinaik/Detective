@@ -94,11 +94,17 @@ def _reprofile_result():
         engine_ownership="ordinary",
         not_consulted_dynamic=(),
         stale_target=False,
+        routing_error="",
+        unresolved_mutants=(),
+        not_consulted=0,
+        environment_gated=(),
+        floor_failing_tests=(),
         admits_certificate=False,
         written_path="w.py",
         cut_reasons=("nonreproducible_in_process",),
         collection_conflicts=(),
         budget_exhausted=False,
+        validity=None,  # ConvergeResult's declared default: built without a measurement's validity
     )
 
 

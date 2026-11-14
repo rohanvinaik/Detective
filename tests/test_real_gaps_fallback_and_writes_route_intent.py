@@ -64,6 +64,7 @@ def _profile(records):
             failing_tests=[],
             trace_truncated=[],
             served_from_cache=False,
+            unscored_records=[],
         )
     )
 

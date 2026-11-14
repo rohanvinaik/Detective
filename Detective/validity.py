@@ -834,6 +834,12 @@ _ADAPTED_FIELDS: tuple[str, ...] = (
     "execution_mode",
     "shared_arguments",
     "budget_exhausted",
+    # Three-valued (#95, B-faults), appended so the earlier flags keep their order: an engine result
+    # that does not carry one of these is named `absent:<field>`, never read as "no hazard", "no
+    # unscored mutant" or "no failing test". Wesker's floor (>=1.2.2) declares all three.
+    "shape_hazards",
+    "unscored_records",
+    "failing_tests",
 )
 
 
@@ -922,7 +928,12 @@ def normalize_validity(
 
     fast_mode_raw = getattr(result, "fast_mode", _ABSENT)
     fast_mode = str(fast_mode_raw) if fast_mode_raw is not _ABSENT else ""
-    shape_hazards = tuple(getattr(result, "shape_hazards", ()) or ())
+    # Three-valued (#95, B-faults): absent is `absent:shape_hazards` in `capability_flags`, never "no hazard".
+    shape_hazards = tuple(raw["shape_hazards"] or ()) if raw["shape_hazards"] is not _ABSENT else ()
+    # Likewise `absent:unscored_records` / `absent:failing_tests`: the per-mutant detail below names no
+    # cause from a record the engine did not report, and the absence is named rather than read as none.
+    unscored_records = tuple(raw["unscored_records"] or ()) if raw["unscored_records"] is not _ABSENT else ()
+    failing_tests = list(raw["failing_tests"] or ()) if raw["failing_tests"] is not _ABSENT else []
 
     # The causes Wesker named for its not-entered mutants (#77): `not_entered_causes` is derived from
     # `unscored_records`, so a cache hit recomputes it. Absent (an engine before Wesker#18) leaves the
@@ -937,11 +948,7 @@ def normalize_validity(
     # cause; the disposition is still counted from `per_category`, so it is never read as engine silence.
     from .audit import baseline_typed_outcomes
 
-    oaf_detail = original_also_fails_detail(
-        getattr(result, "unscored_records", None) or (),
-        baseline_typed_outcomes(result),
-        list(getattr(result, "failing_tests", None) or ()),
-    )
+    oaf_detail = original_also_fails_detail(unscored_records, baseline_typed_outcomes(result), failing_tests)
 
     reasons = measurement_cut_reasons(
         reported_gateable=reports_gateable,
@@ -983,7 +990,7 @@ def normalize_validity(
         capability_flags=tuple([f"absent:{name}" for name in missing] + approximate),
         policy_id=str(getattr(result, "policy_id", "") or ""),
         shape_hazards=shape_hazards,
-        not_entered=not_entered_detail(getattr(result, "unscored_records", None) or ()),
+        not_entered=not_entered_detail(unscored_records),
         original_also_fails=oaf_detail,
         memory_standing=_memory_standing_of(result),
         shared_arguments=tuple(str(a) for a in raw["shared_arguments"])

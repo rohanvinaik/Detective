@@ -210,31 +210,18 @@ def test_a_dunder_is_the_data_models(tmp_path) -> None:
 # A declared name survives a rename on ONE of the classes declaring it, and the default then answers
 # "no problem" forever (Detective#95). A fault flag is read DIRECTLY or three-valued (`faults.reading`,
 # default `ABSENT`). The sites below are the defaulted reads NOT yet converted, counted EXACTLY per flag:
-# a new one fails, and converting one is a deliberate edit that lowers its number. Measured 2026-11-12.
+# a new one fails, and converting one is a deliberate edit that lowers its number. Measured 2026-11-12 at
+# 76; B-faults (build-to-the-thesis, 2026-11-14) converted 71 and left these, each a Detective-side stash
+# on Wesker's `ProfilingResult` (`engine.profile` sets it; the type does not declare it), whose absence
+# has no named state to land in yet:
+#   * `not_consulted_dynamic` (audit.audit_suite x2, converge._missing_line_standings,
+#     converge._converge_impl): an absent set feeds `missing_line_standing`, which has no "unconsulted set
+#     unknown" standing, and `SuiteAudit` carries no `capability_flags` to name it in;
+#   * `routing_error` (converge._routing_evidence): absent on every verdict-cache hit by design, and the
+#     evidence string has no word for "not recorded".
 FAULT_OPEN: dict[str, int] = {
-    "authored_fence": 3,
-    "budget_exhausted": 0,
-    "cut_reasons": 6,
-    "collection_conflicts": 3,
-    "contradicted_flags": 2,
-    "environment_coupled": 0,
-    "environment_gated": 4,
-    "failing_tests": 5,
-    "floor_failing_tests": 9,
-    "load_failed": 0,
-    "load_failure": 3,
-    "missing_line_standings": 4,
-    "not_consulted": 3,
-    "not_consulted_dynamic": 7,
-    "redundant_dispositions": 1,
-    "routing_error": 4,
-    "shape_hazards": 2,
-    "stale_target": 0,
-    "step_budget_divergent": 10,
-    "trace_truncated": 0,
-    "unresolved_mutants": 2,
-    "unscored_records": 6,
-    "write_refused_records": 2,
+    "not_consulted_dynamic": 4,
+    "routing_error": 1,
 }
 
 

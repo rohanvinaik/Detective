@@ -161,6 +161,12 @@ def test_line_gap_never_prints_an_unparseable_do_this_command():
 def test_missing_survivor_report_cannot_turn_an_incomplete_result_into_done():
     result = SimpleNamespace(
         stale_target=False,
+        routing_error="",
+        unresolved_mutants=(),
+        not_consulted=0,
+        collection_conflicts=(),
+        cut_reasons=(),
+        floor_failing_tests=(),
         engine_ownership="unresolved",
         budget_exhausted=False,
         function="p.py::quote",
@@ -183,6 +189,12 @@ def test_missing_survivor_report_cannot_turn_an_incomplete_result_into_done():
 def test_an_ungateable_measurement_outranks_every_input_suggestion():
     result = SimpleNamespace(
         stale_target=False,
+        routing_error="",
+        unresolved_mutants=(),
+        not_consulted=0,
+        environment_gated=(),
+        cut_reasons=(),
+        floor_failing_tests=(),
         engine_ownership="unresolved",
         budget_exhausted=False,
         function="p.py::quote",
@@ -206,6 +218,12 @@ def test_an_ungateable_measurement_outranks_every_input_suggestion():
 def test_an_input_that_already_failed_to_close_is_never_offered_again():
     result = SimpleNamespace(
         stale_target=False,
+        routing_error="",
+        unresolved_mutants=(),
+        not_consulted=0,
+        collection_conflicts=(),
+        cut_reasons=(),
+        floor_failing_tests=(),
         engine_ownership="unresolved",
         budget_exhausted=False,
         function="p.py::quote",
@@ -348,6 +366,7 @@ def test_flag_can_address_output_survivors_in_the_two_sign_universe(monkeypatch,
             value_survivor_records=[
                 {"mutant_id": "OUTPUT_missing", "diff_summary": "return None -> type(None)()"}
             ],
+            unscored_records=[],
         )
 
     # `flag` measures through `audit.audit_profile` (#127), the one measurement audit shares.

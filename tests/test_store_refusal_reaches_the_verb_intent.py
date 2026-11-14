@@ -127,6 +127,7 @@ def test_flag_over_an_unreadable_store_exits_2(tmp_path, capsys, monkeypatch):
     class _Profiled:
         function_key = "m.py::f"
         value_survivor_records = [{"mutant_id": "BOUNDARY_x", "diff_summary": "x > 0 -> x >= 0"}]
+        unscored_records = []  # B-faults (#95): read directly; Wesker's ProfilingResult declares it
 
     # `flag` measures through `audit.audit_profile` (#127), which calls the `profile` audit.py bound at
     # import. Stubbing `engine.profile` reached it only when this test was the first to import audit, and

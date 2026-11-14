@@ -1019,10 +1019,11 @@ def audit_suite(
         report = classify_survivors(file, function, project_root, profile_result=result, two_sign=two_sign)
         # `load_failed` is read DIRECTLY (#95): `SurvivorReport` declares it, so a rename fails here and
         # lands in the conservative fallback below (every survivor a gap), never in a clean verdict. A
-        # test double must carry it, as it must carry every field this block reads. The reads below it
-        # stay defaulted (#60) and are counted in the absorption guard's open registry.
+        # test double must carry it, as it must carry every field this block reads. So are the report's
+        # other fault flags below (`routing_error`, `write_refused_records`, `step_budget_divergent`;
+        # B-faults): every `SurvivorReport` producer carries them, explicitly or by the declared default.
         _load_failed = bool(report.load_failed)
-        _harvest_routing_failed = bool(getattr(report, "routing_error", ""))
+        _harvest_routing_failed = bool(report.routing_error)
         _report_expressible = getattr(report, "inputs_expressible", None)
         _report_note = getattr(report, "note", "") or ""
         # Whether a killable gap may name the input to kill it with — see `_gap_desc`.
@@ -1052,11 +1053,11 @@ def audit_suite(
         boundary_probe = str(getattr(report, "boundary_probe", "") or "")
         unclassified = len(report.unclassified)
         write_refused_named = write_refused_survivors(
-            [list(r) for r in getattr(report, "write_refused_records", ())], result.kill_matrix
+            [list(r) for r in report.write_refused_records], result.kill_matrix
         )
         write_refused = sum(1 for s in write_refused_named if s[2] == "open")
         blocked_causes = tuple(report.blocked_causes)
-        step_budget_divergent = len(getattr(report, "step_budget_divergent", ()))
+        step_budget_divergent = len(report.step_budget_divergent)
         # An authored fence is an UNENFORCED must-not (Q8) — a gap like killable/unclassified, so it
         # blocks mutant-completeness exactly as they do; never treated as a discharged equivalent.
         # Deterministic step budget divergence likewise blocks completeness (#80).
@@ -1242,7 +1243,8 @@ def audit_suite(
         write_refused_survivors=write_refused_named,
         blocked_causes=blocked_causes,
         step_budget_divergent=step_budget_divergent,
-        unresolved_mutants=unresolved_mutant_records(getattr(result, "unscored_records", None) or ()),
+        # Direct (#95, B-faults): Wesker's `ProfilingResult` declares it (floor >=1.2.2).
+        unresolved_mutants=unresolved_mutant_records(result.unscored_records or ()),
         value_killed=result.value_killed,
         total_mutants=total,
         intent_tests=_origins["intent"],

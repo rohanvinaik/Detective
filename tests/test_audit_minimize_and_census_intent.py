@@ -47,6 +47,7 @@ def _fake_profile_result():
         failing_tests=["t_fail"],
         trace_truncated=[],
         served_from_cache=False,
+        unscored_records=[],
     )
 
 
@@ -58,6 +59,7 @@ def _trivial_report():
         authored_fence=(),  # Q8: the real SurvivorReport carries this; the double must too
         equivalent=(),
         unclassified=(),
+        step_budget_divergent=(),
     )
 
 

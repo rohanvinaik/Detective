@@ -41,6 +41,12 @@ def _result():
         environment_gated=(),
         admits_certificate=True,
         stale_target=False,
+        routing_error="",
+        unresolved_mutants=(),
+        not_consulted=0,
+        collection_conflicts=(),
+        cut_reasons=(),
+        floor_failing_tests=(),
         budget_exhausted=False,
     )
 

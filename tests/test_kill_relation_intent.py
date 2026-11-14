@@ -247,6 +247,7 @@ def _result(kill_matrix, line_coverage, **extra):
         "failing_tests": [],
         "trace_truncated": [],
         "served_from_cache": False,
+        "unscored_records": [],
     }
     base.update(extra)
     return SimpleNamespace(**base)
@@ -268,6 +269,7 @@ def _trivial_report():
         authored_fence=(),
         equivalent=(),
         unclassified=(),
+        step_budget_divergent=(),
     )
 
 
