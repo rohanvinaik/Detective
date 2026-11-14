@@ -101,7 +101,20 @@ One subscriber, owned by Wesker's monitoring, observes ALL the code a call execu
 - environment reads: clock, env, filesystem, entropy, process state, numeric backend;
 - effects (the existing audit hook);
 - the code objects and files executed (the footprint);
-- the test outcome **of the same execution** whose lines are credited.
+- the test outcome **of the same execution** whose lines are credited;
+- the **setup basis**: the import-time execution of every module in the footprint and the test's fixture setup, with
+  their own environment reads, observed when they ran.
+
+**The observation boundary, stated (2026-11-14 review).**
+- The audit hook is not the source of environment reads. It emits no event for `time.time()` or `os.environ.get()`.
+- Reads are observed as calls: `sys.monitoring` call events fire for calls into C functions such as `time.time`, and
+  Python-level readers (the `os.environ` mapping) are code the call executes.
+- A result can depend on state built before the call. A module that captures an environment value at import returns
+  it later with no read during the call and identical bytecode. That is why the setup basis is part of the
+  observation.
+- What S1 cannot see is named `unobserved`, never read as clean (CD §9.5):
+  - reads made inside C extensions without a Python-visible call;
+  - modules imported before observation began.
 
 **Consumed by:** B-effort, B-golden, B-cache, B-route, B-memory; the entry-3 lead (§7).
 
@@ -123,13 +136,25 @@ One subscriber, owned by Wesker's monitoring, observes ALL the code a call execu
 
 ### S2. One owned-process primitive
 
-A process the measurement owns:
-- authored state at entry, as a fresh process, or with the target's module state restored per evaluation;
-- a disposable write root;
-- children owned and reaped;
-- memory capped by the run's cap.
+A process the measurement owns. It establishes two things separately.
+
+**Authored state at entry.**
+- A fresh process, or a fork of a process that imported the target but never ran a mutant. The fork option is
+  grounded first, because forking with live threads is unsafe on macOS.
+- Restoring the target module's bindings in place is NOT authored state. An alias to the old object held elsewhere
+  (another module, a fixture) keeps the mutant's state. The 2026-11-14 review measured this.
+
+**Containment, enforced in its own right.**
+- Write authority refuses a write outside the disposable root before it lands, in children too.
+- The whole process group is reaped.
+- Memory is capped by the run's cap. A limit the platform cannot enforce is named on the verdict, never assumed.
 
 It must hold inside the recycled isolated worker (`d5337ac`, entry 170).
+
+**Acceptance:**
+- a fixture holding an alias to a module-level mutable object sees the authored object in the next evaluation;
+- a child process writing outside the disposable root is refused and reaped;
+- on a platform that cannot enforce the cap, the verdict names the cap as unenforced.
 
 **Consumed by:** B-control, B-sandbox, B-write, B-memory, B-instrument, B-reach-score's subprocess case.
 
@@ -151,6 +176,10 @@ The record holds:
 ### S4. One sign derivation
 
 - K §10's three classes, separate everywhere (B-classes), with the crash class (B-diverged).
+- NS Def. 1.4's value question, kept apart from them. A crash, or a bound exceeded where the original fit, is an
+  observed difference, so the mutant is never a candidate-equivalent. It is also never a value kill.
+  - A certificate is value-complete only modulo such mutants, each named with what it exceeded.
+  - Nothing downstream treats them as value-pinned: not `decompose --apply`, not a PRESERVED verdict, not a removal.
 - One per-cause exit table (B-exit), built early. Every later item registers its causes in it; none computes its own
   exit code.
 - One cross-repo code pairing (B-pairing).
@@ -167,10 +196,10 @@ Most items reuse an existing code. The new or renamed spellings are marked **for
 
 | Sign | Item | Status | Warrant |
 |---|---|---|---|
-| **Crash class** (crash-only, diverged, runaway memory stop, effort exceedance) | B-diverged, B-classes, B-memory, B-effort | The founder's term. The founder: "Yes, crash class" (2026-11-13). | NS Def. 1.4: "a kill by crash or timeout is a *run* kill and pins only that the mutant *executed differently*". NS monitorability scope: "has no finite witness and is therefore *run-only*". |
+| **Crash class**: crash-only, or a step, effort or memory bound exceeded where the original fit, each named with its bound. An observed difference whose value question stays open. | B-diverged, B-classes, B-memory, B-effort | The founder's term. The founder: "Yes, crash class" (2026-11-13), in the reading narrowed on 2026-11-14 (ledger entry 16's correction). | NS Def. 1.4: "a kill by crash or timeout is a *run* kill and pins only that the mutant *executed differently*". A bounded stop does not establish NS's *run-only* ("no finite witness"). |
 | **Candidate spelling** for Wesker `form_b_equivalence`'s `equivalent` and Detective's `genuine_equivalent` | B-classes | **Renamed, for ruling; coordinated with K-II (§10.1).** Detective's partition field `candidate_equivalent` already carries K §10's word and is kept. | K §10: "records observed kills, proven equivalences, and unresolved candidate-equivalents separately". |
-| **The crash class's terminal action.** Today it is `flag_equivalents`, which is wrong (entry 18). | B-classes | **New spelling, for ruling.** Recommended: `done_run_only`, NS's own word, generalizing `done_divergent` (which would mislabel crash-only) beside `done_identical`. | R 2026-11-14 (entry 176), as recorded: under `--check-strict` the crash class passes, named, with no fix owed. The founder: "Good. Yes, correct." |
-| **Memory stop split by the original's run:** cap below need (`2`) · runaway (crash class) | B-memory | **New spellings, for ruling.** Recommended: `memory_cap_below_need`, `memory_runaway` (the ruling's own words). | R 2026-11-13 (entry 34), as recorded: a cap below legitimate need is the world's (`2`); a runaway stop is crash class. |
+| **The crash class's terminal action.** Today it is `flag_equivalents`, which is wrong (entry 18). | B-classes | **New spelling, for ruling.** No recommendation. `done_run_only` is withdrawn (2026-11-14): it claims no finite value witness exists, which neither a crash nor an exceeded bound establishes. The spelling must name an observed run difference whose value question is open. | R 2026-11-14 (entry 176), as recorded: under `--check-strict` the crash class passes, named, with no fix owed. The founder: "Good. Yes, correct." |
+| **Memory stop split by the original's run:** cap below need (`2`) · a cap the original fit under and the mutant exceeded (crash class) | B-memory | **New spellings, for ruling.** Recommended: `memory_cap_below_need`. `memory_runaway` is withdrawn (2026-11-14): a finite allocation above the cap may still return, so the spelling must say what was measured (the cap exceeded, beside the original's peak). | R 2026-11-13 (entry 34), as recorded: a cap below legitimate need is the world's (`2`); a runaway stop is crash class. |
 | "Nothing measured" (empty denominator) | B-classes | Reuses Detective's `none_scored` (entry 67) as the one spelling. Wesker's rate derivation owns the fact; engine, rollup, merge and converge read it. | CD §9.5, §9.8 |
 | Three-valued fault reads | B-faults | Reuses the existing `three_valued` disposition (entry 26). | CD §9.7 |
 | `unconstructible` as its own reason | B-load | An existing Wesker code (entry 8), carried instead of `harness_error`. | CD §3.1, row 1 |
@@ -246,15 +275,23 @@ Each item lists:
   - an identical mutant is never a "modulo" condition;
   - the engine's rate and the merge's agree on every input, including an empty denominator.
 
-**B-diverged: a deterministically diverged mutant is crash class.**
+**B-diverged: a mutant that exceeds the step bound the original fit under is crash class: an observed difference, its
+value question open.**
 - **Warrant:**
-  - NS monitorability scope: "a perturbation whose only manifestation is a *liveness* violation (eventually-returns,
-    terminates) has no finite witness and is therefore *run-only*, banking nothing toward the value specification
-    exactly as Def. 1.4 already requires of a crash";
-  - R 2026-11-13 (entries 16, 67).
+  - NS Def. 1.4: "a kill by crash or timeout is a *run* kill and pins only that the mutant *executed differently*, not
+    what it computes";
+  - R 2026-11-13 (entries 16, 67), as recorded, narrowed on 2026-11-14 (entry 16's correction). A bounded stop shows a
+    difference under that bound. It does not show NS's *run-only*, a change with no finite witness.
 - **Entries:** 16, 18, 31, 42, 54, 65, 66, 67, 77, 78, 79, 88, 121, 130, 160.
 - **Issues:** **new**.
-- **Decision:** Wesker's `diverged` is a run difference, with its bound named. Every reader moves together:
+- **Decision:**
+  - Wesker's `diverged` records the bound it exceeded: the original's count, the factor, the floor.
+  - It is an observed difference: never a candidate, never offered `flag`. It passes `--check-strict` named (R
+    2026-11-14).
+  - Its value question is open. The certificate is value-complete modulo it, named, and it never counts as value-pinned
+    for `decompose --apply`, a PRESERVED verdict or a removal.
+  - The reader's lever is named beside it: a larger effort budget.
+  - Every reader moves together:
   - converge's standing, exit and route (entries 16, 77, 130);
   - the strict gate's `budget_floor` (entry 66);
   - `ci.unresolved_causes`'s `diverged` row (entry 65);
@@ -262,9 +299,13 @@ Each item lists:
   - `distinguishing_fact`, which gains the diverged fact (entry 54);
   - `contract_disposition` (entry 160).
 
-  `undetermined` (a wall) stays could-not-measure.
-- **Acceptance:** `first_false`'s diverged mutants read COMPLETE with them named as crash class, exit `0`, never
-  UNGATEABLE or `repair_measurement`.
+  `undetermined` (a wall) and an unattributed worker death stay could-not-measure.
+- **Acceptance:**
+  - `first_false`'s diverged mutants read COMPLETE modulo them, each named with its bound, exit `0`, never UNGATEABLE or
+    `repair_measurement`;
+  - the review's counterexample reads as a bound exceeded with the value open. The original returns `1`; the mutant
+    loops 11 times and returns `2`; the bound is 10. With the budget raised, it is value-killable;
+  - a COMPLETE modulo diverged mutants alone never authorizes `decompose --apply`, a PRESERVED verdict or a removal.
 - **K-II contact:** `SCORED_DISPOSITIONS` (§10.2).
 
 **B-history: `single_valued` only from proof.**
@@ -340,17 +381,30 @@ Each item lists:
   - a same-named module across projects;
   - a bare-name test id.
 
-**B-universe: every verdict names the universe it was measured under.**
+**B-universe: every verdict names the universe it was measured under, and the mutant population it speaks for.**
 - **Warrant:**
   - NS Cor. 2.3: "A certificate `SC = 1 (operator universe, modulo N unproven-equivalent)` is exactly as strong as it
     states and no stronger";
   - R 2026-09-26 (entry 28), as recorded: "disclose, never disable".
 - **Entries:** 28, 82.
-- **Issues:** D#98, **new**.
-- **Decision:** the S3 record rides every verdict surface and record.
+- **Issues:** D#98, D#140 (item 3), W#37 (its reporting half), **new**.
+- **Decision:**
+  - the S3 record rides every verdict surface and record;
+  - the certificate and every verdict name, at that function, the mutant population it speaks for, with stable mutant
+    ids and counts in mutants:
+    - generated;
+    - withheld, with the reason;
+    - unsupported where the operator would apply (handler narrowing, W#37; `field`, `class`, `clamp`, `state-extra`,
+      14.3a D3);
+    - unresolved.
+  - **The operators themselves are built by their owners**, where their closure conditions live: the missing boundary
+    guards are Knowability II W1; handler narrowing is W#37; the rest are `complete-paired-repair` B06 (7.2–7.4). The
+    ordering of W1 against this build is for the founder (§11).
 - **Acceptance:**
   - converge's and audit's pages, `--json` and the certificate name the universe;
-  - an undeclared plugin appears on the verdict page.
+  - an undeclared plugin appears on the verdict page;
+  - a two-sign COMPLETE over a function with a broad handler names handler narrowing as unsupported;
+  - a comparison's verdict names the boundary guards not yet generated (Knowability II §3's `<` example).
 
 **B-load: an unconstructible target is reach, and the worker reproduces the session's import regime.**
 - **Warrant:** CD §3.1, row 1: "`0 pinned`, “⚠ NO tests” | tests are weak · **the module never imported** | write tests ·
@@ -381,11 +435,12 @@ Each item lists:
     count;
   - `armed_wall_ms`'s per-iteration constant is removed;
   - wall-clock survives only as a no-progress hang detector, named as that;
-  - a per-mutant exceedance is crash class, and a run-level cut is `3`;
+  - a per-mutant exceedance is crash class, its value question open (B-diverged), named with the bound and the lever (a
+    larger effort budget); a run-level cut is `3`;
   - `verify-rewrite --budget` keeps countable Python-level budgets (entry 147, correct): CPU time serves liveness, not
     budget claims.
 - **Acceptance:**
-  - a helper loop's runaway mutant is decided by count;
+  - a helper loop's mutant that exceeds the bound is decided by count, with its value question open;
   - a 300,000-iteration original converges with its mutants bounded relative to it;
   - the same target reads the same verdict on a slow and a fast machine.
 
@@ -414,12 +469,14 @@ Each item lists:
 - **Entries:** 52, 56, 60, 131 (lead), 170.
 - **Issues:** **new**.
 - **Decision:**
-  - S2 per evaluation, inside the recycled worker too;
+  - S2's authored state per evaluation (a fresh process or a never-mutated fork), inside the recycled worker too; restoring
+    bindings in place is not accepted;
   - `control_same` then means what it says;
   - `shared_state` is never routed to the user's test.
 - **Acceptance (ground first):**
   - an accumulating-module-list mutant whose own side effect is the difference is KILLED;
-  - one mutant's corruption no longer unscores every later mutant until a recycle.
+  - one mutant's corruption no longer unscores every later mutant until a recycle;
+  - a fixture's alias to a module-level mutable object sees the authored object (S2's acceptance).
 
 **B-sandbox: contained speculative runs.**
 - **Warrant:**
@@ -463,20 +520,22 @@ Each item lists:
 **B-memory: a stopped mutant classified by its original's run.**
 - **Warrant:**
   - R 2026-11-13 (entry 34), as recorded: a cap below legitimate need is `2`; a runaway stop is crash class, `0` with
-    the cause named;
+    the cause named. Narrowed on 2026-11-14: what is measured is a cap exceeded, not a runaway;
   - NS Def. 1.4.
 - **Entries:** 9, 11, 13, 44.
 - **Issues:** W#45, W#39, W#21.
 - **Decision:**
-  - the original runs under the same cap: if it is also stopped, the cap is below need (`2`); if it fits, the stop is a
-    runaway (crash class);
+  - the original runs under the same cap. If it is also stopped, the cap is below need (`2`). If it fits, the mutant
+    exceeded a cap the original fit under: crash class with the value question open, named with the cap and the
+    original's peak. It is never called a runaway, since a finite allocation above the cap may still return;
   - the rollup consumes each run's actual cap standing in both modes, keeping entry 176's correct `telemetry_only`;
   - a `MemoryError` is the cap's only when an allocation under the limit raised it;
   - fixture setup is watched.
 - **Acceptance (ground first):**
   - an in-process capped run never prints "NOT bounded";
   - an explicit `raise MemoryError` is not a cap stop;
-  - a runaway and a cap below need read differently.
+  - a cap below need and a cap only the mutant exceeded read differently;
+  - a mutant that allocates past the cap and would return a different value reads value-open, never value-killed.
 
 **B-crash: a report kept after a post-body crash is uncertifiable.**
 - **Warrant:** CD §3.1, last row: "a green suite | measured no gap · could not measure | ship · do not ship".
@@ -557,27 +616,42 @@ Each item lists:
   - CD §9.5;
   - CD §9.7: "An unmeasured input votes zero".
 - **Entries:** 22, 24, 40, 50, 87, 91.
-- **Issues:** **new**.
+- **Issues:** W#37 (the deleted test), **new**.
 - **Decision:**
+  - redundancy is relative to the operators measured. A test is never redundant or removable where an operator that
+    applies to the function is unsupported or withheld (B-universe's population). W#37: a test that alone exercised a
+    handler's breadth was deleted because no operator asked that question;
   - unobserved reach or an untyped outcome is an unknown contribution, never "redundant";
   - kills from untyped tests are excluded;
   - `removal_safety` consumes the probe trace's reach qualification.
-- **Acceptance (ground first):** a test whose thread outlives it is neither listed redundant nor removable.
+- **Acceptance (ground first):**
+  - a test whose thread outlives it is neither listed redundant nor removable;
+  - W#37's breadth-exercising test is retained, with the unsupported operator named.
 
 ### P7: Cross-run
 
-**B-cache: validity by observed footprint.**
+**B-cache: validity by the observed basis of the result.**
 - **Warrant:**
   - DS: "do not tool around the cache keys, whose completeness is a soundness property";
+  - DS §7: "Determinism is the product";
   - R 2026-11-13 (entry 4), as recorded (invariant 4).
 - **Entries:** 4, 20, 28, 48, 108, 139, 168.
 - **Issues:** D#100, D#83, W#20.
 - **Decision:**
-  - a row stores the S1 footprint;
-  - a hit is valid only if the footprint still hashes the same;
+  - a row stores the result's basis: the S1 footprint of the call plus its setup basis (the import-time execution of each
+    module in the footprint, and the test's fixture setup), with every environment read and the value it returned;
+  - a hit is valid only if every part of that basis still hashes the same and every recorded read returns the same
+    value;
+  - where any part of the basis is `unobserved`, the row is never served as a verdict: the result is measured fresh, or
+    the row is kept as routing evidence only;
   - the engine identity is a code digest;
   - the same check applies to certificate currency (entry 139).
-- **Acceptance:** the `/tmp/vcprobe` probe measures fresh.
+- **Acceptance:**
+  - the `/tmp/vcprobe` probe measures fresh;
+  - a module that captures an environment value at import re-measures when that value changes, with identical bytecode
+    across the runs;
+  - Wesker #20's case: a cold, a warm and a partly warm run give identical verdicts, including the kill matrix,
+    first-killer attribution and redundancy.
 
 **B-merge: a shard merge is the unsharded measurement, or nothing.**
 - **Warrant:**
@@ -628,6 +702,10 @@ Every lead the ledger carries has a home here. A lead that does not reproduce is
 | Untyped tests credited with kills | 22 | a legacy-route test in the kill matrix | B-redundant |
 | `count_basis` "exact" from absence | 35 | a validity without the approximation flag | B-faults |
 | `ExecutableProperty.confidence` hand-set | 29 | trace its readers to any surface | B-confidence |
+| A bounded stop with a value witness beyond the bound (2026-11-14 review) | 16 | original returns `1`, mutant loops 11 times and returns `2`, step bound 10 | B-diverged |
+| A value captured at import changes the result with identical bytecode and no read in the call (review) | 4 | a module reads an environment variable at import; the target returns it | B-cache, S1 |
+| The audit hook emits nothing for `time.time()` or `os.environ.get()` (review) | 62 | an audit hook over a call making both reads, on the project interpreter | S1 |
+| Restoring a target binding leaves a fixture's alias contaminated (review) | 56 | a fixture aliasing a module-level list; the mutant mutates it; restore the binding | S2, B-control |
 
 **Already measured, with acceptance probes ready:**
 - the stale verdict (entry 4, `/tmp/vcprobe`);
@@ -756,4 +834,6 @@ Every lead the ledger carries has a home here. A lead that does not reproduce is
 - Filing the **new** issues (§6): outward-facing, the founder's approval.
 - The spellings marked "for ruling" in §4.
 - S1's CPU-scoping design point (§3).
+- Whether Knowability II W1 (the missing boundary guards) lands before this build. Until it does, a COMPLETE over a
+  comparison is weaker than it reads (Knowability II §3's `<` example). B-universe makes that visible either way.
 - Push timing per phase (asked per wave).

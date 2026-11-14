@@ -796,6 +796,24 @@ converge's standing and exit, and the strict gate's `budget_floor` together.
 **Founder's ruling (2026-11-13): crash class.** A mutant the step budget stops deterministically is run-only: a
 measured run difference with no value witness, in the crash class. Not a measurement cut.
 
+**Correction (2026-11-14, after an external review): the argument above was mine, and it overreached.**
+- NS's *run-only* applies to a perturbation whose ONLY manifestation is a liveness violation, one with no finite
+  witness. A step-budget stop establishes less: the mutant ran past a bound the original fit under.
+- The review's counterexample: the original returns `1`; the mutant loops 11 times and returns `2`; the bound is 10.
+  The stop is real and deterministic, and the mutant still has a value witness beyond the bound. So "no value
+  witness" in the ruling's recorded wording is not established by the stop.
+- **What stands of the ruling:** a diverged mutant is crash class, not a measurement cut. A difference was observed,
+  so it is never a candidate-equivalent, never offered `flag`, and `--check-strict` passes it named (entry 176).
+- **The narrower reading:** its value question is open, exactly as for a crash-only mutant (NS Def. 1.4: a run kill
+  banks nothing toward the value specification).
+  - It is named with the bound it exceeded, and the reader's lever (a larger effort budget) is named beside it.
+  - The certificate is value-complete modulo it, the same sign as today's "modulo N crash-only value gaps".
+  - It never authorizes `decompose --apply`, a PRESERVED verdict or a removal.
+- **The same correction holds for entry 34's "runaway" memory stop.** What is measured is a cap the original fit
+  under and the mutant exceeded. A finite allocation above the cap may still return.
+- **Carried in:** `design.md` (B-diverged, B-memory, B-effort, §4), whose `done_run_only` and `memory_runaway` spellings
+  are withdrawn.
+
 ---
 
 ## 17. Detective `cli.trace_remedy` → `lift_both | lift_per_test | lift_session | none_left`

@@ -29,6 +29,7 @@ Every unchecked box is remaining work. A checked box names its commit and the me
 - [ ] 0.4 Founder's rulings needed before P1: the spellings marked for ruling (`design.md` §4), and the K-II contact
   points (§10).
 - [ ] 0.5 Founder's ruling needed before P3: S1's CPU-scoping design point (§3).
+- [ ] 0.5a Founder's ruling: whether Knowability II W1 (the missing boundary guards) lands before this build (§11).
 - [ ] 0.6 File the **new** issues named in §6 (after the founder's approval), and update the existing ones each item
   maps to.
 
@@ -56,13 +57,17 @@ Every unchecked box is remaining work. A checked box names its commit and the me
 - [ ] 0.24 Untyped tests credited with kills (entry 22) → B-redundant
 - [ ] 0.25 `count_basis` "exact" from absence (entry 35) → B-faults
 - [ ] 0.26 `ExecutableProperty.confidence` reaching a surface (entry 29) → B-confidence
+- [ ] 0.27 A bounded stop with a value witness beyond the bound (the 2026-11-14 review) → B-diverged
+- [ ] 0.28 A value captured at import changes the result with identical bytecode (review) → B-cache, S1
+- [ ] 0.29 The audit hook is blind to `time.time()` and `os.environ.get()` (review) → S1
+- [ ] 0.30 Restoring a target binding leaves a fixture's alias contaminated (review) → S2, B-control
 
 ## 1. P1: Signs (S4)
 
 - [ ] 1.1 B-faults. Deps: 0.2, 0.25.
 - [ ] 1.2 B-exit: the per-cause table and its registration, first, so later items register into it. Deps: 0.2, 0.18.
 - [ ] 1.3 B-classes. Deps: 0.4, 1.2, 0.14, 0.16.
-- [ ] 1.4 B-diverged. Deps: 1.2, 1.3.
+- [ ] 1.4 B-diverged. Deps: 1.2, 1.3, 0.27.
 - [ ] 1.5 B-history. Deps: 1.3.
 - [ ] 1.6 B-pairing (both repositories). Deps: 1.3, 0.19.
 
@@ -75,13 +80,15 @@ Every unchecked box is remaining work. A checked box names its commit and the me
 
 ## 3. P3: Observation (S1)
 
-- [ ] 3.1 S1, the owned execution observation (Wesker). Deps: 0.5, 0.12, 0.20, P2.
+- [ ] 3.1 S1, the owned execution observation, with its stated boundary and the setup basis (Wesker). Deps: 0.5, 0.12,
+  0.20, 0.28, 0.29, P2.
 - [ ] 3.2 B-effort. Deps: 3.1.
 - [ ] 3.3 B-golden. Deps: 3.1, 0.23.
 
 ## 4. P4: Owned process (S2)
 
-- [ ] 4.1 S2, the owned-process primitive, holding inside the recycled worker (Wesker). Deps: P2, P3.
+- [ ] 4.1 S2, the owned-process primitive: authored state and containment, each enforced, inside the recycled worker
+  too (Wesker). Deps: P2, P3, 0.30.
 - [ ] 4.2 B-control. Deps: 4.1, 0.7, 0.8, 0.22.
 - [ ] 4.3 B-sandbox. Deps: 4.1.
 - [ ] 4.4 B-instrument. Deps: 4.1, 0.11.
@@ -105,7 +112,7 @@ Every unchecked box is remaining work. A checked box names its commit and the me
 
 ## 7. P7: Cross-run
 
-- [ ] 7.1 B-cache. Deps: 2.1, 3.1.
+- [ ] 7.1 B-cache. Deps: 2.1, 3.1, 4.2, 6.1, 0.28.
 - [ ] 7.2 B-merge. Deps: 2.1.
 
 ## 8. Conditional
