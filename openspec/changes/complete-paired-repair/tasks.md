@@ -1,5 +1,9 @@
 # Tasks
 
+**Superseded where it overlaps (2026-11-14)** by `../build-to-the-thesis/design.md`. Its §9 gives every row
+here one disposition (verified, refuted, contested, built by a named item, still open here, or a record). Rows it
+marks open stay here, untouched.
+
 Checked rows record bounded accepted subsets. Every unchecked row is remaining work or
 acceptance still owed, not a claim that its implementation is wholly absent. Issue
 membership and dependency edges are in `docs/REPAIR_QUEUE_2026-10-24.json`.
@@ -176,7 +180,9 @@ membership and dependency edges are in `docs/REPAIR_QUEUE_2026-10-24.json`.
   - **B4 (W#45/W#39): amend the acceptance to "named cut".** ARCHITECTURE §0 and W#27: a stop by a budget proves nothing about the value, so it is never a kill.
   - **C1 (W#54): a harness line beside the kill rate**, counted per disposition with the functions named. COMMUNICATING_DETERMINISM §4/§9.5: absence and emptiness never render identically; a ratio that drops mutants says how many and why.
   - **C2 (W#31): an unscreened remainder is its own state and reaches the page and the gate.** "Measured no gap" and "could not measure" do not share a sign (§3.1, last row). Wesker computes `unscreened_tests` and nothing reads it (invariant 2/the field guard, D#94). A follow-up issue is filed when Wave 2 reaches it.
-  - **C3 (D#143): the named floor now** ("COMPLETE modulo N refused crash-detected survivors"), in KNOWABILITY §10's sense of a certificate conditional on what it names. The strict gate's 2026-10-25 rule extends: it fails only on a cause the reader can fix. A sandboxed speculative run is a new capability (E3).
+  - **C3 (D#143): REFUTED (2026-11-13; build-to-the-thesis ledger entry 1; reverted `9edb5b4`).** A refused survivor's
+    value search never ran, so counting it toward COMPLETE certifies mutants nothing measured. The founder: "Yes to
+    sandbox" (B-sandbox). The original row follows. **The named floor now** ("COMPLETE modulo N refused crash-detected survivors"), in KNOWABILITY §10's sense of a certificate conditional on what it names. The strict gate's 2026-10-25 rule extends: it fails only on a cause the reader can fix. A sandboxed speculative run is a new capability (E3).
   - **D1 (W#48): one canonical serializer, one policy bump, one flag migration.** ARCHITECTURE §11: determinism is the product and any cache is content-addressed; an id that depends on the interpreter is not content-addressed.
   - **D2 (D#123): `state-noop`'s realization by the positive operators is accepted**, recorded in the catalog and named on the page. NEGATIVE_SPECIFICATION Remark 11.9(b): a perturbation that duplicates a positive operator is retained only where the codomain-total guarantee needs it, and a two-sign run includes both positives.
   - **D3 (D#121–#123): a premise comes from observation or the operator is named unsupported.** NEGATIVE_SPECIFICATION Def. 11.10 (Fork 2): a perturbation is generated only where every observed type admits it, so it never raises and never mis-attributes. `field` is built where the baseline observes the record's shape (Prop. 11.14 measured an instance). `class`, `clamp` and `state-extra` have no premise an observation supplies; they stay unsupported, and a two-sign COMPLETE names them (D#140 item 3; COMMUNICATING_DETERMINISM §4).

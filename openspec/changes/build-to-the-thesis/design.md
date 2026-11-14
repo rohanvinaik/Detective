@@ -1,0 +1,759 @@
+# Build plan: Detective and Wesker, built to the thesis, once
+
+*The plan of record for both repositories, brought into Detective at the founder's direction on 2026-11-14. Why the
+build exists: [`proposal.md`](proposal.md). Progress: [`tasks.md`](tasks.md). The asks in §11 are open.*
+
+**What it derives from:**
+- the warrant audit (`LEDGER.md`, entries 1–176), in which every declared decision in both repositories is classified;
+- the founder's rulings recorded there.
+
+No code is changed by this document.
+
+**Method (founder, 2026-11-13).**
+- Audit first: classify every state against the thesis (correct / incorrect / not built to the thesis).
+- Then build once, as one complete system: no stopgaps, deprecations or partial fixes along the way.
+
+**Warrant.** Only these carry warrant:
+- the founder's theory documents;
+- the founder's own statements;
+- the founder's rulings.
+
+Engineering documents (ARCHITECTURE, AGENTS, TEST_BASIS, the openspec plans) are subjects, never warrant. Every row
+below quotes its warrant verbatim. The **source abbreviations** are:
+- **K**: `operator_completeness/KNOWABILITY.md`;
+- **NS**: `NEGATIVE_SPECIFICATION.md`;
+- **CD**: `COMMUNICATING_DETERMINISM.md`;
+- **DS**: `deterministic_sicp/DETERMINISTIC_SICP.md`;
+- **ST**: the founder's sandwich-thesis statement
+  (`~/.claude/projects/-Users-rohanvinaik-tools-Detective/memory/feedback_sandwich_thesis.md`);
+- **R**: a ruling, with its date and ledger entry, as recorded there. The founder's own words appear only after "the
+  founder:", in quotation marks. Recorded wording that is the ledger's, not his, is given without quotation marks.
+
+The entry↔row mapping is mechanical, not declared: `python3 crosscheck.py LEDGER.md design.md` (run here) reports every
+ledger entry that names a build item but is missing from that item's row, and the reverse; it exits `1` on drift.
+
+---
+
+## 1. Relation to the existing plans
+
+**`complete-paired-repair`: superseded where it overlaps**, row by row (§9).
+- The audit tested its checked rows:
+  - one is refuted (14.3a C3, the floor);
+  - one is contested by argument, pending its §7 reproduction (3.5a / A1);
+  - the rest are verified or untouched.
+- Its open rows are each: superseded by a named item here; or left open there, untouched.
+- Its own proposal says a new promise needs its own proposal. B-effort, B-sandbox and B-control are new promises.
+- Its unlanded handoff patches (`handoff/patches/detective/1-cleanup/`) and the sole-detector WIP diff were written on
+  the reverted floor: **superseded, not applied**.
+
+**Knowability II (`implement-knowability-ii`, 0 of 57): after this build.** Its constraint 9 ("nothing changes with the
+features off") is relative to a baseline, and that baseline should be the corrected system. Three contact points are for
+the founder (§10). Its constraint block ("carry VERBATIM") is not edited here.
+
+**`declare-construction-contracts` (0 of 19, a future capability):** untouched.
+
+---
+
+## 2. Invariants the build keeps
+
+1. **One function's operators and one function's tests.**
+   - ST: "If the operators are `<x>`, and the tests that are able to pin it are `<y>`, then a mutant testing regime that
+     satisfies both is complete, no matter what noise is around it."
+   - ST: "I don't care about a mutant profile of the codebase."
+
+   Nothing in the build scales with the suite or the repository.
+2. **No sign without warrant.** CD §3: "The map from epistemic state to emitted sign must be injective. Two states whose
+   remedies differ must not share a signifier."
+   - Every code this build introduces or renames is listed in §4 with a quoted warrant, or is marked for the founder's
+     ruling.
+   - An existing code is reused wherever one already names the state.
+3. **One derivation per fact.** CD §9.8: "One derivation, N renderers. A second reading of the same facts is drift with a
+   delay fuse." A fact both repositories report has one owner.
+4. **Observed, not declared.** R 2026-11-13 (entry 4), as recorded: a cache hit claims the stored verdict is what
+   measuring now would produce, which is sound only if the key holds every input of the measurement; the defects came
+   from declaring dependencies instead of observing them. The founder: "Precisely."
+   - Wherever the system already runs the code, a dependency, reach, environment read, effect or identity is observed.
+   - A static declaration survives only where nothing ran, and says so.
+5. **Absence is not emptiness.** CD §9.5: "Absence and emptiness never render identically — at any layer."
+6. **Exit per cause, by the owner of the remedy.** CD §4: "`0` clean · `1` a measured gap or a typed refusal · `2` the
+   world is wrong, fix that and not the code · `3` the measurement cannot be trusted, re-run." R 2026-11-13 (entries
+   31/34) and R 2026-11-14 (entries 136, 176).
+7. **Nothing promoted by assertion.** K §10: "equivalence proof can resolve it negatively; unsuccessful search alone
+   cannot."
+8. **Zero new dependencies** in either repository.
+9. **The per-issue loop** for every item: ground the defect on current code → extract the pure decision → pin it → wire
+   it → hand-written intent test → the full gate.
+10. **Ground first.** An item or lead whose finding was argued or read, not measured, is reproduced on current code before
+    any building (§7).
+
+---
+
+## 3. The four substrates
+
+Twenty-seven items built separately would rebuild the same machinery several times, and the copies would drift. Four
+shared substrates carry most of them; each is built once, and the items consume it.
+
+### S1. One owned execution observation
+
+One subscriber, owned by Wesker's monitoring, observes ALL the code a call executes:
+- steps: bytecode events, every code object;
+- CPU time;
+- environment reads: clock, env, filesystem, entropy, process state, numeric backend;
+- effects (the existing audit hook);
+- the code objects and files executed (the footprint);
+- the test outcome **of the same execution** whose lines are credited.
+
+**Consumed by:** B-effort, B-golden, B-cache, B-route, B-memory; the entry-3 lead (§7).
+
+**Precedent it extends:**
+- the effect side already observes through an audit hook (entry 62);
+- the step budget's owned monitoring (entries 88, 100), verified correct.
+
+**Design point for the founder (the effort ruling's own concern, entry 11's shape).**
+- Process-wide CPU time charges the instrument's own threads (watchdogs, the monitoring callbacks) to the mutant.
+- **The bound is relative:** original and mutant run under the same instrument on the same test, so per-event
+  instrument cost appears in both arms.
+- **What is not cancelled:** instrument work unrelated to the call.
+- **The plan:**
+  - ground it first (G-effort, §7);
+  - scope CPU time to the threads the call itself runs, where the interpreter exposes that without a new dependency;
+  - where it cannot, the bound names the instrument's share.
+- **The "calibrated reference" is not new:** it is the calibration Wesker #27 already landed (entry 21,
+  `harness_slowdown`), consumed, not rebuilt.
+
+### S2. One owned-process primitive
+
+A process the measurement owns:
+- authored state at entry, as a fresh process, or with the target's module state restored per evaluation;
+- a disposable write root;
+- children owned and reaped;
+- memory capped by the run's cap.
+
+It must hold inside the recycled isolated worker (`d5337ac`, entry 170).
+
+**Consumed by:** B-control, B-sandbox, B-write, B-memory, B-instrument, B-reach-score's subprocess case.
+
+### S3. One identity-and-universe record
+
+The record holds:
+- observed module identity (the session's `module_origins`);
+- observed test identity (collected node ids);
+- the interpreter;
+- the pytest regime digest;
+- plugins (declared or not);
+- the isolation mode;
+- the memory cap and its enforcement;
+- the budgets;
+- the engine identity as a digest of the engine's code.
+
+**Consumed by:** B-identity, B-universe, B-load, B-cache, B-merge, and every verdict surface.
+
+### S4. One sign derivation
+
+- K §10's three classes, separate everywhere (B-classes), with the crash class (B-diverged).
+- One per-cause exit table (B-exit), built early. Every later item registers its causes in it; none computes its own
+  exit code.
+- One cross-repo code pairing (B-pairing).
+
+---
+
+## 4. Signs this build introduces or renames
+
+Most items reuse an existing code. The new or renamed spellings are marked **for ruling**:
+- the partition's two new terms;
+- Wesker's candidate spelling;
+- the crash-class terminal;
+- the two memory-stop states.
+
+| Sign | Item | Status | Warrant |
+|---|---|---|---|
+| **Crash class** (crash-only, diverged, runaway memory stop, effort exceedance) | B-diverged, B-classes, B-memory, B-effort | The founder's term. The founder: "Yes, crash class" (2026-11-13). | NS Def. 1.4: "a kill by crash or timeout is a *run* kill and pins only that the mutant *executed differently*". NS monitorability scope: "has no finite witness and is therefore *run-only*". |
+| **Candidate spelling** for Wesker `form_b_equivalence`'s `equivalent` and Detective's `genuine_equivalent` | B-classes | **Renamed, for ruling; coordinated with K-II (§10.1).** Detective's partition field `candidate_equivalent` already carries K §10's word and is kept. | K §10: "records observed kills, proven equivalences, and unresolved candidate-equivalents separately". |
+| **The crash class's terminal action.** Today it is `flag_equivalents`, which is wrong (entry 18). | B-classes | **New spelling, for ruling.** Recommended: `done_run_only`, NS's own word, generalizing `done_divergent` (which would mislabel crash-only) beside `done_identical`. | R 2026-11-14 (entry 176), as recorded: under `--check-strict` the crash class passes, named, with no fix owed. The founder: "Good. Yes, correct." |
+| **Memory stop split by the original's run:** cap below need (`2`) · runaway (crash class) | B-memory | **New spellings, for ruling.** Recommended: `memory_cap_below_need`, `memory_runaway` (the ruling's own words). | R 2026-11-13 (entry 34), as recorded: a cap below legitimate need is the world's (`2`); a runaway stop is crash class. |
+| "Nothing measured" (empty denominator) | B-classes | Reuses Detective's `none_scored` (entry 67) as the one spelling. Wesker's rate derivation owns the fact; engine, rollup, merge and converge read it. | CD §9.5, §9.8 |
+| Three-valued fault reads | B-faults | Reuses the existing `three_valued` disposition (entry 26). | CD §9.7 |
+| `unconstructible` as its own reason | B-load | An existing Wesker code (entry 8), carried instead of `harness_error`. | CD §3.1, row 1 |
+| `process_state` as a remedy kind | B-golden | An existing `environment_gate_kind` code (entry 45) gains its remedy. | CD §3 |
+| `tests_run == 0` split | B-reach-score | Reuses `no_test_ran` (entry 27), `barred` (entry 95) and `incomplete_subprocess` (entry 36). | CD §3.1, row 1 |
+| Unknown contribution of a test | B-redundant | Reuses `retained_for` / `reach_unobserved` (entry 91). | CD §9.5; DS law 4 |
+| `result_kept` as a validity reason | B-crash | An existing Wesker code (entry 10). | CD §3.1, last row |
+| Unresolvable test id | B-identity | Reuses `proof_basis_selector`'s `none`, named. `by_name` is removed. | CD §3 |
+| Universe disagreement at merge | B-merge | A typed refusal inside the existing `merge_standing`. | CD §4: "Refusal as output." |
+| Removed: `not_proven` (rendered installed) | B-install | Removed. | CD §3 |
+| Removed: `single_valued` from a zero-argument premise | B-history | Narrowed to the proof. | K §10 |
+
+---
+
+## 5. Phases, in dependency order
+
+| Phase | Builds | Needs |
+|---|---|---|
+| **P0 Preconditions and ground-first** | §8; the §7 reproductions | — |
+| **P1 Signs (S4)** | B-faults, B-exit (the table and its registration, first, so later items register into it), B-classes, B-diverged, B-history, B-pairing | P0 |
+| **P2 Identity and universe (S3)** | B-identity, B-universe, B-load | P1 |
+| **P3 Observation (S1)** | the owned observation; B-effort; B-golden | P1, P2 |
+| **P4 Owned process (S2)** | the primitive; B-control, B-sandbox, B-instrument, B-write, B-memory, B-crash | P2, P3 |
+| **P5 Engine mechanics** | B-install, B-bind, B-robust, B-receiver | P2, P4 |
+| **P6 Routing and evidence** | B-route, B-consult, B-reach-score, B-redundant | P2, P3, P4 |
+| **P7 Cross-run** | B-cache, B-merge | P2, P3 |
+| **P8 Records** | the #143 records; the boundary docs; READMEs and surfaces brought to the rulings | all |
+
+Items land on `main` one at a time, in this order. A conditional item (§7) is built in the phase of its home only if
+grounding reproduces it.
+
+---
+
+## 6. The items
+
+Each item lists:
+- **Warrant:** a verbatim quotation;
+- **Entries:** in the ledger (defects, plus the correct states the item moves);
+- **Issues:** existing (to update) or **new** (to file on approval);
+- **Decision:** the pure decision and its codes;
+- **Acceptance:** the recorded defect no longer reproduces, measured.
+
+### P1: Signs
+
+**B-faults: no clean-default fault-flag reads.**
+- **Warrant:** CD §9.7: "no `getattr(obj, name, default)` stands where a renamed field could be absorbed into a silent
+  clean verdict."
+- **Entries:** 26, 101, 35 (lead, §7).
+- **Issues:** D#95.
+- **Decision:**
+  - each of the 76 registered reads becomes a direct read, where the producer always sets the field, or `three_valued`;
+  - `count_basis` reads `exact` only from a positive fact, if grounding reproduces entry 35.
+- **Acceptance:** `FAULT_OPEN` is empty, and a planted clean-default read fails the guard.
+
+**B-classes: KNOWABILITY §10's three classes, recorded separately everywhere.**
+- **Warrant:** K §10: "records observed kills, proven equivalences, and unresolved candidate-equivalents separately. A
+  certificate modulo those candidates is conditional on their equivalence".
+- **Entries:** 18, 39, 42, 46, 54, 108, 121, 156, 157, 173.
+- **Issues:** W#53, D#110 (part), **new** (the partition and Wesker's kill rate).
+- **Decision:**
+  - the partition `total = value_killed + killable + crash_class + candidate_equivalent + proven_equivalent + manual +
+    unclassified` (entry 173: today `crash_only_equivalent` is a sub-count of `candidate_equivalent`). The two new terms
+    are for ruling (§4). It holds in both repositories: the audit partition and Wesker's kill rate, which excludes ONLY proven
+    equivalences; a candidate exclusion is named "modulo N candidates";
+  - candidate codes are named as candidates (§4);
+  - `equivalent_flag_admission` admits only `none` (or a fence) and refuses any other or unknown fact, named;
+  - an empty denominator reads "nothing measured", by one derivation (engine, rollup, merge);
+  - a survivor no search ran on is `unclassified`, never `killable` (the 592de1f lead, §7);
+  - the crash class gets its own terminal (§4), never `flag_equivalents`;
+  - its ids are never serialized as `flaggable_ids` (entry 42).
+- **Acceptance:**
+  - a crash-only mutant is never counted in `candidate_equivalent` and never offered `flag`;
+  - an identical mutant is never a "modulo" condition;
+  - the engine's rate and the merge's agree on every input, including an empty denominator.
+
+**B-diverged: a deterministically diverged mutant is crash class.**
+- **Warrant:**
+  - NS monitorability scope: "a perturbation whose only manifestation is a *liveness* violation (eventually-returns,
+    terminates) has no finite witness and is therefore *run-only*, banking nothing toward the value specification
+    exactly as Def. 1.4 already requires of a crash";
+  - R 2026-11-13 (entries 16, 67).
+- **Entries:** 16, 18, 31, 42, 54, 65, 66, 67, 77, 78, 79, 88, 121, 130, 160.
+- **Issues:** **new**.
+- **Decision:** Wesker's `diverged` is a run difference, with its bound named. Every reader moves together:
+  - converge's standing, exit and route (entries 16, 77, 130);
+  - the strict gate's `budget_floor` (entry 66);
+  - `ci.unresolved_causes`'s `diverged` row (entry 65);
+  - `classify_beside_unresolved`, which issues the certificate modulo it (entry 78);
+  - `distinguishing_fact`, which gains the diverged fact (entry 54);
+  - `contract_disposition` (entry 160).
+
+  `undetermined` (a wall) stays could-not-measure.
+- **Acceptance:** `first_false`'s diverged mutants read COMPLETE with them named as crash class, exit `0`, never
+  UNGATEABLE or `repair_measurement`.
+- **K-II contact:** `SCORED_DISPOSITIONS` (§10.2).
+
+**B-history: `single_valued` only from proof.**
+- **Warrant:** K §10: "equivalence proof can resolve it negatively; unsuccessful search alone cannot."
+- **Entries:** 46.
+- **Issues:** D#140 (item-1 residue); **new** (Wesker `sub_mode`).
+- **Decision:**
+  - `history_standing`'s `single_valued` rests only on `returns_one_constant`, in the proven class, never offered to
+    `flag`;
+  - a zero-argument function is observed: called twice, differing results are a `second_call_pair` of `()` and `()`,
+    and agreeing ones are a candidate;
+  - Wesker exposes `sub_mode`.
+- **Acceptance:**
+  - `history_standing('return_stale', False, False, False)` no longer returns `single_valued`;
+  - a zero-argument counter's stale mutant is killed by a two-call test.
+
+**B-exit: one per-cause exit table, by the owner of the remedy.**
+- **Warrant:**
+  - CD §4: "Exit codes are epistemics, not pass/fail … a verb may exit 0 **only because it names the cause**";
+  - R 2026-11-13 (entries 31/34, as recorded: the alphabet per cause, the precedence). The founder: "Exactly.";
+  - R 2026-11-14 (entry 136, as recorded: an unmeasurable `--budget` payoff is `1`; entry 176: `--check-strict`). The
+    founder: "Correct" and "Good. Yes, correct."
+- **Entries:** 31, 34, 42, 63, 66, 67, 70, 72, 77, 114, 116, 121, 136, 144, 150, 151, 158, 176.
+- **Issues:** **new**.
+- **Decision:** one table, cause → code, and every verb's exit and the `_EXIT_CODES` epilog derive from it:
+  - `2` the world;
+  - `3` a run-level cut or a re-run;
+  - `1` the suite or the code, or a typed refusal;
+  - `0` with the cause named.
+  - Precedence: `2` > witnessed `1` > `3` > unwitnessed `1` > `0`.
+  - `--check-strict`: refuses unflagged candidates (`1`), and passes flagged ones, the crash class and proven
+    equivalences.
+  - Audit's gate reads measurement validity (the entry-9 lead, §7).
+- **Acceptance:**
+  - a module that will not import exits `2` on every gating verb;
+  - decompose's `preservation_unproven` exits `1` and `proof_cut` `3`;
+  - an unmeasurable `--budget` payoff exits `1`;
+  - a fired run-level deadline exits `3` (audit too);
+  - a per-mutant effort exceedance exits `0`, named.
+
+**B-pairing: every code one repository emits, the other can name.**
+- **Warrant:**
+  - CD §9.3: "Every consumer distinguishes all of a decision's codes";
+  - CD §9.8.
+- **Entries:** 12, 15, 37, 46.
+- **Issues:** W#17, D#134.
+- **Decision:**
+  - every reach code Wesker emits has Detective's cause and remedy sentence, with a cross-repo guard;
+  - `universe_size` comes from the measured population (one derivation with `universe_standing`);
+  - the verdict carries every observed blocked cause;
+  - Detective reads only the `killed_by` codes Wesker emits in that field (the dead-`"exception"` lead, §7);
+  - Wesker exposes `sub_mode` (with B-history).
+- **Acceptance:**
+  - `incomplete_observation` renders its own cause and remedy;
+  - a new Wesker code without a Detective sentence fails the guard.
+
+### P2: Identity and universe (S3)
+
+**B-identity: observed module and test identity.**
+- **Warrant:**
+  - CD §9.8;
+  - R 2026-11-13 (entry 4), as recorded: observed, not declared (invariant 4).
+- **Entries:** 8, 75, 77, 81.
+- **Issues:** W#48 (part), **new**.
+- **Decision:**
+  - a module's identity is the name the session observed it imported under; one static derivation replaces the four
+    (routing, the regime and import line, the loader, the isolated worker's), and only where nothing imported it;
+  - test ids resolve to collected node ids;
+  - nothing is verified by bare name;
+  - a pre-#58 receipt is named, not replayed by file.
+- **Acceptance:** each of these resolves to the observed identity or is named:
+  - a namespace module with relative imports;
+  - a same-named module across projects;
+  - a bare-name test id.
+
+**B-universe: every verdict names the universe it was measured under.**
+- **Warrant:**
+  - NS Cor. 2.3: "A certificate `SC = 1 (operator universe, modulo N unproven-equivalent)` is exactly as strong as it
+    states and no stronger";
+  - R 2026-09-26 (entry 28), as recorded: "disclose, never disable".
+- **Entries:** 28, 82.
+- **Issues:** D#98, **new**.
+- **Decision:** the S3 record rides every verdict surface and record.
+- **Acceptance:**
+  - converge's and audit's pages, `--json` and the certificate name the universe;
+  - an undeclared plugin appears on the verdict page.
+
+**B-load: an unconstructible target is reach, and the worker reproduces the session's import regime.**
+- **Warrant:** CD §3.1, row 1: "`0 pinned`, “⚠ NO tests” | tests are weak · **the module never imported** | write tests ·
+  fix the interpreter".
+- **Entries:** 8.
+- **Issues:** **new**.
+- **Decision:**
+  - `unconstructible` is carried as its own reason, never `harness_error`;
+  - the isolated worker's import path equals the session's.
+- **Acceptance:** a src-layout target reads the same in both modes.
+
+### P3: Observation (S1)
+
+**B-effort: bounds and verdicts in units of computational effort.**
+- **Warrant:**
+  - DS §7: "Determinism is the product; wall-clock is noise. The efficiency bank reads **deterministic, countable
+    budgets**";
+  - the founder, 2026-11-13: "The 'killability' vs timeout of a mutant should be normalized against hardware and load
+    of the running conditions. Each mutant should reflect the actual computational effort spent in trying to kill it,
+    not arbitrary wall-clock on shifting resource baselines on different hardware";
+  - NS Def. 1.4.
+- **Entries:** 14, 16, 21, 66, 67, 68, 78, 88, 100, 130, 147, 162.
+- **Issues:** W#27, D#80, D#130.
+- **Decision:**
+  - effort is counted over all Python code a call executes, and is CPU time where C code or the target's threads run
+    (scoped per S1's design point);
+  - an original's unbounded re-run is counted, never capped (`STEP_PROBE_CAP`), and the mutant's cap scales from the
+    count;
+  - `armed_wall_ms`'s per-iteration constant is removed;
+  - wall-clock survives only as a no-progress hang detector, named as that;
+  - a per-mutant exceedance is crash class, and a run-level cut is `3`;
+  - `verify-rewrite --budget` keeps countable Python-level budgets (entry 147, correct): CPU time serves liveness, not
+    budget claims.
+- **Acceptance:**
+  - a helper loop's runaway mutant is decided by count;
+  - a 300,000-iteration original converges with its mutants bounded relative to it;
+  - the same target reads the same verdict on a slow and a fast machine.
+
+**B-golden: environment dependence observed at capture.**
+- **Warrant:**
+  - R 2026-09-09 (entry 115), as recorded: "scope the claim, do not weaken it";
+  - CD §3.
+- **Entries:** 25, 34, 45, 62, 105, 115, 174.
+- **Issues:** **new**.
+- **Decision:**
+  - refusal is decided per captured call, by whether THAT call executed an environment read (at any depth);
+  - a call that reached a numeric backend is scoped platform-specific;
+  - the ladder consumes the observed "goldens refused" fact: no `--input` ask a golden can never answer, the hand-back
+    with the read's remedy instead;
+  - a `repr` pin is admitted only if it is process-stable (the entry-38 lead, §7).
+- **Acceptance:**
+  - a helper reading the clock refuses the golden;
+  - a function with an `os.getpid()` branch not taken on an input pins that input's golden;
+  - a fixture-class read with a killable witness gets the hand-back.
+
+### P4: Owned process (S2)
+
+**B-control: each mutant evaluation and its control start from the authored state.**
+- **Warrant:** K Def. 2.3: "$T$ *kills* it iff $p(f(x)) \neq f(x)$ for some $x \in T$". A kill compares the mutant with
+  the original on the same authored input, and the state the previous mutant left is not authored (entry 56).
+- **Entries:** 52, 56, 60, 131 (lead), 170.
+- **Issues:** **new**.
+- **Decision:**
+  - S2 per evaluation, inside the recycled worker too;
+  - `control_same` then means what it says;
+  - `shared_state` is never routed to the user's test.
+- **Acceptance (ground first):**
+  - an accumulating-module-list mutant whose own side effect is the difference is KILLED;
+  - one mutant's corruption no longer unscores every later mutant until a recycle.
+
+**B-sandbox: contained speculative runs.**
+- **Warrant:**
+  - the founder, 2026-11-13 (entry 1): "Yes to sandbox";
+  - K §10: "unsuccessful search alone cannot" resolve, so the search must run, and results land in existing states.
+- **Entries:** 1, 5, 9, 27, 32, 34, 62, 63, 69, 174.
+- **Issues:** D#143.
+- **Decision:**
+  - the witness search for effectful functions runs in S2;
+  - results land in the EXISTING states;
+  - the refusal's boundary is written into `block_fs_writes`.
+- **Acceptance:**
+  - #105's c1 writer's always-raising mutants are classified;
+  - nothing writes outside the disposable root.
+
+**B-instrument: the target never shares module identity with the instrument.**
+- **Warrant:**
+  - R 2026-11-13 (entry 4), as recorded: observed, not declared (invariant 4); entry 7 finds "code the measurement runs"
+    declared by package directory;
+  - K Def. 2.3: a kill compares $p(f(x))$ with $f(x)$, so an instrument running the mutated module is not measuring $f$.
+- **Entries:** 7, 11, 20, 27, 60, 61, 96, 113.
+- **Issues:** W#28, W#29.
+- **Decision:**
+  - in-process only when the target's module is observed NOT loaded by the instrument;
+  - otherwise S2, with a distinct copy;
+  - `ordinary` is never asserted for unobserved modules.
+- **Acceptance:**
+  - a Wesker target the worker uses is measured with a distinct copy;
+  - pytest and pluggy targets are measured isolated.
+
+**B-write: a write refusal attributed by observation.**
+- **Warrant:** CD §3: "Two states whose remedies differ must not share a signifier."
+- **Entries:** 69.
+- **Issues:** D#143 (part), **new**.
+- **Decision:**
+  - the original's writes on the same test are observed (record-only);
+  - a refusal is the test's (`2`) only when the original also writes outside its authority;
+  - otherwise it is the mutant's behaviour, measured in B-sandbox.
+- **Acceptance:** `7c3d0d2`'s own fixture reads as the mutant's behaviour.
+
+**B-memory: a stopped mutant classified by its original's run.**
+- **Warrant:**
+  - R 2026-11-13 (entry 34), as recorded: a cap below legitimate need is `2`; a runaway stop is crash class, `0` with
+    the cause named;
+  - NS Def. 1.4.
+- **Entries:** 9, 11, 13, 44.
+- **Issues:** W#45, W#39, W#21.
+- **Decision:**
+  - the original runs under the same cap: if it is also stopped, the cap is below need (`2`); if it fits, the stop is a
+    runaway (crash class);
+  - the rollup consumes each run's actual cap standing in both modes, keeping entry 176's correct `telemetry_only`;
+  - a `MemoryError` is the cap's only when an allocation under the limit raised it;
+  - fixture setup is watched.
+- **Acceptance (ground first):**
+  - an in-process capped run never prints "NOT bounded";
+  - an explicit `raise MemoryError` is not a cap stop;
+  - a runaway and a cap below need read differently.
+
+**B-crash: a report kept after a post-body crash is uncertifiable.**
+- **Warrant:** CD §3.1, last row: "a green suite | measured no gap · could not measure | ship · do not ship".
+- **Entries:** 10.
+- **Issues:** W#29 (part).
+- **Decision:** `result_kept` enters validity as a named, ungateable reason (with the exception and its origin), unless
+  the crash is established as outside the measurement.
+- **Acceptance:** the badge refuses a `result_kept` report, naming the exception.
+
+### P5: Engine mechanics
+
+**B-install: installation measured at all three sites.**
+- **Warrant:** CD §3. Today `not_proven` is rendered installed: two states, one sign.
+- **Entries:** 6.
+- **Issues:** **new**.
+- **Decision:**
+  - installed iff a site took the mutant, otherwise `not_installed` with the holder-derived cause;
+  - one reading in both modes;
+  - `not_proven` removed.
+- **Acceptance (ground first):** the decorator-wrapper shape reads `not_installed (decorator_wrapper)` in both modes.
+
+**B-bind: an install site holds the original, not merely its name.**
+- **Warrant:** K Def. 2.3: the measured object is $p \circ f$. Replacing an unrelated binding that shares $f$'s name
+  measures a different program.
+- **Entries:** 6.
+- **Issues:** **new**.
+- **Decision:** a bare-name site is an install site only if it holds the original (identity, or its `__wrapped__`
+  chain). This subsumes the reserved-name list.
+- **Acceptance:** a test module's unrelated `get` is never replaced.
+
+**B-robust: the import-hook second look for every not-entered cause except `not_reached`.**
+- **Warrant:** ST: the ceiling is "a 100% non-unique mutant kill rate … in every living universe of the mutant
+  profile". A mutant the hook can enter and the first look did not is unmeasured ceiling.
+- **Entries:** 5.
+- **Issues:** **new**.
+- **Acceptance:** a `holder_not_found` mutant is measured by the hook.
+
+**B-receiver: the receiver binding consumed, not re-derived by name.**
+- **Warrant:** CD §9.8.
+- **Entries:** 29, 175.
+- **Issues:** D#94.
+- **Acceptance:** `TargetBinding.receiver_params` leaves the field guard's OPEN list.
+
+### P6: Routing and evidence
+
+**B-route: routing by resolved definition and observed reach.**
+- **Warrant:**
+  - ST, invariant 1;
+  - R 2026-09-05 (entry 132), as recorded: "The system should never be tracing 1500 tests naively … to discover tests that are directly
+    applicable to a function"; routing is the applicability bound (entry 97).
+- **Entries:** 43, 48, 165, 169.
+- **Issues:** **new**.
+- **Decision:**
+  - the module side closes by import-resolved, qualified reference;
+  - it uses observed reach from an exact prior trace where one exists.
+- **Acceptance:** a pure function with generic callee names routes its own tests, not thousands (re-measured).
+
+**B-consult: named-but-unconsulted tests are traced.**
+- **Warrant:** R 2026-09-05, as B-route: tests "directly applicable to a function" are the ones to consult, so a named
+  one is traced, not handed back.
+- **Entries:** 30, 48.
+- **Issues:** **new**.
+- **Decision:** as stated; audit's line-gap fact is converge's own (the `has_line_gap` lead, §7).
+- **Acceptance:** an `unconsulted` line becomes observed or unexecuted.
+
+**B-reach-score: `tests_run == 0` split.**
+- **Warrant:** CD §3.1, row 1.
+- **Entries:** 27.
+- **Issues:** W#22 (likely).
+- **Decision:** no test exists, a scored gap (`no_test_ran`) · tests barred, named and not a gap (`barred`) ·
+  subprocess-only, measured in the child via S2 or `incomplete_subprocess`.
+- **Acceptance:**
+  - `pytest_discovery.py`'s barred tests no longer count as measured gaps;
+  - `_isolated_worker.py`'s subprocess-only reach no longer counts as a measured gap.
+
+**B-redundant: redundancy and removal only from complete evidence.**
+- **Warrant:**
+  - CD §9.5;
+  - CD §9.7: "An unmeasured input votes zero".
+- **Entries:** 22, 24, 40, 50, 87, 91.
+- **Issues:** **new**.
+- **Decision:**
+  - unobserved reach or an untyped outcome is an unknown contribution, never "redundant";
+  - kills from untyped tests are excluded;
+  - `removal_safety` consumes the probe trace's reach qualification.
+- **Acceptance (ground first):** a test whose thread outlives it is neither listed redundant nor removable.
+
+### P7: Cross-run
+
+**B-cache: validity by observed footprint.**
+- **Warrant:**
+  - DS: "do not tool around the cache keys, whose completeness is a soundness property";
+  - R 2026-11-13 (entry 4), as recorded (invariant 4).
+- **Entries:** 4, 20, 28, 48, 108, 139, 168.
+- **Issues:** D#100, D#83, W#20.
+- **Decision:**
+  - a row stores the S1 footprint;
+  - a hit is valid only if the footprint still hashes the same;
+  - the engine identity is a code digest;
+  - the same check applies to certificate currency (entry 139).
+- **Acceptance:** the `/tmp/vcprobe` probe measures fresh.
+
+**B-merge: a shard merge is the unsharded measurement, or nothing.**
+- **Warrant:**
+  - CD §9.8;
+  - ST, invariant 1: a function's verdict depends on its own operators and tests, so shards are scheduled by function.
+- **Entries:** 20, 28.
+- **Issues:** W#29, W#33.
+- **Decision:**
+  - every shard record carries S3, and the merge refuses on any disagreement;
+  - shards are scheduled by function, not file.
+- **Acceptance:**
+  - shards with different caps or regimes refuse to merge;
+  - `engine.py` is no longer a single 88-minute shard.
+
+### Conditional (built only if grounding reproduces it)
+
+**B-confidence: a hand-set confidence never reaches a verdict.**
+- **Warrant:** DS §9 law 4: "Statistical components rank, never fence, never emit content."
+- **Entries:** 29 (lead).
+- **Decision:** if `ExecutableProperty.confidence` (set by hand by about thirty producers, persisted in `pins.json`)
+  reaches any verdict surface, it leaves that surface; ranking keeps it.
+
+---
+
+## 7. Ground first (reproduce on current code before building)
+
+Every lead the ledger carries has a home here. A lead that does not reproduce is recorded as closed in the ledger.
+
+| Finding | Entry | The reproduction | If reproduced |
+|---|---|---|---|
+| Control in the mutant-left state voids a real kill | 56 | an accumulating module-level list mutant vs an authored-state control | B-control |
+| `shared_state` misattribution | 52 | `1da374b`'s fixture under the B-control repro | B-control |
+| Write-refusal attribution | 69 | `7c3d0d2`'s fixture: a test under `tmp_path`, a SWAP writing to the root | B-write |
+| Memory rollup "NOT bounded" on a capped in-process run | 44 | a Linux in-process run with the default budget | B-memory |
+| Instrument allocations charged to the mutant | 11 | a tight cap, a large instrument allocation during a test | B-instrument, B-memory |
+| CPU time charges the instrument's threads (G-effort) | 11, B-effort | a mutant-free run, with and without the watchdog threads, CPU compared | S1 scoping |
+| Removal probe ignores reach qualification | 91 | a test whose thread outlives it, under `audit --remove` | B-redundant |
+| Wesker's effective rate excludes candidates; empty case 100 vs 0 | 108 | a probe-equivalent survivor; an all-unscored function, engine vs merge | B-classes |
+| `not_proven` rendered installed | 6 | the decorator-wrapper shape, in-process vs isolated | B-install |
+| The fallback labels a survivor "killable" with no search | 2 (`592de1f`) | force the classification fallback, read the row | B-classes |
+| `has_line_gap` differs between audit and converge | 2 | a fixture reaching `close_the_gap` with an unconsulted line | B-consult |
+| Audit's `--check-strict` never reads validity | 9 | an ungateable audit with no other open item | B-exit |
+| The `"exception"` disjunct is dead (carried into `SUITE_DETECTION_KILLS` by `a3eb46c`) | 2 | does Wesker ever put `exception` in a `value_survivor_record`'s `killed_by`? | B-pairing |
+| Memo-transparency premise: lines credited from an unobserved cold-memo run | 3 | a memo over a clock read; a non-first test that fails cold | S1 (one execution for lines and outcome) |
+| Isolated worker's `sys.path` differs from the session's | 8 | a src-layout target in both modes | B-load |
+| A superset suite pins less | 131 | the `typed_synthesis._extract` region | B-control |
+| `repr` pins are hash-order dependent | 38 | a `frozenset[str]` return captured, replayed under two `PYTHONHASHSEED`s | B-golden |
+| Untyped tests credited with kills | 22 | a legacy-route test in the kill matrix | B-redundant |
+| `count_basis` "exact" from absence | 35 | a validity without the approximation flag | B-faults |
+| `ExecutableProperty.confidence` hand-set | 29 | trace its readers to any surface | B-confidence |
+
+**Already measured, with acceptance probes ready:**
+- the stale verdict (entry 4, `/tmp/vcprobe`);
+- `single_valued` on zero arguments (entry 46);
+- the golden-refusal table (entry 25);
+- `FAULT_OPEN` = 76 (entry 26);
+- routing over-promotion (entry 43, live);
+- the Writes divergence (entry 2, fixed `a3eb46c`).
+
+---
+
+## 8. Preconditions (P0)
+
+- **Wesker `main`'s unpushed `43f76fb`** and its unformatted `docs/local_guards_check.py`: format it, then push (the
+  founder's call).
+- **The order-dependent `test_flag_over_an_unreadable_store_exits_2`** (it fails in the full suite and passes alone):
+  ground it and fix it first, so every phase's gate reads clean.
+- **The #143 records:** `complete-paired-repair/tasks.md` 14.3a C3 and `docs/REPAIR_WORKFLOW_2026-10-26.md` row C3 are
+  marked REFUTED (entry 1): done with this change. The `block_fs_writes` boundary lands with B-sandbox.
+- **The ledger and this plan in Detective**, so a fresh agent can recover them: done, this change (2026-11-14).
+
+---
+
+## 9. Crosswalk with `complete-paired-repair`, row by row
+
+**Dispositions:**
+- **verified:** the audit classified what it built correct;
+- **refuted:** the audit classified it incorrect;
+- **→ B-x:** an open row (or residue) built by that item, which closes when the item's acceptance holds;
+- **open:** the audit reached no declared decision in it, so it stays there, untouched;
+- **record:** a dated execution record, kept as history.
+
+| Row | Disposition |
+|---|---|
+| 1.1, 1.2 | record (release; the founder's domain) |
+| 1.3 | open; its currency check is B-cache's (entry 139) |
+| 1.4 | open |
+| 2.1 | verified (entries 88, 100) |
+| 2.2 | → S1 (the one owned observation is the inventory's subject) |
+| 2.3 | open: both cleanup orders, startup cancellation, inflight delivery. The rest was tested in 2.4a. S1 must keep all of it. |
+| 2.4 | Detective reading the reach codes (W#17) → B-pairing; capture equality and pyinstrument stay open |
+| 2.4a | verified (entry 36) |
+| 2.5 | → B-instrument (W#29 self-measurement), B-merge (sharding) |
+| 2.5a, 2.5b | record. Residues: `_build_mutant` over budget → B-effort; "can 180 minutes hold the run" → B-merge |
+| 2.5c | record. Residues: the sharded run → B-merge; 12 over-budget functions → B-effort; a worker blocked on anything but a child → B-effort's named hang detector; W#45's `contained=False` memory stop → B-memory |
+| 2.6 | → B-effort (entry 68) |
+| 2.6a | verified (entry 66). Residues → B-effort: `STEP_PROBE_CAP`, the W#27 wall split, D#80 (3) |
+| 3.1 | verified (entry 56, the argument copy) |
+| 3.2 | verified (entry 138, R 2026-09-06) |
+| 3.3 | verified (entry 62) |
+| 3.4 | verified as containment (entry 69); the remedy's attribution → B-write if §7 reproduces it |
+| 3.4a | verified (entry 63); D#143 → B-sandbox |
+| 3.4b | verified (entry 62); D#143 → B-sandbox |
+| 3.5 | open (D#108's witness-writing loop and slow copy/repr/rendering; entry 89 verified the loop's ending) |
+| 3.5a | **contested by argument** (entries 52, 56: the control runs in the mutant-left state); the disposition is set by the §7 reproduction, → B-control if it reproduces |
+| 3.6 | verified in part (entry 98); the round trips stay open |
+| 3.7 | verified as containment (entry 14); its wall-clock unit → B-effort |
+| 4.1 | → B-install (if §7 reproduces entry 6), B-bind, B-robust (entries 5, 6) |
+| 4.2 | → B-identity (entry 75) |
+| 4.2a | record; residue → B-identity |
+| 4.3 | → B-identity (entry 60 verified the between-profile eviction) |
+| 4.4 | helper routing → B-route; collected identity → B-identity; "empty synthesis vs unknown entry" stays open |
+| 5.1 | → B-classes, B-pairing (entry 37; entry 108's rate finding is grounded first, §7) |
+| 5.2 | → B-universe (entries 82, 92); warm/cold → B-cache |
+| 5.3 | open (site census overlaps K-II); invalidation of historical evidence → B-cache |
+| 6.1 | → B-classes, B-diverged, B-exit, B-pairing, B-load |
+| 6.1a | verified (entries 67, 72, 74, 77) |
+| 6.1b | verified (entries 42, 46's correct codes) |
+| 6.1c | verified in part. D#76 is verified (entry 38; its lead → §7). D#96 and D#101 → B-golden. D#107's module side → B-route. D#110 is verified (entry 54) and widened by B-classes. D#134 → B-pairing. D#140 item 3 and D#89 stay open |
+| 6.2 | → B-pairing (every observed cause), B-universe |
+| 6.3 | open (round trips); its universe context → B-universe |
+| 6.4 | verified in part (entries 29, 103, 118, 128); plugin disclosure on verdicts → B-universe |
+| 7.1–7.4, 7.2a | open (the operator catalog; D2–D4 consistent, entries 80, 155) |
+| 8.1 | open (E1) |
+| 8.2 | → B-cache (entries 4, 168) |
+| 8.3 | open (entry 106 verified recovery) |
+| 9.1 | collected identity → B-identity; the rest stays open |
+| 9.2 | → B-redundant (entry 87) |
+| 9.3, 9.4 | open (entry 53 verified the recheck) |
+| 9.5 | verified (entries 49, 50) |
+| 10.1–10.4 | open (performance). Any key 10.2 adds is held to B-cache's footprint rule |
+| 11.1 | → B-merge (function scheduling) and B-effort (budget units); the spawn workers stay open |
+| 11.2, 11.3 | open |
+| 12.1–12.3 | open |
+| 13.1–13.3, 13.8, 13.9 | record |
+| 13.4–13.7 | open |
+| 14.1, 14.2, 14.4, 14.5 | record |
+| 14.3 | open (process) |
+| 14.6 | record; its C3 row is marked REFUTED (§8) |
+| 14.3a A1 | **contested by argument** (entry 56: Def. 2.3 needs the AUTHORED state, not the mutant-left one); set by the §7 reproduction, → B-control if it reproduces |
+| 14.3a A2 | verified (entry 54); widened by B-classes |
+| 14.3a A3 | verified (entries 49, 50) |
+| 14.3a A4 | verified (entry 40) |
+| 14.3a B1 | verified as construction (entry 20); B-merge adds universe agreement and function scheduling |
+| 14.3a B2 | consistent: declared margins, named with the verdict; B-effort keeps them as the bound's definition |
+| 14.3a B3 | verified (entry 96); its root is B-instrument |
+| 14.3a B4 | verified and refined: B-memory classifies by the original's run; B-exit codes each case |
+| 14.3a C1 | verified (entry 47) |
+| 14.3a C2 | verified (entry 95) |
+| 14.3a C3 | **refuted** (entry 1); reverted `9edb5b4` → B-sandbox |
+| 14.3a D1 | open (no declared decision reached) |
+| 14.3a D2–D4 | consistent (entries 80, 155); open there as operator work |
+| 14.3a E1 | open |
+| 14.3a E2 | consistent (entry 87); B-redundant extends it |
+| 14.3a E3 | superseded for the sandbox by the founder, 2026-11-13: "Yes to sandbox" |
+| 14.3a E4 | the founder's |
+
+---
+
+## 10. Contact points with Knowability II (for the founder)
+
+1. **Constraint 1 vs B-classes' rename.** Constraint 1 builds K-II's survivor states "beside today's … `genuine_equivalent`",
+   and B-classes renames that code as a candidate. The options:
+   - B-classes renames it, and the founder updates K-II's block;
+   - or the rename waits for K-II's D3.
+2. **Constraint 9 ("`SCORED_DISPOSITIONS` is unchanged") vs B-diverged.** B-diverged changes how `diverged` is scored.
+   The ask: is constraint 9 read relative to the baseline K-II builds on (this build's corrected one), or does the
+   founder update the constraint?
+3. **D3 (the survivor state) vs B-classes.** B-classes lands the three-class structure, and D3 extends the candidate
+   class (`dead_site · reachable_if · local_equivalent · masked · …`).
+
+---
+
+## 11. Not decided here
+
+- Filing the **new** issues (§6): outward-facing, the founder's approval.
+- The spellings marked "for ruling" in §4.
+- S1's CPU-scoping design point (§3).
+- Push timing per phase (asked per wave).
