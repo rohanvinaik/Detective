@@ -26,9 +26,12 @@ Every unchecked box is remaining work. A checked box names its commit and the me
 
 ## 0. P0: preconditions, rulings, ground first
 
-- [ ] 0.1 Wesker `43f76fb`: format `docs/local_guards_check.py` with pinned ruff; push after asking.
-- [ ] 0.2 Ground and fix the order-dependent `test_flag_over_an_unreadable_store_exits_2` (fails in the full suite,
-  passes alone).
+- [x] 0.1 Wesker `43f76fb`: format `docs/local_guards_check.py` with pinned ruff; push after asking. **2026-11-14:**
+  formatted in Wesker `be7ec95` (the output is byte-identical; Wesker suite 2109 passed). Push pending the founder's word.
+- [x] 0.2 Ground and fix the order-dependent `test_flag_over_an_unreadable_store_exits_2` (fails in the full suite,
+  passes alone). **2026-11-14:** a stale test seam. Since #127 `flag` measures through `audit.audit_profile`, which calls
+  the `profile` audit.py bound at import; the test now stubs `Detective.audit.profile`. Product note for B-exit: an
+  unknown mutant id with an unreadable store exits 1 without reading the store.
 - [x] 0.3 The #143 records: `complete-paired-repair/tasks.md` 14.3a C3 and `docs/REPAIR_WORKFLOW_2026-10-26.md` C3 are
   marked REFUTED, and `complete-paired-repair` points at `design.md` §9. Landed with this change.
 - [x] 0.4 Founder's rulings before P1: the spellings (`design.md` §4) and the K-II contact points (§10). Ruled
@@ -39,34 +42,35 @@ Every unchecked box is remaining work. A checked box names its commit and the me
 - [x] 0.6 New issues: each one is filed when its item starts, and recorded in the queue then (ruled 2026-11-14). The
   existing issues each item maps to are updated when the item lands.
 
-**Ground first** (§7). Each row ends one of two ways:
+**Ground first** (§7), measured 2026-11-14. The evidence and fixtures are in `LEDGER.md`'s grounding section, and
+the new acceptance cases are in `design.md` §6. Each row ends one of two ways:
 - reproduced, and handed to its home item;
 - recorded as closed in `LEDGER.md`.
 
-- [ ] 0.7 Control in the mutant-left state voids a real kill (entry 56) → B-control
-- [ ] 0.8 `shared_state` misattribution (entry 52) → B-control
-- [ ] 0.9 Write-refusal attribution, `7c3d0d2`'s fixture (entry 69) → B-write
-- [ ] 0.10 Memory rollup "NOT bounded" on a capped in-process run (entry 44) → B-memory
-- [ ] 0.11 Instrument allocations charged to the mutant (entry 11) → B-instrument, B-memory
-- [ ] 0.12 G-effort: process CPU time charges the instrument's threads (entry 11) → S1 scoping
-- [ ] 0.13 The removal probe ignores reach qualification (entry 91) → B-redundant
-- [ ] 0.14 Wesker's effective rate excludes candidates; empty case 100 vs 0 (entry 108) → B-classes
-- [ ] 0.15 `not_proven` rendered installed (entry 6) → B-install
-- [ ] 0.16 The fallback labels a survivor "killable" with no search (entry 2, `592de1f`) → B-classes
-- [ ] 0.17 `has_line_gap` differs between audit and converge (entry 2) → B-consult
-- [ ] 0.18 Audit's `--check-strict` never reads validity (entry 9) → B-exit
-- [ ] 0.19 The dead `"exception"` disjunct in `SUITE_DETECTION_KILLS` (entry 2) → B-pairing
-- [ ] 0.20 Memo-transparency premise (entry 3) → S1
-- [ ] 0.21 The isolated worker's `sys.path` vs the session's (entry 8) → B-load
-- [ ] 0.22 A superset suite pins less (entry 131) → B-control
-- [ ] 0.23 `repr` pins hash-order dependent (entry 38) → B-golden
-- [ ] 0.24 Untyped tests credited with kills (entry 22) → B-redundant
-- [ ] 0.25 `count_basis` "exact" from absence (entry 35) → B-faults
-- [ ] 0.26 `ExecutableProperty.confidence` reaching a surface (entry 29) → B-confidence
-- [ ] 0.27 A bounded stop with a value witness beyond the bound (the 2026-11-14 review) → B-diverged
-- [ ] 0.28 A value captured at import changes the result with identical bytecode (review) → B-cache, S1
-- [ ] 0.29 The audit hook is blind to `time.time()` and `os.environ.get()` (review) → S1
-- [ ] 0.30 Restoring a target binding leaves a fixture's alias contaminated (review) → S2, B-control
+- [x] 0.7 Control in the mutant-left state voids a real kill (entry 56) → B-control. **2026-11-14: reproduced.**
+- [x] 0.8 `shared_state` misattribution (entry 52) → B-control. **2026-11-14: reproduced; it also fabricates a crash detection and a suggested test that fails on the original.**
+- [x] 0.9 Write-refusal attribution, `7c3d0d2`'s fixture (entry 69) → B-write. **2026-11-14: reproduced.**
+- [x] 0.10 Memory rollup "NOT bounded" on a capped in-process run (entry 44) → B-memory. **2026-11-14: reproduced; macOS enforces a cap set above the process's size, and Wesker never sets one.**
+- [x] 0.11 Instrument allocations charged to the mutant (entry 11) → B-instrument, B-memory. **2026-11-14: reproduced; the instrument's own thread start dies inside the cap window.**
+- [x] 0.12 G-effort: process CPU time charges the instrument's threads (entry 11) → S1 scoping. **2026-11-14: reproduced, split: other threads are about 3%; the step counter on the test's own thread dominates, and the relative bound cancels it.**
+- [x] 0.13 The removal probe ignores reach qualification (entry 91) → B-redundant. **2026-11-14: reproduced; `--remove` DELETED a test whose reach was `incomplete_subprocess`.**
+- [x] 0.14 Wesker's effective rate excludes candidates; empty case 100 vs 0 (entry 108) → B-classes. **2026-11-14: reproduced; 100% reported where 6/11 is true.**
+- [x] 0.15 `not_proven` rendered installed (entry 6) → B-install. **2026-11-14: reproduced.**
+- [x] 0.16 The fallback labels a survivor "killable" with no search (entry 2, `592de1f`) → B-classes. **2026-11-14: reproduced.**
+- [x] 0.17 `has_line_gap` differs between audit and converge (entry 2) → B-consult. **2026-11-14: not reproduced at the Writes row (closed); it surfaces as a route divergence between the verbs.**
+- [x] 0.18 Audit's `--check-strict` never reads validity (entry 9) → B-exit. **2026-11-14: reproduced (`collection_incomplete`: strict audit 0, converge 3).**
+- [x] 0.19 The dead `"exception"` disjunct in `SUITE_DETECTION_KILLS` (entry 2) → B-pairing. **2026-11-14: reproduced (dead; also re-spelled at `cli.py:12053`).**
+- [x] 0.20 Memo-transparency premise (entry 3) → S1. **2026-11-14: reproduced, stronger: a test failing under plain pytest is recorded green.**
+- [x] 0.21 The isolated worker's `sys.path` vs the session's (entry 8) → B-load. **2026-11-14: reproduced, through module identity (`src.pkg.lazy`).**
+- [x] 0.22 A superset suite pins less (entry 131) → B-control. **2026-11-14: could not measure as stated; measured instead: early stop on a run kill skips a later value killer, and session state carries across profiles.**
+- [x] 0.23 `repr` pins hash-order dependent (entry 38) → B-golden. **2026-11-14: reproduced for the suggested assertion and for an object holding a frozenset; a plain frozenset is pinned sorted.**
+- [x] 0.24 Untyped tests credited with kills (entry 22) → B-redundant. **2026-11-14: reproduced, on the library route.**
+- [x] 0.25 `count_basis` "exact" from absence (entry 35) → B-faults. **2026-11-14: not reproduced (closed); side finding: the count depends on worker recycling (→ S2).**
+- [x] 0.26 `ExecutableProperty.confidence` reaching a surface (entry 29) → B-confidence. **2026-11-14: not reproduced (closed): read by nothing, so B-confidence is not built.**
+- [x] 0.27 A bounded stop with a value witness beyond the bound (the 2026-11-14 review) → B-diverged. **2026-11-14: reproduced; no lever raises the bound; an unbounded run certified under the enforced policy id.**
+- [x] 0.28 A value captured at import changes the result with identical bytecode (review) → B-cache, S1. **2026-11-14: reproduced; the stale verdict proposed removing the hand-written test.**
+- [x] 0.29 The audit hook is blind to `time.time()` and `os.environ.get()` (review) → S1. **2026-11-14: reproduced; the capture proxy misses `from os import environ`.**
+- [x] 0.30 Restoring a target binding leaves a fixture's alias contaminated (review) → S2, B-control. **2026-11-14: reproduced; restoring in place is unsound in both directions.**
 
 ## 1. P1: Signs (S4)
 
@@ -124,7 +128,7 @@ Every unchecked box is remaining work. A checked box names its commit and the me
 
 ## 8. Conditional
 
-- [ ] 8.1 B-confidence. Built only if 0.26 reproduces.
+- [x] 8.1 B-confidence. Not built: 0.26 did not reproduce (2026-11-14).
 
 ## 9. P8: Records and close
 

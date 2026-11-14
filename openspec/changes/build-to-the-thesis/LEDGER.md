@@ -102,6 +102,140 @@ that does not reproduce is recorded here as closed):**
 - a superset suite reading as pinning LESS than its subset (entry 131): test interference through shared state or order (B-control's territory);
 - kills credited to untyped tests in the kill matrix (entry 22).
 
+**Grounding (2026-11-14): the reproduce-first rows (`design.md` §7, `tasks.md` 0.7–0.30).**
+
+**How it was measured.**
+- Code: Detective `fc99642`, Wesker `43f76fb`, CPython 3.14.7, macOS arm64.
+- Six agents worked only in `/tmp` fixtures and read every log in full.
+- The fixtures are recorded here because `/tmp` does not last. Each becomes an acceptance test of its item.
+- "Authored state" below means the variant written into a copy of the fixture and run by a fresh `pytest` process. That is KNOWABILITY Def. 2.3's comparison.
+
+**Leads closed (not reproduced):**
+- `count_basis` "exact" from absence (entry 35):
+  - the flag's one producer (`validity.py:921`) always computes it;
+  - audit always runs isolated, so its count reads `exact`.
+  - **Side finding (→ S2):** that "exact" count depends on worker history. For a memoizing `get(k)`, the default gives 7 mutants and 14.3%; recycling the worker after every mutant gives 5 mutants and 80%.
+- `ExecutableProperty.confidence` (entry 29):
+  - 18 producers, zero production readers;
+  - it is only persisted (`pins.py:53,147,175`) and reaches no verdict surface;
+  - B-confidence is not built. The field is unread, which is Detective #94's guard.
+- `has_line_gap` at audit's Writes row (entry 2): unreachable, because both ladders' order makes the two arguments agree.
+  - It surfaces instead as the two verbs ROUTING one state differently. With a `getattr(mod, chr(102))` test and an `os.getpid()` line, audit says HAND BACK (an unconsulted test), while converge says WRITE TEST (a fixture). (→ B-consult)
+
+**Reproduced. Each item's acceptance gains the fixture.**
+
+1. **0.7, control in the mutant-left state (entry 56; → B-control, S2).**
+   - Fixture: `EVENTS = []`; `def emit(kind): if kind != "": EVENTS.append(kind)`; test `m.emit(""); assert m.EVENTS == []`.
+   - Def. 2.3, from authored state, gives 3 kills and 2 survivors. Wesker gives 0 kills, 4 `original_also_fails` and 1 survivor, in-process and isolated.
+   - Mechanism:
+     - `_prepare_base_globals` shallow-copies the globals (Wesker `engine.py:7361-7370`), so a mutant writes into the module's own list;
+     - the control rebinds only the function name (`engine.py:8196-8259`);
+     - the isolated control runs in the same worker (`_isolated_worker.py:814-837, 1001-1006`);
+     - a fresh-process control exists (`_control_in_fresh_process`, `:955-974`) but is used only on the robust retry.
+2. **0.8, `shared_state` routed to the user (entry 52; → B-control).**
+   - Fixture (1da374b's `_LEAK_FILES`): `_limit = [3]`; `def f(x): _limit[0] = min(_limit[0], 3); return x if x <= _limit[0] else _limit[0]`; tests `f(3) == 3`, `f(1) == 1`.
+   - The page tells the user to "restore the state the test shares". No test shares state under the authored program: only mutants write `_limit`.
+   - The four "no verdict" mutants are 1 kill and 3 survivors from authored state.
+   - **Two fabrications** from the same mechanism:
+     - a survivor (`VALUE_4ef0fbb8`) is listed "detected by crash", because a prior mutant had emptied `_limit`;
+     - converge SUGGESTED `assert f(3) == 0`, which fails on the authored original (`f(3) == 3`).
+3. **0.9, write-refusal attribution (entry 69; → B-write).**
+   - Fixture: 7c3d0d2's live-session shape. `save(path, text)` stages `f'{path}.tmp-{pid}'` and `os.replace`s it; the test writes under `tmp_path`.
+   - The SWAP mutant writes `{"a": 1}.tmp-<pid>` into the project root.
+   - Every surface prints "keep the test's writes inside its temporary directory". An audit hook on the original shows the test's writes all land under basetemp, so the cause is false.
+   - The original-control run is unarmed (`engine.py:7849-7850`), so the original's writes are never observed.
+   - Converge exits 3 and strict audit exits 2.
+4. **0.10, memory rollup (entry 44; → B-memory, S2).**
+   - With a shim that sets the cap correctly, the cap held and cut `ARITHMETIC_6991af88`, and the same output printed "Memory: NOT bounded. This run is not --isolated …".
+   - The engine hardcodes `_memory_standing = "n/a"` in-process (`engine.py:10586, 11809`). The rollup returns early when not isolated (`ci.py:2058-2059`).
+   - `--mem-limit-mb` never reaches the in-process window: `address_cap_mb` is passed by no caller (`engine.py:7540`).
+   - **Platform fact.** macOS enforces `RLIMIT_AS` set above the process's virtual size. Wesker never sets it, for two reasons:
+     - `_mapped_bytes` reads `/proc` and returns 0 (`memory_guard.py:406`);
+     - the isolated mode's absolute 512 MB is below the virtual size, so the OS refuses it.
+   - The memory_cut warning also names "the isolated worker's cap (`--mem-limit-mb`)" on a run that had neither.
+   - In-process equivalence-probe windows are uncapped (`engine.py:10994`).
+5. **0.11, instrument charged to the mutant (entry 11; → B-memory, B-instrument, S2).**
+   - The MemoryError watch turns on RAISE events for the whole process and checks only `isinstance(exc, MemoryError)` (`_isolated_worker.py:395-402`).
+   - A target's explicit `raise MemoryError` (caught, nothing allocated) moved 10 of 16 mutants to `memory_cut`, two of them natively surviving.
+   - The instrument starts its `JoinedWorker` thread inside the capped window (`engine.py:8741, 8753`). Under an 8 MB budget the CLI died with exit 1 and an unnamed `RuntimeError: can't start new thread`.
+6. **0.12, CPU time and the instrument (G-effort; → S1).**
+   - Process CPU includes other threads, but their share is about 3%.
+   - The dominant instrument cost is the step counter's callback on the test's own thread: about 90% of that thread's CPU when armed (`monitoring.py:1172`). Per-thread exclusion cannot remove it; the relative bound cancels it, since both arms pay per step.
+   - macOS exposes only the current thread's CPU through `time` (`thread_time`). The worker can read its own; another thread's needs `ctypes` into `thread_info`.
+7. **0.13, removal ignores reach qualification (entry 91; → B-redundant).**
+   - A test that runs the target only in a subprocess (`incomplete_subprocess`) was listed redundant, and `audit --remove` DELETED it.
+   - A thread-started test was listed redundant and then kept, with a false reason ("re-run by itself it did not pass"; it passed).
+   - A test using a pre-built thread pool was not counted at all.
+   - `removal_safety` has no reach-qualification input (`audit.py:1384-1419`), and the probe catches only a thread alive after the run (`audit.py:1559-1568`).
+8. **0.14, Wesker's rate and the empty denominator (entry 108; → B-classes).**
+   - Fixture: `def flag(x): return 1 if x == 12345 else 0`; test `flag(0) == 0`.
+   - The rate read 100% while the true figure is 6/11. All five excluded "equivalents" were probe-only (warrant `""`), counted exactly like bytecode proofs (`engine.py:11413-11435, 11770`), and all five differ from the original at 12345.
+   - The empty denominator reads 100 in the engine (`engine.py:903-907`) and 0 in the rollup (`ci.py:2740`) and merge (`shards.py:434`), with a third derivation per file (`ci.py:2700-2705`).
+9. **0.15, `not_proven` read as installed (entry 6; → B-install, B-robust).**
+   - Fixture: `@wrap` with `functools.wraps`; the test calls `nemod.decorated(2)`.
+   - In-process: `Kill rate: 0% (0/0)`, 10 `not_entered (decorator_wrapper)`, UNGATEABLE. Isolated: COMPLETE, 11/13.
+   - The hook retry runs only in `_evaluate_isolated` (`engine.py:9452-9466`).
+   - The in-process page's advice ("call it through its module attribute") is false: the test does, and the attribute is the wrapper.
+10. **0.16, the classification fallback (entry 2, 592de1f; → B-classes, B-exit).**
+    - With classification forced to raise, three candidate-equivalents became killable gaps (`killable_gaps` 8, `candidate_equivalent` 0).
+    - Nothing says classification failed: `classified` is not passed to `SuiteAudit` (`audit.py:1069, 1164`).
+11. **0.18, audit's strict gate ignores validity (entry 9; → B-exit).**
+    - A test file failing to collect (`collection_incomplete`) gives `audit --check-strict` exit 0 ("clean") and converge exit 3.
+    - The gate reads only `spec_gap` and `meas_incomplete` (`cli.py:11235-11253`). Every run-level cut outside `PER_MUTANT_REASONS` bypasses it.
+12. **0.19, the `"exception"` disjunct (entry 2; → B-pairing).**
+    - It is dead: every `killed_by="exception"` result is `killed=True` and goes only to `killed_records`, and `value_survivor_records` drops it (`engine.py:856`).
+    - `cli.py:12053` re-spells `("crash", "exception")` beside `SUITE_DETECTION_KILLS`.
+13. **0.20, memo transparency (entry 3; → S1, S2).**
+    - Fixture: `@lru_cache def started(): return time.time()`; test_b `assert time.time() - started() > 0`.
+    - With test_b alone, plain pytest FAILS. Detective records it `passed`, admissible, line 7 credited, and its kill counted.
+    - The cold trace run's failure is discarded (`line_coverage.py:558-570`). The outcome pass (`engine.py:4726-4769`) inherits the warm cache.
+    - The ledger lead said "non-first test"; it holds for the first test too.
+14. **0.21, the worker's import identity (entry 8; → B-identity).**
+    - Fixture: src layout with `pythonpath = ["src"]`, an empty root `conftest.py`, and a lazy `from pkg.lazy import g` inside the test.
+    - The worker built the mutant in `src.pkg.lazy`, a module no test imports, while `sys.modules` held `pkg.lazy` and `src.pkg.lazy` for one file (`_isolated_worker.py:75-107, 150-165`).
+    - The result is UNGATEABLE in both modes, with a false cause ("call the function through its module attribute").
+15. **0.22, a superset pinning less (entry 131): the lead as stated could not be measured**, because the original inputs were never recorded. What was measured:
+    - in one process, a STATE mutant's kill kind flips from `crash` to `assertion` between two profiles of the same suite;
+    - the widen's early stop prunes a mutant on its first kill of any kind (`engine.py:10258, 10384`), so a value killer arriving in a later batch never runs. The code's own comment (`engine.py:10229`) says it "never" changes a verdict;
+    - widened tests are spliced into the session holder across profiles (`engine.py:10263`; `SessionBaseline.expand` `:4362-4380`).
+    - (→ B-classes: a run kill never ends the value search; S2: each profile starts from the authored session.)
+16. **0.23, hash-order pins (entry 38; → B-golden).**
+    - A plain frozenset is pinned sorted, so that part did not reproduce.
+    - Reproduced: `suggested_assertion` prints a hash-ordered `repr` (`cli.py:6209-6224`). It fails under PYTHONHASHSEED 1–5.
+    - Reproduced: an object holding a frozenset gets a written `repr` pin (`characterization.py:851-863, 1044`). Under a fixed seed it certified COMPLETE, and it fails under other seeds.
+    - The failures are blamed on "mutants left state behind" and "could NOT collect" (`certify.py:209-218`). The page also said "wrote 0 test(s)" for 2.
+17. **0.24, untyped tests credited with kills (entry 22; → B-redundant).**
+    - On the library route, 8 of 15 mutants are killed only by an untyped test. `mutant_complete` and the redundancy decision rest on them (`audit.py:1134-1150`).
+    - The line only it runs reads "run only where it cannot count", a false cause: `missing_line_standing` has no untyped branch.
+18. **0.27, a bounded stop with a witness beyond it (2026-11-14 review; → B-diverged, B-effort, B-universe).**
+    - Fixture: an LCG loop. The original makes 1,000 iterations; two mutants need 64,000 and 4,096,000; the cap is 42,000.
+    - Converge exits 3 UNGATEABLE (`repair_measurement`), while `audit --check-strict` exits 0 on the same state.
+    - **No lever raises the bound.** The only knob, `WESKER_STEP_CALIBRATION_LOG`, removes it. With it removed, isolated runs value-kill both (COMPLETE, 17/18).
+    - That unbounded run certified under the enforced policy's id (`9.a5aeead0de4f`).
+    - Readers that disagree:
+      - `"converged": true` beside UNGATEABLE;
+      - `step_budget_divergent` `[]` while two diverged;
+      - "every-killable-killed=False" beside "✓ every killable mutant killed";
+      - no output names the diverged mutants' diffs or bound.
+19. **0.28, an import-time environment capture and the cache (2026-11-14 review; → B-cache, B-golden).**
+    - Fixture: `RATE = os.environ.get("GROUND_RATE", "1")`; `def f(x): return x * int(RATE)`.
+    - With the variable changed, the warm cache served the stale 100% verdict and PROPOSED removing the hand-written test. Cold, it read 67% and 0 pinned.
+    - The first run wrote `assert result == 1` as "golden capture (pure + deterministic)".
+    - The cache key (`verdict_cache.py:265-328`) holds no environment, import-time state or callee source.
+20. **0.29, the observation boundary (2026-11-14 review; → S1, B-golden).**
+    - The audit hook fires for `open` only: nothing for `time.time`, `os.environ.get`, `os.getpid`, `random` or `os.urandom`.
+    - `sys.monitoring` CALL delivers `time.time` itself. `os.environ` reads arrive as Python code (`Mapping.get`, `_Environ.__getitem__`). `datetime.now`'s clock read is internal to C.
+    - Detective's environment detection is static (`purity.py:362-379, 441-496`). Its only runtime observation, the capture's `_RecordingEnviron` proxy, misses `from os import environ`, and wrote a "pure + deterministic" golden of an environment value.
+21. **0.30, restoring a binding in place (2026-11-14 review; → S2, B-control).**
+    - Fixture: `STORE = []`; `add` appends non-None; a session fixture and `helper.py` alias `STORE`.
+    - Current code restores only the function's name (`engine.py:6683-6707, 8135-8142`).
+    - Restoring `m.STORE` in place still leaves the aliases with the mutant's object: same result, 3 no-verdict.
+    - Restoring before the first evaluation turns the 2 authored kills into survivors.
+    - Only a fresh process gives the authored state.
+22. **0.2, the order-dependent test, diagnosed by the sixth agent.**
+    - The test stubbed `Detective.engine.profile`, but `flag` has measured through `audit.audit_profile` since #127, and that calls the `profile` `audit.py` bound at import (`audit.py:38`). It is a stale test seam, fixed by stubbing `Detective.audit.profile`.
+    - **Product note (→ B-exit):** with an unknown mutant id AND an unreadable store, `flag` exits 1 without reading the store. By the precedence ruling, the world's `2` outranks it.
+
 ---
 
 ## 1. `audit.refused_floor_standing` → `floor | partial | none` (and `audit.gating_unclassified`)

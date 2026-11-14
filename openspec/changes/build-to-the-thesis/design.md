@@ -134,7 +134,15 @@ One subscriber, owned by Wesker's monitoring, observes ALL the code a call execu
   - where it does not, the verdict names the instrument's share as included.
 - **The "calibrated reference" is not new:** it is the calibration Wesker #27 already landed (entry 21,
   `harness_slowdown`), consumed, not rebuilt.
-
+- **Acceptance from grounding (2026-11-14; fixtures in `LEDGER.md`):**
+  - 0.20: with only test_b (`@lru_cache started()` over `time.time()`), the test is recorded failing, as plain pytest
+    says, never green or admissible. A test whose outcome from the authored state differs from its suite-order outcome
+    is named order-dependent and is never part of the floor;
+  - 0.29: reads are recognised by the callable called, against a stated table of reader callables (`time.*`,
+    `datetime.now` / `utcnow` / `today`, `os.getpid`, `os.urandom`, the `random` module, …), plus `os.environ` access
+    as Python code. `from os import environ` is caught like `os.environ`, and a C call outside the table is `unobserved`;
+  - 0.12: the worker thread reads its own CPU time (`thread_time()` around the call). The step counter's per-step cost
+    appears in both arms, and the bound is relative.
 ### S2. One owned-process primitive
 
 A process the measurement owns. It establishes two things separately.
@@ -159,6 +167,11 @@ It must hold inside the recycled isolated worker (`d5337ac`, entry 170).
 
 **Consumed by:** B-control, B-sandbox, B-write, B-memory, B-instrument, B-reach-score's subprocess case.
 
+- **Acceptance from grounding (2026-11-14; fixtures in `LEDGER.md`):**
+  - 0.10: the cap is set relative to the process's measured size, read correctly on each platform (on macOS, not
+    from `/proc`). A capped run says it was capped, in both modes;
+  - 0.11: the instrument's own thread is started outside the capped window;
+  - 0.25: the mutant count does not depend on worker recycling (today, 7 vs 5 on the same function).
 ### S3. One identity-and-universe record
 
 The record holds:
@@ -278,6 +291,11 @@ Each item lists:
   - a crash-only mutant is never counted in `candidate_equivalent` and never offered `flag`;
   - an identical mutant is never a "modulo" condition;
   - the engine's rate and the merge's agree on every input, including an empty denominator.
+- **Acceptance from grounding (2026-11-14; fixtures in `LEDGER.md`):**
+  - 0.14: `flag(x)` (returns 1 at 12345) reads 6/11 with 5 candidates named, never 100%. A probe-only equivalence is
+    a candidate; a bytecode-proven one is proven;
+  - 0.16: when classification fails, the survivors are `unclassified`, and the page names the failure;
+  - 0.22: a run kill never ends a mutant's value search; the remaining tests still run for a value killer.
 
 **B-diverged: a mutant that exceeds the step bound the original fit under is crash class: an observed difference, its
 value question open.**
@@ -311,6 +329,10 @@ value question open.**
     loops 11 times and returns `2`; the bound is 10. With the budget raised, it is value-killable;
   - a COMPLETE modulo diverged mutants alone never authorizes `decompose --apply`, a PRESERVED verdict or a removal.
 - **K-II contact:** `SCORED_DISPOSITIONS` (§10.2).
+- **Acceptance from grounding (2026-11-14; fixtures in `LEDGER.md`):**
+  - 0.27's LCG fixture: converge and strict audit agree (crash class, exit `0`, named with the bound).
+    `"converged"`, `step_budget_divergent` and the report's every-killable line agree with the FINAL, and the diverged
+    mutants' diffs and bound are printed.
 
 **B-history: `single_valued` only from proof.**
 - **Warrant:** K §10: "equivalence proof can resolve it negatively; unsuccessful search alone cannot."
@@ -349,6 +371,11 @@ value question open.**
   - an unmeasurable `--budget` payoff exits `1`;
   - a fired run-level deadline exits `3` (audit too);
   - a per-mutant effort exceedance exits `0`, named.
+- **Acceptance from grounding (2026-11-14; fixtures in `LEDGER.md`):**
+  - 0.18: a test file failing to collect gives the same exit from `audit --check-strict` and converge (`3`, a run-level
+    cut). Every run-level cut reaches the strict gate;
+  - 0.2's note: `flag` with an unknown mutant id and an unreadable store exits `2`;
+  - 0.9: no page says DONE while the strict gate exits non-zero.
 
 **B-pairing: every code one repository emits, the other can name.**
 - **Warrant:**
@@ -366,6 +393,9 @@ value question open.**
 - **Acceptance:**
   - `incomplete_observation` renders its own cause and remedy;
   - a new Wesker code without a Detective sentence fails the guard.
+- **Acceptance from grounding (2026-11-14; fixtures in `LEDGER.md`):**
+  - 0.19: `"exception"` is gone from `SUITE_DETECTION_KILLS`, and `cli.py:12053`'s second spelling reads the one
+    constant.
 
 ### P2: Identity and universe (S3)
 
@@ -385,6 +415,9 @@ value question open.**
   - a namespace module with relative imports;
   - a same-named module across projects;
   - a bare-name test id.
+- **Acceptance from grounding (2026-11-14; fixtures in `LEDGER.md`):**
+  - 0.21: the src-layout fixture with a root `conftest.py` and a lazy import builds the mutant under `pkg.lazy`, the
+    name the session imported, and both modes reach the same verdict.
 
 **B-universe: every verdict names the universe it was measured under, and the mutant population it speaks for.**
 - **Warrant:**
@@ -410,6 +443,9 @@ value question open.**
   - an undeclared plugin appears on the verdict page;
   - a two-sign COMPLETE over a function with a broad handler names handler narrowing as unsupported;
   - a comparison's verdict names the boundary guards not yet generated (Knowability II §3's `<` example).
+- **Acceptance from grounding (2026-11-14; fixtures in `LEDGER.md`):**
+  - 0.27: a run whose step bound was not enforced never certifies under the enforced policy's id. The record names
+    the bound, and whether it was enforced.
 
 **B-load: an unconstructible target is reach, and the worker reproduces the session's import regime.**
 - **Warrant:** CD §3.1, row 1: "`0 pinned`, “⚠ NO tests” | tests are weak · **the module never imported** | write tests ·
@@ -448,6 +484,9 @@ value question open.**
   - a helper loop's mutant that exceeds the bound is decided by count, with its value question open;
   - a 300,000-iteration original converges with its mutants bounded relative to it;
   - the same target reads the same verdict on a slow and a fast machine.
+- **Acceptance from grounding (2026-11-14; fixtures in `LEDGER.md`):**
+  - 0.27: the reader's lever exists: a larger effort budget, given as an option and recorded in the universe. With
+    it, the LCG mutants are value-killed in both modes, and the verdict names the budget used.
 
 **B-golden: environment dependence observed at capture.**
 - **Warrant:**
@@ -465,6 +504,13 @@ value question open.**
   - a helper reading the clock refuses the golden;
   - a function with an `os.getpid()` branch not taken on an input pins that input's golden;
   - a fixture-class read with a killable witness gets the hand-back.
+- **Acceptance from grounding (2026-11-14; fixtures in `LEDGER.md`):**
+  - 0.23: no suggested assertion or written pin depends on hash order (an object holding a frozenset; the suggested
+    `repr`), checked under two `PYTHONHASHSEED`s;
+  - 0.23: a written pin that fails in a fresh process is named that, never "could NOT collect" or "mutants left
+    state", and the page's written-test count equals the file's;
+  - 0.28, 0.29: a golden whose value came from an import-time environment read, or through `from os import
+    environ`, is refused or scoped, never "pure + deterministic".
 
 ### P4: Owned process (S2)
 
@@ -482,6 +528,12 @@ value question open.**
   - an accumulating-module-list mutant whose own side effect is the difference is KILLED;
   - one mutant's corruption no longer unscores every later mutant until a recycle;
   - a fixture's alias to a module-level mutable object sees the authored object (S2's acceptance).
+- **Acceptance from grounding (2026-11-14; fixtures in `LEDGER.md`):**
+  - 0.7: the `EVENTS` fixture reads 3 kills and 2 survivors in both modes (Def. 2.3, from the authored state);
+  - 0.8: the `_limit` fixture reads 1 kill and 3 survivors. No crash detection is credited from a previous mutant's
+    state, no suggested test fails on the original, and no `shared_state` remedy is printed when only mutants write
+    the state;
+  - 0.30: the `STORE` fixture with aliases reads its 2 kills.
 
 **B-sandbox: contained speculative runs.**
 - **Warrant:**
@@ -521,6 +573,9 @@ value question open.**
   - a refusal is the test's (`2`) only when the original also writes outside its authority;
   - otherwise it is the mutant's behaviour, measured in B-sandbox.
 - **Acceptance:** `7c3d0d2`'s own fixture reads as the mutant's behaviour.
+- **Acceptance from grounding (2026-11-14; fixtures in `LEDGER.md`):**
+  - 0.9: 7c3d0d2's live-session fixture reads as the mutant's behaviour, with the original's writes observed under the
+    basetemp.
 
 **B-memory: a stopped mutant classified by its original's run.**
 - **Warrant:**
@@ -541,6 +596,11 @@ value question open.**
   - an explicit `raise MemoryError` is not a cap stop;
   - a cap below need and a cap only the mutant exceeded read differently;
   - a mutant that allocates past the cap and would return a different value reads value-open, never value-killed.
+- **Acceptance from grounding (2026-11-14; fixtures in `LEDGER.md`):**
+  - 0.11: a target's explicit, caught `raise MemoryError` costs no mutant its verdict, and a MemoryError in another
+    thread or the engine's own is not the mutant's;
+  - 0.10: the rollup and the warning name the cap that actually held (the budget in-process; `--mem-limit-mb` only
+    where it applies), and the equivalence probe runs capped.
 
 **B-crash: a report kept after a post-body crash is uncertifiable.**
 - **Warrant:** CD §3.1, last row: "a green suite | measured no gap · could not measure | ship · do not ship".
@@ -561,6 +621,8 @@ value question open.**
   - one reading in both modes;
   - `not_proven` removed.
 - **Acceptance (ground first):** the decorator-wrapper shape reads `not_installed (decorator_wrapper)` in both modes.
+- **Acceptance from grounding (2026-11-14; fixtures in `LEDGER.md`):**
+  - 0.15: in-process the decorator fixture is not UNGATEABLE with `0% (0/0)`.
 
 **B-bind: an install site holds the original, not merely its name.**
 - **Warrant:** K Def. 2.3: the measured object is $p \circ f$. Replacing an unrelated binding that shares $f$'s name
@@ -577,6 +639,8 @@ value question open.**
 - **Entries:** 5.
 - **Issues:** **new**.
 - **Acceptance:** a `holder_not_found` mutant is measured by the hook.
+- **Acceptance from grounding (2026-11-14; fixtures in `LEDGER.md`):**
+  - 0.15: the hook's second look runs in-process too, so the decorator fixture reaches the same verdict in both modes.
 
 **B-receiver: the receiver binding consumed, not re-derived by name.**
 - **Warrant:** CD §9.8.
@@ -605,6 +669,8 @@ value question open.**
 - **Issues:** **new**.
 - **Decision:** as stated; audit's line-gap fact is converge's own (the `has_line_gap` lead, §7).
 - **Acceptance:** an `unconsulted` line becomes observed or unexecuted.
+- **Acceptance from grounding (2026-11-14; fixtures in `LEDGER.md`):**
+  - 0.17: with a named-but-unconsulted test, audit and converge route the same state the same way.
 
 **B-reach-score: `tests_run == 0` split.**
 - **Warrant:** CD §3.1, row 1.
@@ -632,6 +698,12 @@ value question open.**
 - **Acceptance (ground first):**
   - a test whose thread outlives it is neither listed redundant nor removable;
   - W#37's breadth-exercising test is retained, with the unsupported operator named.
+- **Acceptance from grounding (2026-11-14; fixtures in `LEDGER.md`):**
+  - 0.13: a test with `incomplete_subprocess`, `incomplete_thread` or `incomplete_preexisting_thread` reach is never
+    listed redundant and never removed. A kept test's stated reason is true, and a test using a pre-built pool is
+    counted;
+  - 0.24: kills from untyped tests carry no weight in `mutant_complete`, the cover or redundancy, and a line only an
+    untyped test runs names that cause.
 
 ### P7: Cross-run
 
@@ -657,6 +729,9 @@ value question open.**
     across the runs;
   - Wesker #20's case: a cold, a warm and a partly warm run give identical verdicts, including the kill matrix,
     first-killer attribution and redundancy.
+- **Acceptance from grounding (2026-11-14; fixtures in `LEDGER.md`):**
+  - 0.28: the import-capture fixture re-measures when the variable changes, and no removal is ever proposed from a
+    served verdict whose basis was not revalidated.
 
 **B-merge: a shard merge is the unsharded measurement, or nothing.**
 - **Warrant:**
