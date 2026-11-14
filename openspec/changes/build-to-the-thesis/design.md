@@ -270,6 +270,12 @@ Each item lists:
   - each of the 76 registered reads becomes a direct read, where the producer always sets the field, or `three_valued`;
   - `count_basis` reads `exact` only from a positive fact, if grounding reproduces entry 35.
 - **Acceptance:** `FAULT_OPEN` is empty, and a planted clean-default read fails the guard.
+- **Built 2026-11-14 (71 of 76):** 66 direct, 5 three-valued (`absent:<field>` in `capability_flags`, the
+  `budget_exhausted` precedent).
+  - It fixed a real silent clean: `shape_hazards` was read off `ConvergeResult`, which never declared it.
+  - The 5 left registered are reads of facts Detective stashes on Wesker's `ProfilingResult`, which no type declares.
+    Converting them would need a sign for their absence; their declared home is the S3 record (task 2.1), and the
+    cache-hit case is B-cache's revalidated basis (task 7.1).
 
 **B-classes: KNOWABILITY §10's three classes, recorded separately everywhere.**
 - **Warrant:** K §10: "records observed kills, proven equivalences, and unresolved candidate-equivalents separately. A
@@ -296,6 +302,34 @@ Each item lists:
     a candidate; a bytecode-proven one is proven;
   - 0.16: when classification fails, the survivors are `unclassified`, and the page names the failure;
   - 0.22: a run kill never ends a mutant's value search; the remaining tests still run for a value killer.
+- **From the read-only survey of every class field (2026-11-14):**
+  - **the partition keeps the existing `fence` term.** A fence is an authored must-not (Def. 12.1), not an equivalence
+    class, so the sum is `value_killed + killable + crash_class + candidate_equivalent + proven_equivalent + manual +
+    fence + unclassified`;
+  - **the certificate carries its modulo set** (candidates, crash class). Every downstream reader treats those mutants
+    as not value-pinned: `decompose --apply`, verify-rewrite's PRESERVED, removal, and the style gate's `pinned`. Today
+    `functionally_complete` ignores both sets, the certificate stores plain `complete`, and `complete` arms the style
+    gate;
+  - **Wesker serializes each equivalence's warrant on every record.** Only a bytecode warrant is `proven_equivalent`;
+    a probe or `form_b_equivalence` result is a candidate. Every reader reads the warrant: rollup, merge, SARIF, the
+    Action, metrics, Detective. Today `equivalence_warrant` is written once and never emitted;
+  - **identical mutants are proven:** never in `candidate_equivalent`, never a modulo condition. One derivation of
+    each count per page; today one audit page prints three different counts;
+  - **each field means one thing by "killed".** `kill_pct` names what it counts (today assertion + exception + crash),
+    beside `value_killed` and `dof_pinned`;
+  - **a crash kill never ends a mutant's value search,** a crash-killed seed mutant included. Today it never enters
+    the widen;
+  - **`has_open_obligations` subtracts within one population.** Today Wesker's `total_survived` minus Detective's
+    equivalent set;
+  - **flag admission refuses, named:** a classification failure, a search-diverged or blocked verdict, an identical
+    mutant, and an unrecognised stored verdict. Only `none` (or a fence) admits;
+  - **a human flag renders as a recorded, defeasible judgement, never "PROVEN"** (R 2026-11-14, entry 176);
+  - **SARIF and the Action never publish a proven equivalent or a crash kill as "no test distinguishes".** "Every
+    test still passed" is said only of survivors;
+  - **one empty-denominator spelling, `none_scored`,** across every derivation in both repositories: the kill rate,
+    `spec_pct`, `dof_pct`, MC/DC, audit, converge, the Action;
+  - **MC/DC never counts a compiling survivor as equivalent, or a timeout as killed**;
+  - **diagnose never renders a candidate as "inert, no test could ever tell the difference"**.
 
 **B-diverged: a mutant that exceeds the step bound the original fit under is crash class: an observed difference, its
 value question open.**
@@ -333,6 +367,12 @@ value question open.**
   - 0.27's LCG fixture: converge and strict audit agree (crash class, exit `0`, named with the bound).
     `"converged"`, `step_budget_divergent` and the report's every-killable line agree with the FINAL, and the diverged
     mutants' diffs and bound are printed.
+- **From the read-only survey (2026-11-14):**
+  - **one step-bound fact reads the same at every layer.** Wesker's engine bound (unscored `diverged`) and Detective's
+    own search bound (`step_budget_divergent`) are both crash class with the value open. Today one gives UNGATEABLE
+    and exit 3, the other `incomplete` and exit 0;
+  - **Wesker's remedy text names the lever** (a larger effort budget). Today it says a larger budget "never" helps;
+  - **a probe's own bound exceedance is recorded,** not discarded into a plain survivor.
 
 **B-history: `single_valued` only from proof.**
 - **Warrant:** K §10: "equivalence proof can resolve it negatively; unsuccessful search alone cannot."
@@ -347,6 +387,9 @@ value question open.**
 - **Acceptance:**
   - `history_standing('return_stale', False, False, False)` no longer returns `single_valued`;
   - a zero-argument counter's stale mutant is killed by a two-call test.
+- **From the read-only survey (2026-11-14):**
+  - a found two-call witness (`second_call_pair`) is an observed difference: a killable value gap with its witness,
+    never an equivalence residual or a modulo condition.
 
 **B-exit: one per-cause exit table, by the owner of the remedy.**
 - **Warrant:**
@@ -365,6 +408,65 @@ value question open.**
   - `--check-strict`: refuses unflagged candidates (`1`), and passes flagged ones, the crash class and proven
     equivalences.
   - Audit's gate reads measurement validity (the entry-9 lead, §7).
+- **The table** (derived 2026-11-14 from the rulings above and a read-only survey of every exit path).
+  - **Where it applies.** The gating verbs: converge, `audit --check`, `audit --check-strict`, `audit --remove`,
+    `decompose --apply`, `verify-rewrite`, `receipt`, `flag`, `flag-line`. The reporting verbs (bare `audit`,
+    `diagnose`) exit `0` over a world fault, naming it.
+  - **`2`, the world: fix that, not the code.**
+    - the target will not import, or will not parse (today a parse error exits 1);
+    - no test collected; a regime conflict; the wrong interpreter; monitoring unavailable;
+    - an unreadable or unmovable store;
+    - a setup fault on a signposted verb, in both channels (today `--json` hides it);
+    - an errored fixture, or an untyped test;
+    - a test writing outside its authority (after B-write attributes it);
+    - a memory cap below need (B-memory);
+    - an input the search cannot copy;
+    - a usage error: argparse, a malformed target or `--input`, `flag` with no id, `flag-line` with no line, a bad
+      `--env` or `--mem-limit-mb`. Today some exit 1: the remedy is the command, not the code;
+    - verify-rewrite's receipt refusals (INVALID, STALE, BASIS_MOVED, POLICY_MOVED; CD §3.1, row 2).
+  - **`3`, the measurement cannot be trusted: re-run.**
+    - the run's deadline or budget spent;
+    - every other run-level cut: `collection_incomplete`, an uncontained worker, ambiguous identity, a
+      nondeterministic baseline, a nested measurement, a construction failure, a truncated universe, a failed or
+      unverified verification, a stale target (decompose `--apply` included). This holds for audit too, plain and
+      strict;
+    - the execution lock unavailable;
+    - the hang backstop (today `_exit(1)`, unrecorded);
+    - a per-mutant wall (`undetermined`) or an unattributed worker death, while the wall is machine-relative. Once
+      B-effort makes the wall a no-progress detector, a mutant it stops while the original progressed is crash class,
+      by the same reasoning as a step bound.
+  - **`1`, the suite or the code.**
+    - **A witnessed gap:**
+      - a killable mutant with its distinguishing input;
+      - a failing floor (`floor_failing`). A test failing on the original from the authored state IS the failing
+        floor (entries 70, 77). The ledger's "failing on the original" under `2` meant the control in the mutant-left
+        state, which B-control removes;
+      - converge's `incomplete` today exits `0` here.
+    - **An unwitnessed gap:** a killable label with no search behind it, or an uncovered line under a cut.
+    - **A typed refusal:**
+      - a refused survivor, until B-sandbox;
+      - an instrument limit (`truncated-iterator`, `payload-missing`);
+      - an unmeasurable `--budget` payoff;
+      - decompose's `preservation_unproven` and `blocked_unsafe`;
+      - `flag` on an unscored, unknown or distinguished mutant;
+      - verify-rewrite CHANGED and UNREVIEWED.
+    - **Under `--check-strict` only:** an unflagged candidate-equivalent.
+  - **`0`, the cause named:**
+    - clean;
+    - COMPLETE modulo candidates (plain `--check`, converge);
+    - the crash class;
+    - a reporting verb over a world fault.
+  - **Every cause present is computed before the exit is chosen.** `flag` reads the store even when the mutant id is
+    unknown, and precedence then picks.
+  - **Witnessed vs unwitnessed is a field the table reads,** built here. Today nothing separates them:
+    `killable_gaps` is a tuple of strings, and the classification fallback fills it without a witness.
+  - **Plain `--check` and `--check-strict` read the same table.** They differ only on an unflagged
+    candidate-equivalent (strict `1`; plain `0`, named).
+  - **`exit_meaning` and `_EXIT_CODES` derive from the table.** `0` reads "clean, or the cause named", never "clean"
+    over a named condition.
+  - **The page agrees with the exit.** No DONE while the exit is non-zero. No repair page with exit `0` unless its
+    cause is a named `0`.
+  - **Wesker's CLI is unchanged.** Detective calls it in-process and reads no exit status from it.
 - **Acceptance:**
   - a module that will not import exits `2` on every gating verb;
   - decompose's `preservation_unproven` exits `1` and `proof_cut` `3`;
