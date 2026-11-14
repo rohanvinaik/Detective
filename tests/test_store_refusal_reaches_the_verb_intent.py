@@ -128,7 +128,10 @@ def test_flag_over_an_unreadable_store_exits_2(tmp_path, capsys, monkeypatch):
         function_key = "m.py::f"
         value_survivor_records = [{"mutant_id": "BOUNDARY_x", "diff_summary": "x > 0 -> x >= 0"}]
 
-    monkeypatch.setattr("Detective.engine.profile", lambda *a, **k: _Profiled())
+    # `flag` measures through `audit.audit_profile` (#127), which calls the `profile` audit.py bound at
+    # import. Stubbing `engine.profile` reached it only when this test was the first to import audit, and
+    # then left the stub bound there for the rest of the process.
+    monkeypatch.setattr("Detective.audit.profile", lambda *a, **k: _Profiled())
     root = _project(tmp_path)
     with _Unreadable(equivalents._store_path(root), "{}"):
         code = main(["flag", "m.py::f", "BOUNDARY_x", "--project-root", root])
