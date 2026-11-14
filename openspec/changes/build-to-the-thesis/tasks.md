@@ -31,12 +31,13 @@ Every unchecked box is remaining work. A checked box names its commit and the me
   passes alone).
 - [x] 0.3 The #143 records: `complete-paired-repair/tasks.md` 14.3a C3 and `docs/REPAIR_WORKFLOW_2026-10-26.md` C3 are
   marked REFUTED, and `complete-paired-repair` points at `design.md` §9. Landed with this change.
-- [ ] 0.4 Founder's rulings needed before P1: the spellings marked for ruling (`design.md` §4), and the K-II contact
-  points (§10).
-- [ ] 0.5 Founder's ruling needed before P3: S1's CPU-scoping design point (§3).
-- [ ] 0.5a Founder's ruling: whether Knowability II W1 (the missing boundary guards) lands before this build (§11).
-- [ ] 0.6 File the **new** issues named in §6 (after the founder's approval), and update the existing ones each item
-  maps to.
+- [x] 0.4 Founder's rulings before P1: the spellings (`design.md` §4) and the K-II contact points (§10). Ruled
+  2026-11-14.
+- [x] 0.5 Founder's ruling before P3: S1's CPU time and the instrument (§3). Ruled 2026-11-14.
+- [x] 0.5a Founder's ruling: Knowability II W1 (the missing boundary guards) comes after this build (§11). Ruled
+  2026-11-14.
+- [x] 0.6 New issues: each one is filed when its item starts, and recorded in the queue then (ruled 2026-11-14). The
+  existing issues each item maps to are updated when the item lands.
 
 **Ground first** (§7). Each row ends one of two ways:
 - reproduced, and handed to its home item;
@@ -71,7 +72,8 @@ Every unchecked box is remaining work. A checked box names its commit and the me
 
 - [ ] 1.1 B-faults. Deps: 0.2, 0.25.
 - [ ] 1.2 B-exit: the per-cause table and its registration, first, so later items register into it. Deps: 0.2, 0.18.
-- [ ] 1.3 B-classes. Deps: 0.4, 1.2, 0.14, 0.16.
+- [ ] 1.3 B-classes. The rename of `genuine_equivalent` changes the one line of Knowability II's constraint block
+  that names it, in the same commit. Deps: 0.4, 1.2, 0.14, 0.16.
 - [ ] 1.4 B-diverged. Deps: 1.2, 1.3, 0.27.
 - [ ] 1.5 B-history. Deps: 1.3.
 - [ ] 1.6 B-pairing (both repositories). Deps: 1.3, 0.19.

@@ -83,8 +83,9 @@ cited text actually says, the finding, and the founder's ruling.
 
 **Open for the founder's ruling:**
 - none (2026-11-14): every question raised by the audit has a founder's ruling.
-- The build plan (`design.md`) raises its own asks: the spellings marked for ruling (§4), S1's CPU-scoping design
-  point (§3), and the Knowability II contact points (§10).
+- The build plan's own asks were ruled by the founder, 2026-11-14: "Yup, these all seem fine to me": the spellings (`design.md` §4), CPU time and the
+  instrument (§3), the Knowability II contact points (§10), W1 after this build, and new issues filed as each item
+  starts (§11).
 
 **Leads carried (not established; each is grounded first, with its conditional build home in `design.md` §7; a lead
 that does not reproduce is recorded here as closed):**

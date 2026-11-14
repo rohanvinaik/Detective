@@ -123,15 +123,15 @@ One subscriber, owned by Wesker's monitoring, observes ALL the code a call execu
 - the effect side already observes through an audit hook (entry 62);
 - the step budget's owned monitoring (entries 88, 100), verified correct.
 
-**Design point for the founder (the effort ruling's own concern, entry 11's shape).**
+**CPU time and the instrument (ruled, the founder, 2026-11-14: "Yup, these all seem fine to me").**
 - Process-wide CPU time charges the instrument's own threads (watchdogs, the monitoring callbacks) to the mutant.
 - **The bound is relative:** original and mutant run under the same instrument on the same test, so per-event
   instrument cost appears in both arms.
 - **What is not cancelled:** instrument work unrelated to the call.
-- **The plan:**
+- **The ruling:**
   - ground it first (G-effort, §7);
-  - scope CPU time to the threads the call itself runs, where the interpreter exposes that without a new dependency;
-  - where it cannot, the bound names the instrument's share.
+  - where the OS reports CPU time per thread, the instrument's own threads are left out;
+  - where it does not, the verdict names the instrument's share as included.
 - **The "calibrated reference" is not new:** it is the calibration Wesker #27 already landed (entry 21,
   `harness_slowdown`), consumed, not rebuilt.
 
@@ -189,18 +189,18 @@ The record holds:
 
 ## 4. Signs this build introduces or renames
 
-Most items reuse an existing code. The new or renamed spellings are marked **for ruling**:
-- the partition's two new terms;
-- Wesker's candidate spelling;
-- the crash-class terminal;
-- the two memory-stop states.
+Most items reuse an existing code. The new or renamed spellings were ruled by the founder, 2026-11-14: "Yup, these all seem fine to me":
+- the partition's two new terms: `crash_class`, `proven_equivalent`, beside the existing `candidate_equivalent`;
+- Wesker's candidate spelling: `candidate_equivalent`;
+- the crash-class terminal: `done_crash_class`;
+- the two memory-stop states: `memory_cap_below_need`, `memory_cap_exceeded`.
 
 | Sign | Item | Status | Warrant |
 |---|---|---|---|
 | **Crash class**: crash-only, or a step, effort or memory bound exceeded where the original fit, each named with its bound. An observed difference whose value question stays open. | B-diverged, B-classes, B-memory, B-effort | The founder's term. The founder: "Yes, crash class" (2026-11-13), in the reading narrowed on 2026-11-14 (ledger entry 16's correction). | NS Def. 1.4: "a kill by crash or timeout is a *run* kill and pins only that the mutant *executed differently*". A bounded stop does not establish NS's *run-only* ("no finite witness"). |
-| **Candidate spelling** for Wesker `form_b_equivalence`'s `equivalent` and Detective's `genuine_equivalent` | B-classes | **Renamed, for ruling; coordinated with K-II (§10.1).** Detective's partition field `candidate_equivalent` already carries K §10's word and is kept. | K §10: "records observed kills, proven equivalences, and unresolved candidate-equivalents separately". |
-| **The crash class's terminal action.** Today it is `flag_equivalents`, which is wrong (entry 18). | B-classes | **New spelling, for ruling.** No recommendation. `done_run_only` is withdrawn (2026-11-14): it claims no finite value witness exists, which neither a crash nor an exceeded bound establishes. The spelling must name an observed run difference whose value question is open. | R 2026-11-14 (entry 176), as recorded: under `--check-strict` the crash class passes, named, with no fix owed. The founder: "Good. Yes, correct." |
-| **Memory stop split by the original's run:** cap below need (`2`) · a cap the original fit under and the mutant exceeded (crash class) | B-memory | **New spellings, for ruling.** Recommended: `memory_cap_below_need`. `memory_runaway` is withdrawn (2026-11-14): a finite allocation above the cap may still return, so the spelling must say what was measured (the cap exceeded, beside the original's peak). | R 2026-11-13 (entry 34), as recorded: a cap below legitimate need is the world's (`2`); a runaway stop is crash class. |
+| **Candidate spelling** for Wesker `form_b_equivalence`'s `equivalent` and Detective's `genuine_equivalent` | B-classes | **Ruled 2026-11-14: `candidate_equivalent` in both repositories.** Detective's `genuine_equivalent` is renamed in B-classes, and the one line of Knowability II's constraint block that names it changes in the same commit (§10.1). Detective's partition field `candidate_equivalent` already carries K §10's word and is kept. | K §10: "records observed kills, proven equivalences, and unresolved candidate-equivalents separately". |
+| **The crash class's terminal action.** Today it is `flag_equivalents`, which is wrong (entry 18). | B-classes | **Ruled 2026-11-14: `done_crash_class`.** It names the observed difference, owes no fix, and leaves the value question open. (`done_run_only` was withdrawn: it claims no finite value witness exists, which neither a crash nor an exceeded bound establishes.) | R 2026-11-14 (entry 176), as recorded: under `--check-strict` the crash class passes, named, with no fix owed. The founder: "Good. Yes, correct." |
+| **Memory stop split by the original's run:** cap below need (`2`) · a cap the original fit under and the mutant exceeded (crash class) | B-memory | **Ruled 2026-11-14: `memory_cap_below_need`, `memory_cap_exceeded`** (the latter named with the cap and the original's peak). (`memory_runaway` was withdrawn: a finite allocation above the cap may still return.) | R 2026-11-13 (entry 34), as recorded: a cap below legitimate need is the world's (`2`); a runaway stop is crash class. |
 | "Nothing measured" (empty denominator) | B-classes | Reuses Detective's `none_scored` (entry 67) as the one spelling. Wesker's rate derivation owns the fact; engine, rollup, merge and converge read it. | CD §9.5, §9.8 |
 | Three-valued fault reads | B-faults | Reuses the existing `three_valued` disposition (entry 26). | CD §9.7 |
 | `unconstructible` as its own reason | B-load | An existing Wesker code (entry 8), carried instead of `harness_error`. | CD §3.1, row 1 |
@@ -239,7 +239,8 @@ grounding reproduces it.
 Each item lists:
 - **Warrant:** a verbatim quotation;
 - **Entries:** in the ledger (defects, plus the correct states the item moves);
-- **Issues:** existing (to update) or **new** (to file on approval). Placement's owner is the issue queue
+- **Issues:** existing (to update) or **new** (filed when the item starts, and recorded in the queue then; ruled
+  2026-11-14). Placement's owner is the issue queue
   (`docs/REPAIR_QUEUE_2026-10-24.json`: `build_disposition`, `build_items`, `acceptance_owner` on every open issue).
   These lines mirror it, and `crosscheck.py` checks the mirror;
 - **Decision:** the pure decision and its codes;
@@ -265,7 +266,7 @@ Each item lists:
 - **Decision:**
   - the partition `total = value_killed + killable + crash_class + candidate_equivalent + proven_equivalent + manual +
     unclassified` (entry 173: today `crash_only_equivalent` is a sub-count of `candidate_equivalent`). The two new terms
-    are for ruling (§4). It holds in both repositories: the audit partition and Wesker's kill rate, which excludes ONLY proven
+    were ruled on 2026-11-14 (§4). It holds in both repositories: the audit partition and Wesker's kill rate, which excludes ONLY proven
     equivalences; a candidate exclusion is named "modulo N candidates";
   - candidate codes are named as candidates (§4);
   - `equivalent_flag_admission` admits only `none` (or a fence) and refuses any other or unknown fact, named;
@@ -402,8 +403,8 @@ value question open.**
       14.3a D3);
     - unresolved.
   - **The operators themselves are built by their owners**, where their closure conditions live: the missing boundary
-    guards are Knowability II W1; handler narrowing is W#37; the rest are `complete-paired-repair` B06 (7.2–7.4). The
-    ordering of W1 against this build is for the founder (§11).
+    guards are Knowability II W1; handler narrowing is W#37; the rest are `complete-paired-repair` B06 (7.2–7.4). W1
+    comes after this build (ruled 2026-11-14, §11).
 - **Acceptance:**
   - converge's and audit's pages, `--json` and the certificate name the universe;
   - an undeclared plugin appears on the verdict page;
@@ -819,25 +820,25 @@ Every lead the ledger carries has a home here. A lead that does not reproduce is
 
 ---
 
-## 10. Contact points with Knowability II (for the founder)
+## 10. Contact points with Knowability II (ruled, the founder, 2026-11-14: "Yup, these all seem fine to me")
 
-1. **Constraint 1 vs B-classes' rename.** Constraint 1 builds K-II's survivor states "beside today's … `genuine_equivalent`",
-   and B-classes renames that code as a candidate. The options:
-   - B-classes renames it, and the founder updates K-II's block;
-   - or the rename waits for K-II's D3.
-2. **Constraint 9 ("`SCORED_DISPOSITIONS` is unchanged") vs B-diverged.** B-diverged changes how `diverged` is scored.
-   The ask: is constraint 9 read relative to the baseline K-II builds on (this build's corrected one), or does the
-   founder update the constraint?
+1. **Constraint 1 vs B-classes' rename.** Constraint 1 builds K-II's survivor states "beside today's … `genuine_equivalent`".
+   Ruled: B-classes renames it now, and the one constraint-block line that names it changes in the same commit.
+2. **Constraint 9 ("`SCORED_DISPOSITIONS` is unchanged") vs B-diverged.** Ruled: constraint 9 is read against the
+   corrected system, the baseline K-II builds on.
 3. **D3 (the survivor state) vs B-classes.** B-classes lands the three-class structure, and D3 extends the candidate
-   class (`dead_site · reachable_if · local_equivalent · masked · …`).
+   class (`dead_site · reachable_if · local_equivalent · masked · …`). Nothing to decide.
 
 ---
 
-## 11. Not decided here
+## 11. Rulings, and what stays open
 
-- Filing the **new** issues (§6): outward-facing, the founder's approval.
-- The spellings marked "for ruling" in §4.
-- S1's CPU-scoping design point (§3).
-- Whether Knowability II W1 (the missing boundary guards) lands before this build. Until it does, a COMPLETE over a
-  comparison is weaker than it reads (Knowability II §3's `<` example). B-universe makes that visible either way.
-- Push timing per phase (asked per wave).
+Ruled by the founder, 2026-11-14: "Yup, these all seem fine to me":
+- the spellings in §4;
+- S1's CPU time and the instrument (§3);
+- the Knowability II contact points (§10);
+- **W1 (the missing boundary guards) comes after this build.** Until then, B-universe makes every verdict over a
+  comparison name the guards not yet generated (Knowability II §3's `<` example);
+- **new issues are filed one at a time**, when each item starts, and recorded in the queue then.
+
+Still open: push timing per phase (asked per wave).

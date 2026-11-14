@@ -43,19 +43,16 @@ conditional home.
 
 - Detective's and Wesker's verdict surfaces, exit codes, certificates, cache and routing, per `design.md` §6.
 
-**Signs this build introduces or renames:** listed in `design.md` §4. Each is either an existing code reused, or marked
-for the founder's ruling.
+**Signs this build introduces or renames:** listed in `design.md` §4. Each is either an existing code reused, or a new
+spelling the founder ruled on 2026-11-14.
 
 ## Impact
 
 - **Both repositories.** Built on `main`, one item at a time, in the phase order of `design.md` §5.
 - **`complete-paired-repair`.** Superseded where it overlaps. `design.md` §9 gives each of its rows one disposition.
   Rows marked open stay there.
-- **Knowability II.** Builds after this, on the corrected baseline. Three contact points are for the founder
-  (`design.md` §10).
+- **Knowability II.** Builds after this, on the corrected baseline, W1 included. Its three contact points were ruled
+  on 2026-11-14 (`design.md` §10).
 - **No new dependency.** No feature lands default-on without its acceptance measured.
-- **Open asks** (`design.md` §11):
-  - the spellings marked for ruling;
-  - S1's CPU-scoping design point;
-  - the K-II contact points;
-  - filing the new issues.
+- **Rulings** (`design.md` §11): every ask the plan raised was ruled by the founder on 2026-11-14. New issues are filed
+  as each item starts.
