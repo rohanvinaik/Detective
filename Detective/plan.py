@@ -406,9 +406,19 @@ def plan_exit(regime_conflict: bool, region_missing: bool, nothing_read: bool) -
     or colliding), the named function is not in the file, or there was nothing to read under the path
     (no Python functions — not "clean", not measured). ``3`` belongs to the paired budget read on
     `verify-rewrite --budget` (slice 7), not to this verb."""
-    if regime_conflict or region_missing or nothing_read:
-        return 2
-    return 0
+    from .exits import exit_code
+
+    causes = [
+        cause
+        for cause, present in (
+            ("regime_conflict", regime_conflict),
+            ("no_such_function", region_missing),
+            ("nothing_to_read", nothing_read),
+        )
+        if present
+    ]
+    # The codes are the exit table's (B-exit): each precondition is the world's, never kept here.
+    return exit_code(causes or ["clean"])
 
 
 # The closing an AGENT-FACING render ends with (§14.6 / §14.9 slice 8 — pure, pinned). The CLI's

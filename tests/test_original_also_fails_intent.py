@@ -573,7 +573,11 @@ def test_isolation_does_not_clear_the_state_so_the_page_does_not_promise_it(leak
 def test_converge_names_the_reason_and_the_repair_in_the_page_and_the_final_line(leak_project, home):
     run = _detective(leak_project, home, "converge", "m.py::f")
     out = run.stdout
-    assert run.returncode == 3, out + run.stderr
+    # B-exit, held for B-control: the shared-state attribution is unmeasured and grounding (LEDGER 0.8)
+    # measured it false — only mutants write the state — so the world's 2 would be a false cause; the cause
+    # is held at 3. This run ALSO has killable mutants with their witnesses ("still killable · a witness
+    # exists for each"), and a witnessed gap outranks a 3 (the ruled precedence), so the exit is 1 (was 3).
+    assert run.returncode == 1, out + run.stderr
     assert "⚠ no verdict" in out and "· because" in out, out
     assert "STOP:" in out and "restore the state it shares" in out, out
     assert "restore the state the test shares, then re-measure." in out, out
@@ -586,14 +590,18 @@ def test_the_strict_gate_fails_both_causes_and_the_plain_gate_stays_a_claim_abou
 ):
     strict = _detective(leak_project, home, "audit", "m.py::f", "--check-strict", "--json")
     gate = json.loads(strict.stdout)["gate"]
-    assert strict.returncode == 2 and gate["exit"] == 2, strict.stdout
+    # B-exit, held for B-control: 3, not the world's 2 (the attribution is unmeasured; LEDGER 0.8)
+    assert strict.returncode == 3 and gate["exit"] == 3, strict.stdout
     assert gate["measurement_incomplete"] is True and gate["spec_gap"] is False
     assert [u[2] for u in gate["unmeasured"]["unresolved_mutants"]] == ["repairable"] * 4
     plain = _detective(leak_project, home, "audit", "m.py::f", "--check")
-    assert plain.returncode == 0, "a measurement limit is never a plain-ratchet failure: " + plain.stderr
-    # cause one: the failing test is a spec gap, which outranks the measurement limit (1, not 2)
+    # B-exit: plain --check and --check-strict read the same table, so the shared-state cause (3, held for
+    # B-control) gates the plain ratchet too (was 0).
+    assert plain.returncode == 3, "the same table under both ratchets: " + plain.stderr
+    # cause one: the failing test is a witnessed gap (1). This fixture also holds an ERRORED test, and since
+    # B-exit the ruled precedence puts the world's 2 (an errored fixture) above a witnessed 1 (was 1).
     floor_strict = _detective(floor_project, home, "audit", "m.py::f", "--check-strict")
-    assert floor_strict.returncode == 1, floor_strict.stdout + floor_strict.stderr
+    assert floor_strict.returncode == 2, floor_strict.stdout + floor_strict.stderr
 
 
 def test_flag_refuses_a_mutant_with_no_verdict_in_the_words_of_its_cause(leak_project, home):

@@ -16,11 +16,13 @@ These pin the surface CI actually reads.
 
 THE CONTRACT, and why each code is the right one rather than merely the current one:
 
-    converge        3   nothing was measured, so the measurement cannot be trusted — the README's
-                        own gloss for 3. Not 1: a "measured gap" implies a measurement happened.
-    audit --check   1   a typed REFUSAL, which is what 1 covers. S6 settled that a spec gap
-                        outranks it, so 2 is unreachable while a line gap co-exists — which on an
-                        unloadable module is always.
+    converge        2   B-exit (build-to-the-thesis design.md §6, acceptance "a module that will not
+                        import exits 2 on every gating verb"; founder's ruling on ledger entry 31: CD
+                        §4's won't-import example is a recorded inconsistency). The world is wrong — fix
+                        the import, not the code. It was 3 ("nothing was measured"), but re-running an
+                        unimportable module changes nothing.
+    audit --check   2   the same row: every gating verb. It was 1, because a spec gap outranked the
+                        measurement; the ruled precedence puts the world's 2 above every gap.
     audit (bare)    0   read-only BY DESIGN and gates only when asked (S6). It still NAMES the
                         failure; exiting 0 is not the same as reporting clean.
     diagnose        0   the same read-only contract as bare audit, and for the same reason. It too
@@ -64,20 +66,20 @@ def _run(argv) -> int:
 # ---------------------------------------------------------------- the four codes
 
 
-def test_converge_reports_INVALID_MEASUREMENT_not_a_gap(broken, capsys) -> None:
-    """3, not 1. A "measured gap" claims a measurement happened; nothing here ran at all."""
+def test_converge_reports_the_world_not_a_gap(broken, capsys) -> None:
+    """2 (B-exit, the `2` row "the target will not import"): never 1 — a "measured gap" claims a
+    measurement happened, and nothing here ran at all — and no longer 3, because a re-run cannot help."""
     code = _run(["converge", "mod.py::classify", "--project-root", str(broken)])
     capsys.readouterr()
-    assert code == 3
+    assert code == 2
 
 
-def test_audit_check_reports_a_typed_refusal(broken, capsys) -> None:
-    """1 — "a real gap OR typed REFUSAL". S6 corrected the help to state that a spec gap outranks
-    the strict code, so 2 is unreachable whenever a line gap co-exists, which on an unloadable
-    module is always."""
+def test_audit_check_reports_the_world_too(broken, capsys) -> None:
+    """2 on every gating verb (B-exit acceptance). The line gaps an unloadable module trivially has do
+    not outrank it: the ruled precedence is 2 > a witnessed 1."""
     code = _run(["audit", "mod.py::classify", "--check", "--project-root", str(broken)])
     capsys.readouterr()
-    assert code == 1
+    assert code == 2
 
 
 def test_bare_audit_stays_read_only(broken, capsys) -> None:

@@ -24,7 +24,7 @@
   },
   "Detective/audit.py::audit_measurement_incomplete": {
     "cut_reasons": [],
-    "function_digest": "292d9bcf120f955f",
+    "function_digest": "fe6ab0a3dcae64ec",
     "refusal": "",
     "standing": "complete"
   },
@@ -108,7 +108,7 @@
   },
   "Detective/audit.py::unresolved_gate_standing": {
     "cut_reasons": [],
-    "function_digest": "01e4d9c187f1178d",
+    "function_digest": "de5d660aa965dac4",
     "refusal": "",
     "standing": "complete"
   },
@@ -128,11 +128,6 @@
     "function_digest": "b23ec4f2f66218df",
     "refusal": "",
     "standing": "incomplete"
-  },
-  "Detective/budget.py::budget_exit": {
-    "function_digest": "47d859f02d655e89",
-    "refusal": "",
-    "standing": "complete"
   },
   "Detective/budget.py::ladder_kinds": {
     "function_digest": "32836902ee8bf1e9",
@@ -214,12 +209,6 @@
   "Detective/cli.py::candidate_equivalent_caveat": {
     "cut_reasons": [],
     "function_digest": "78cf2e850d270d0c",
-    "refusal": "",
-    "standing": "complete"
-  },
-  "Detective/cli.py::converge_exit_code": {
-    "cut_reasons": [],
-    "function_digest": "db49e5bae48b7d44",
     "refusal": "",
     "standing": "complete"
   },
@@ -394,10 +383,13 @@
     "standing": "complete"
   },
   "Detective/converge.py::certificate_standing": {
-    "cut_reasons": [],
-    "function_digest": "8f049fd76ec93fc4",
+    "cut_reasons": [
+      "budget_exhausted",
+      "coverage_truncated"
+    ],
+    "function_digest": "780c1b225d8c9505",
     "refusal": "",
-    "standing": "complete"
+    "standing": "ungateable"
   },
   "Detective/converge.py::regression_recovery": {
     "function_digest": "7e75a398531f11cd",
@@ -422,6 +414,12 @@
   "Detective/converge.py::zero_survivor_standing": {
     "cut_reasons": [],
     "function_digest": "49377071b351de12",
+    "refusal": "",
+    "standing": "complete"
+  },
+  "Detective/decompose_apply.py::decompose_exit": {
+    "cut_reasons": [],
+    "function_digest": "903a6c7b97af99c0",
     "refusal": "",
     "standing": "complete"
   },
@@ -567,6 +565,18 @@
     "refusal": "",
     "standing": "complete"
   },
+  "Detective/exits.py::exit_code": {
+    "cut_reasons": [],
+    "function_digest": "c28ca5495e02da8e",
+    "refusal": "",
+    "standing": "complete"
+  },
+  "Detective/exits.py::exit_meaning": {
+    "cut_reasons": [],
+    "function_digest": "7caefb223bf87b70",
+    "refusal": "",
+    "standing": "complete"
+  },
   "Detective/extract.py::extract_readiness": {
     "function_digest": "70b63c783f4524cd",
     "refusal": "",
@@ -658,7 +668,8 @@
     "standing": "complete"
   },
   "Detective/plan.py::plan_exit": {
-    "function_digest": "8825e25b7eb13c1c",
+    "cut_reasons": [],
+    "function_digest": "41e15e36a0ea57e6",
     "refusal": "",
     "standing": "complete"
   },
@@ -744,12 +755,10 @@
     "standing": "complete"
   },
   "Detective/rewrite.py::verify_rewrite_exit": {
-    "cut_reasons": [
-      "mutant_not_entered"
-    ],
-    "function_digest": "bba2b1722a33fe7d",
+    "cut_reasons": [],
+    "function_digest": "349be104878ed55d",
     "refusal": "",
-    "standing": "ungateable"
+    "standing": "complete"
   },
   "Detective/rewrite.py::verify_rewrite_note_shown": {
     "function_digest": "603bc0092a30df7f",

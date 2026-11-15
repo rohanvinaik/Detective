@@ -24,8 +24,9 @@ from Detective.certificates import (
     record_certificate,
 )
 from Detective.certify import behavior_status
-from Detective.cli import converge_exit_code, converge_next_action
+from Detective.cli import converge_exit_causes, converge_next_action
 from Detective.converge import ConvergeResult, certificate_standing, ungateable_standing
+from Detective.exits import exit_code
 from Detective.pins import MEASUREMENT_INVALID
 
 DIVERGED = "step_budget_exceeded"
@@ -115,11 +116,26 @@ def test_the_certificate_file_records_the_named_standing_and_its_reason(tmp_path
         }
 
 
+# Each ungateable standing with the cut reasons that name it (`ungateable_standing`).
+_STANDING_REASONS = {
+    "ungateable": ("budget_exhausted",),
+    "mutants_diverged": (DIVERGED,),
+    "mutants_undetermined": (UNDETERMINED,),
+    "mutants_diverged_and_undetermined": (DIVERGED, UNDETERMINED),
+    "mutants_memory_cut": ("memory_cut",),
+}
+
+
 def test_every_ungateable_standing_is_still_an_invalid_measurement_everywhere():
+    # B-exit: converge's exit is the table's code over the CAUSES (`converge_exit_causes`), no longer the
+    # standing. Converge's UNGATEABLE page still reads each of these as an invalid measurement, so each
+    # still exits 3 — the step-budget and memory stops through their held causes (B-diverged, B-memory).
     for standing in UNGATEABLE_STANDINGS:
-        assert converge_exit_code(standing) == 3
+        reasons = _STANDING_REASONS[standing]
+        assert ungateable_standing(reasons) == standing
+        assert exit_code(converge_exit_causes(False, False, list(reasons), False, False, [])) == 3
         assert converge_next_action(standing, "", False, False) == "repair_measurement"
         assert behavior_status(standing, True, False, False, False, False, False) == MEASUREMENT_INVALID
     # and the standings that are not invalid measurements are not swept in
-    assert converge_exit_code("complete") == 0
-    assert converge_exit_code("floor_failing") == 1
+    assert exit_code(converge_exit_causes(False, True, [], False, False, [])) == 0
+    assert exit_code(converge_exit_causes(False, True, [], True, False, [])) == 1

@@ -302,40 +302,28 @@ def verify_rewrite_note_shown(verdict: str) -> str:
     return "redundant" if verdict == "STALE_RECEIPT" else "show"
 
 
-def verify_rewrite_exit(verdict: str) -> int:
-    """The ``detective verify-rewrite`` exit code from its verdict, on the four-valued contract
-    (CLI ``_EXIT_CODES``; pure — pinned). Each verdict is a DISTINCT epistemic state and must not
-    collapse into another: a rewrite that provably changed behaviour (a determined refusal) is not the
-    same as a receipt the tool could not measure with (a precondition to fix) nor a baseline it could
-    not trust (an invalid measurement to re-run), and a consumer branching on ``exit_meaning`` has to
-    tell them apart. The prior code returned ``0 if PRESERVED else 1`` for every ending, laundering
-    three states into "a real gap".
+def verify_rewrite_exit(verdict: str, reason: str = "") -> int:
+    """The ``detective verify-rewrite`` exit code from its verdict and, for an ABSTAIN, the cause that
+    decided it (B-exit; pure — pinned). The code is the exit table's (`exits.rewrite_exit_cause`), never a
+    map kept here:
 
       * ``0`` — ``PRESERVED``: preservation established on every axis.
-      * ``1`` — ``CHANGED`` / ``UNREVIEWED``: a DETERMINED negative — behaviour provably changed, or
-        the new source added a dimension the proof never covered. A real gap CI must catch.
-      * ``2`` — ``INVALID_RECEIPT`` / ``STALE_RECEIPT`` / ``BASIS_MOVED`` / ``POLICY_MOVED``: a
-        PRECONDITION — the receipt is unusable as given (malformed/foreign; describes no rewrite,
-        source identical to the original; its frozen proof basis moved; or it was measured under a
-        different mutation policy than this engine asks). Regenerate it; re-running the same command
-        cannot change the answer.
-      * ``3`` — ``ABSTAIN``: an INVALID MEASUREMENT — the baseline was not a complete verified proof,
-        classification could not run, or survivors were unresolved ("no measurement, no verdict").
-        Re-run. This is the contract's "weak receipt baseline".
+      * ``1`` — ``CHANGED`` / ``UNREVIEWED``: a DETERMINED negative. A real gap CI must catch.
+      * ``2`` — ``INVALID_RECEIPT`` / ``STALE_RECEIPT`` / ``BASIS_MOVED`` / ``POLICY_MOVED``: the receipt is
+        unusable as given; regenerate it (CD §3.1, row 2).
+      * ``ABSTAIN`` — each cause takes its OWNER's code (entries 70, 136, 151), where it used to be ``3``
+        for every one: a receipt taken over a failing floor is ``1`` (fix the test or the code, then
+        re-take); one not completely pinned ``1``; a proof that did not verify green ``3``; an unfrozen
+        basis, an unestablished policy or an unrecorded order census ``2`` (re-take the receipt); a
+        rewritten source that will not load ``2``; a classification that did not run or was not valid
+        ``3``; withheld argument-order questions ``1`` (supply the distinguishing input). An ABSTAIN no
+        `abstain_reason` code decided (unresolved residuals) has no ruling and keeps its ``3``.
 
-    An unrecognized verdict is a bug, never a pass: it returns ``1`` so CI catches it, never a false
-    ``0``.
+    An unrecognized verdict is never a pass: the table reads an unknown cause as never-success.
     """
-    return {
-        "PRESERVED": 0,
-        "CHANGED": 1,
-        "UNREVIEWED": 1,
-        "INVALID_RECEIPT": 2,
-        "STALE_RECEIPT": 2,
-        "BASIS_MOVED": 2,
-        "POLICY_MOVED": 2,
-        "ABSTAIN": 3,
-    }.get(verdict, 1)
+    from .exits import exit_code, rewrite_exit_cause
+
+    return exit_code([rewrite_exit_cause(verdict, reason)])
 
 
 def basis_freshness(frozen: dict[str, str], current: dict[str, str]) -> str:
@@ -521,12 +509,21 @@ def receipt_proof_status(floor_failing: bool, verification_status: str, function
 
 
 def make_receipt(
-    file: str, function: str, project_root: str = ".", *, notify: Callable[[str], None] | None = None
+    file: str,
+    function: str,
+    project_root: str = ".",
+    *,
+    notify: Callable[[str], None] | None = None,
+    proof_out: list[Any] | None = None,
 ) -> RewriteReceipt:
     """Record the CURRENT function as the baseline a later rewrite is checked against (#37).
 
     Converges the target first, so the receipt's proof basis is the mutation-complete suite (the same
     obligations ``decompose`` would prove against) and the verification status is real, not assumed.
+
+    ``proof_out`` (B-exit), when given, receives the converge result the receipt was taken over, so the
+    ``receipt`` verb can name the causes of a weak baseline by their owners without the artifact carrying
+    a field it does not need.
     """
     from . import pins
     from .converge import converge
@@ -540,6 +537,8 @@ def make_receipt(
     original_source, node, _qualname = fs
 
     conv = converge(file, function, project_root, notify=notify)
+    if proof_out is not None:
+        proof_out.append(conv)
     proof: list[str] = []
     if conv.written_path:
         proof.append(os.path.relpath(conv.written_path, root))

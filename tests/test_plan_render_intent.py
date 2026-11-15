@@ -246,7 +246,11 @@ def test_full_report_lists_every_region_once_with_its_reason_and_command() -> No
 def test_json_carries_the_same_rows_and_the_exit_field() -> None:
     payload = _with_exit(_plan_payload(_assembly(), ".detective/reports/plan_pkg.txt"), 0)
     json.dumps(payload)  # serialisable
-    assert payload["kind"] == "plan" and payload["exit_code"] == 0 and payload["exit_meaning"] == "clean"
+    assert (
+        payload["kind"] == "plan"
+        and payload["exit_code"] == 0
+        and payload["exit_meaning"] == "clean_or_cause_named"
+    )  # B-exit
     assert payload["verdicts"] == {"CONSTRUCTIVE": 4, "AMBIGUOUS": 1, "DESTRUCTIVE": 0, "SILENT": 2}
     assert payload["clean"] == {CLEAN: 1, UNREAD: 1, NOT_CLEAN: 5}
     assert [r["region"] for r in payload["funded"]] == ["a.py::f"]

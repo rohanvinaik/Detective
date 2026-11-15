@@ -286,6 +286,13 @@ class SuiteAudit:
     # `engine.engine_ownership`'s code for the target ("engine_owned": the target is part of the engine doing
     # the measuring; audit always measures isolated, and the page says why that matters here).
     engine_ownership: str = "unresolved"
+    # Whether `killable_gaps` are WITNESSED (B-exit): the field the exit table reads, because a witnessed gap
+    # outranks a run-level cut and an unwitnessed one does not. ``searched`` — classification ran, and every
+    # killable gap is a mutant the search found a distinguishing input for. ``fallback`` — classification
+    # raised, and the conservative fallback labelled EVERY value survivor killable with no search behind it
+    # (0.16: three candidate-equivalents became "killable gaps"). ``unrecorded`` — a report built by
+    # something that did not say, read as unwitnessed.
+    gap_evidence: str = "unrecorded"
 
     @property
     def complete(self) -> bool:
@@ -310,7 +317,9 @@ class SuiteAudit:
 
 
 def audit_check_failed(killable_gaps: int, missing_lines: int, failing_tests: int, fence: int = 0) -> bool:
-    """Whether ``detective audit --check`` should FAIL the CI ratchet on a SPECIFICATION gap (#35, #50, Q8).
+    """Whether the audit found a SPECIFICATION gap (#35, #50, Q8) — the ``gate.spec_gap`` field of
+    ``audit --check --json``. Since B-exit it is a payload FACT only: the exit is the table's code over
+    every cause the audit observed (`audit_exit_causes`), never this boolean.
 
     True ONLY for a real, actionable claim about the USER's code or suite: a KILLABLE mutant it does
     not kill (a spec hole), a reachable line no test covers, a currently-FAILING test, or an authored
@@ -321,8 +330,8 @@ def audit_check_failed(killable_gaps: int, missing_lines: int, failing_tests: in
     never when Detective's own measurement got shorter. An UNCLASSIFIED survivor is a MEASUREMENT limit
     — the equivalence search could not run on it, the tool's uncertainty, not the developer's
     regression — so it is EXCLUDED here (issue #50, the over-gating direction; #35 fixed the
-    under-gating one) and handled by :func:`audit_measurement_incomplete`, fatal only under
-    ``--check-strict``. Candidate-equivalent and crash-only survivors are likewise excluded:
+    under-gating one) and named by :func:`audit_measurement_incomplete`; its exit cause is the table's
+    (B-exit). Candidate-equivalent and crash-only survivors are likewise excluded:
     unproven-equivalent, resolved by ``flag`` or a killing input, never a spec hole a green-field edit
     introduced. A ratchet that reddens on tool-internal conditions gets deleted from the pipeline,
     taking the real gate with it.
@@ -337,9 +346,10 @@ def audit_measurement_incomplete(
 
     An UNCLASSIFIED survivor (issue #50) is one the equivalence search could not evaluate — it may be
     killable OR equivalent; Detective simply could not decide. That is the same class as a budget CUT:
-    a limit on the measurement, not a finding about the suite. It is surfaced ALWAYS (visible), but is
-    fatal only under ``--check-strict`` — so the default ``--check`` stays a claim about the code alone,
-    and a green suite that has not changed can never be reddened because a search got shorter.
+    a limit on the measurement, not a finding about the suite. It is surfaced ALWAYS (visible) as the
+    ``gate.measurement_incomplete`` field. Since B-exit it is a payload FACT only: each cause behind it
+    takes its own code from the exit table (`audit_exit_causes`), the same under ``--check`` and
+    ``--check-strict``.
 
     An ERRORED test (Wesker#17, `function_errored_tests`) is the same class from the other side: it
     reaches this function, but its setup or teardown failed, so it never ran to a verdict and its
@@ -347,18 +357,21 @@ def audit_measurement_incomplete(
     must not pass the strict gate as "measured no gap" (COMMUNICATING_DETERMINISM §3.1).
 
     An UNRESOLVED mutant (#80) is the third: one that reached no verdict for a cause the reader CAN
-    repair. ``unresolved`` counts only those (`unresolved_gate_standing`); a step-budget divergence or a
-    wall bound is named in the gate's payload but never fails it. The three causes share the strict
-    gate's ``2``; the gate's ``--json`` payload names which (``unmeasured``).
+    repair. ``unresolved`` counts only those (`unresolved_gate_standing`); the gate's ``--json`` payload
+    names which (``unmeasured``), and ``gate.causes`` names each cause the exit came from.
 
     An UNTYPED test (Wesker#17, `function_untyped_tests`) is the errored test's sibling on the legacy
     direct-call route: it did not pass and the route cannot say what it did, so its evidence is absent. The
-    rule already here for an errored test applies: unmeasured, exit ``2`` under ``--check-strict``."""
+    rule already here for an errored test applies: unmeasured, the world's ``2`` (B-exit)."""
     return unclassified > 0 or errored > 0 or unresolved > 0 or untyped > 0
 
 
 def unresolved_gate_standing(reason: str) -> str:
-    """Whether a mutant that reached no verdict fails ``--check-strict`` (#80, pure — pinned).
+    """The standing ``audit --check --json`` names beside each mutant that reached no verdict (#80, pure —
+    pinned). Since B-exit this is a NAME only: the exit comes from the table, over the cut reason the
+    mutant's disposition earns (`audit_exit_causes`), so a fired wall (``undetermined``) is the run's
+    ``3`` while the wall is machine-relative, a step-budget stop is the crash class (``0``, named), and a
+    memory stop is named and held for B-memory. The codes keep the 2026-10-25 vocabulary below.
 
     The founder's ruling (2026-10-25): the strict gate fails only on a cause the reader can fix. A
     measurement that withheld a verdict is never silently clean. The gate's ``--json`` lists every
@@ -396,18 +409,70 @@ def unresolved_gate_standing(reason: str) -> str:
     return "unknown"
 
 
-def audit_gate_exit(spec_gap: bool, measurement_incomplete: bool, strict: bool) -> int:
-    """The ``detective audit --check`` exit code from the two partitioned signals (issue #50, pinned).
+def audit_exit_causes(
+    strict: bool,
+    cut_reasons: list[str],
+    gap_evidence: str,
+    killable: int,
+    line_standings: list[str],
+    failing: int,
+    fence: int,
+    errored: int,
+    untyped: int,
+    unclassified: int,
+    blocked: list[str],
+    plain_candidates: int,
+    crash_only: int,
+    identical: int,
+    history: int,
+    flagged: int,
+    diverged: int,
+    redundant: int = 0,
+) -> list[str]:
+    """Every cause one audit observed, for the exit table (B-exit, pure).
 
-    A SPECIFICATION gap always fails the ratchet with ``1`` — the code got worse. A MEASUREMENT-incomplete
-    run fails only under ``--check-strict``, and with a DISTINCT ``2`` so CI can branch a shorter search
-    from a real regression without parsing text. Otherwise ``0``. Spec gaps OUTRANK measurement limits: a
-    run with both is a ``1`` (the actionable one — fix the code), never masked as a mere measurement note."""
-    if spec_gap:
-        return 1
-    if measurement_incomplete and strict:
-        return 2
-    return 0
+    It replaced `audit_gate_exit`, whose two partitioned booleans never read the measurement's validity
+    (0.18: a test file that failed to collect gave `--check-strict` exit 0 and converge 3) and put the
+    spec gap's ``1`` above the measurement's ``2``, inverting the ruled precedence. Now every cause is
+    named and `exits.exit_code` applies the precedence (2 > witnessed 1 > 3 > unwitnessed 1 > 0):
+
+      the cut reasons       each `validity` reason as its own cause (audit names a step-budget stop and
+                            a memory stop and never gates on them; a load failure is the world's)
+      ``floor_failing``     a test that reaches the function fails on current code
+      ``errored_test`` / ``untyped_test``  the world's: a fixture that errored, a route that cannot type
+      ``killable_*``        WITNESSED when the search found each one (``gap_evidence`` ``searched``),
+                            unwitnessed when the classification fallback labelled them
+      the line causes       per open line (`exits.line_exit_cause`), unwitnessed under a run-level cut
+      ``authored_fence``    an authored must-not no test enforces
+      the unclassified      per named blocked cause, and ``unclassified_survivor`` for the rest
+      the residual          `exits.residual_exit_causes`: strict refuses an unflagged candidate
+      ``redundant_tests``   a removal proposal, named (``0``): the page's `--remove` ask is never silent
+
+    ``strict`` changes exactly one cause: the unflagged candidate-equivalent.
+    """
+    from .exits import line_exit_cause, residual_exit_causes, unclassified_exit_causes
+    from .validity import classification_standing
+
+    causes: list[str] = list(cut_reasons)
+    if failing:
+        causes.append("floor_failing")
+    if errored:
+        causes.append("errored_test")
+    if untyped:
+        causes.append("untyped_test")
+    if killable:
+        causes.append("killable_witnessed" if gap_evidence == "searched" else "killable_unwitnessed")
+    under_cut = classification_standing(list(cut_reasons)) == "blocked"
+    causes += [line_exit_cause(standing, under_cut) for standing in line_standings]
+    if fence:
+        causes.append("authored_fence")
+    causes += unclassified_exit_causes(unclassified, list(blocked))
+    causes += residual_exit_causes(
+        plain_candidates, crash_only, identical, history, flagged, diverged, strict
+    )
+    if redundant:
+        causes.append("redundant_tests")
+    return list(dict.fromkeys(causes))
 
 
 def mutation_estimate_seconds(mutant_count: int, per_mutant_ms: float | None) -> float | None:
@@ -1000,6 +1065,7 @@ def audit_suite(
     write_refused_named: tuple[tuple[str, str, str, str, str], ...] = ()
     blocked_causes: tuple[tuple[str, str], ...] = ()
     classified = False
+    gap_evidence = "unrecorded"
     # The measurement-block signals (Finding E), carried onto the audit so its next action names the
     # SAME escape converge does via `measurement_block_route`. Defaulted here so the advisory
     # except-fallback below leaves them at "measurement ran, nothing blocked".
@@ -1068,6 +1134,7 @@ def audit_suite(
             and not step_budget_divergent
         )
         classified = True
+        gap_evidence = "searched"
     except MonitoringUnavailable:
         # An unobservable execution cannot authorize completeness or a removal proposal.
         raise
@@ -1076,6 +1143,8 @@ def audit_suite(
         killable_gaps = tuple(
             f"{r.get('category', '?')} [{r.get('mutant_id', '?')}]" for r in result.value_survivor_records
         )
+        # No search ran behind these labels (B-exit): the table reads them as UNWITNESSED gaps.
+        gap_evidence = "fallback"
         # The records above include crash-kill records, and each says on itself that a test detects it by
         # crash. Read that here (#101): left at its default 0, the `✗ real gaps` row said "no test kills"
         # of a mutant whose own record names the crash, as if the count had been measured.
@@ -1259,6 +1328,7 @@ def audit_suite(
         original_also_fails=validity.original_also_fails,
         shared_arguments=validity.shared_arguments,
         count_basis=count_basis(validity.capability_flags),
+        gap_evidence=gap_evidence,
     )
 
 

@@ -44,14 +44,15 @@ def test_dry_run_proposal_is_advisory_not_a_gate():
     )
 
 
-def test_apply_with_unprovable_proof_is_invalid_measurement_not_clean():
-    # THE COLLAPSE, closed: --apply requested, preservation could not be established → 3 (supply the
-    # residual --input, re-run), never the prior 0.
+def test_apply_with_unprovable_proof_is_the_readers_gap_not_clean():
+    # THE COLLAPSE, closed: --apply requested, preservation could not be established → never the prior 0.
+    # B-exit (design.md §6, the `1` row "decompose's preservation_unproven"; ledger entry 150): its remedy
+    # is the reader's (supply the residual --input), so it is 1, no longer the 3 it shared with proof_cut.
     assert (
         decompose_exit(
             apply_requested=True, applied=0, proof_complete=False, budget_exhausted=False, unsafe=0
         )
-        == 3
+        == 1
     )
 
 
@@ -78,4 +79,5 @@ def test_the_two_refusal_states_no_longer_collapse_into_clean():
     unsafe = decompose_exit(
         apply_requested=True, applied=0, proof_complete=True, budget_exhausted=False, unsafe=1
     )
-    assert unprovable == 3 and unsafe == 1  # neither is 0
+    # neither is 0 (B-exit: preservation_unproven is the reader's 1, entry 150)
+    assert unprovable == 1 and unsafe == 1

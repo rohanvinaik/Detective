@@ -162,7 +162,8 @@ def test_each_verbs_json_carries_the_code_its_page_routed_on(walk):
 
 def test_the_decision_sits_beside_every_field_the_payload_carried_before(walk):
     """`decision` is ADDED: nothing the payload carried is renamed, moved or dropped."""
-    added = {"decision", "exit_code", "exit_meaning"}
+    # `exit_causes` (B-exit): the causes the verb asked the exit table about, so a 0 names its cause
+    added = {"decision", "exit_code", "exit_meaning", "exit_causes"}
     assert set(walk["json"]["converge"][1]) - added == {f.name for f in fields(ConvergeResult)}
     assert set(walk["json"]["audit"][1]) - added == {f.name for f in fields(SuiteAudit)}
     assert set(walk["json"]["regime"][1]) - added == {"regime", "applied"}
@@ -627,7 +628,7 @@ def test_flag_json_refuses_with_the_survivors_and_records_with_its_flag(tmp_path
         "flag": "equivalent",
         "note": "why",
         "exit_code": 0,
-        "exit_meaning": "clean",
+        "exit_meaning": "clean_or_cause_named",  # B-exit: 0 names its cause
     }
 
 

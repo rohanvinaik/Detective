@@ -97,7 +97,9 @@ def test_converge_on_a_recursive_accumulator_finishes_in_its_deadline_on_entry_s
     started = time.monotonic()
     page = _detective(project, home, "converge", "m.py::walk", "--deadline", str(_DEADLINE))
     elapsed = time.monotonic() - started
-    assert page.returncode == 0, page.stdout + page.stderr
+    # B-exit (design.md §6: converge's `incomplete` over a witnessed gap is the reader's 1, where it exited
+    # 0): this run ends with killable mutants whose witness exists. The deadline is what this test pins.
+    assert page.returncode == 1, page.stdout + page.stderr
     assert elapsed < _DEADLINE, f"converge took {elapsed:.1f}s against a {_DEADLINE}s deadline"
 
     record = json.loads(

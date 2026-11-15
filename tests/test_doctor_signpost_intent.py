@@ -201,11 +201,14 @@ def test_a_clean_run_still_gets_its_report(repo, capsys) -> None:
     assert code == 0
 
 
-def test_the_machine_channel_is_never_withheld(repo, capsys) -> None:
-    """`--json` is a parsed contract. A consumer gets its green facts from `detective doctor`'s
-    structured surface, not from a verb silently returning a different shape — so the exemption is
-    the same one that keeps the banner off this channel."""
+def test_the_machine_channel_names_the_fault_and_exits_2(repo, capsys) -> None:
+    """`--json` is a parsed contract, so no banner prose reaches it — but it no longer HIDES the fault.
+    B-exit (build-to-the-thesis design.md §6, the `2` row "a setup fault on a signposted verb, in both
+    channels (today `--json` hides it)"): the machine channel gets a typed REFUSED, withheld exactly as the
+    page is, naming `detective doctor --json` for the facts, and the world's 2 (it was the survey document
+    and a non-2 exit)."""
     code, out = _run(capsys, "survey", "needs.py", "--project-root", str(repo), "--json")
     payload = json.loads(out)
-    assert payload["kind"] == "survey", "the document still arrives, intact"
-    assert code != 2
+    assert payload["verdict"] == "REFUSED" and payload["reason"] == "setup_fault"
+    assert payload["exit_causes"] == ["setup_fault"]
+    assert code == 2

@@ -26,11 +26,12 @@ import pytest
 from Detective.budget import (
     LADDER,
     PairedBudgetRead,
-    budget_exit,
+    budget_exit_cause,
     ladder_kinds,
     paired_budget_read,
 )
 from Detective.cli import _format_budget_block, _run_verify_rewrite
+from Detective.exits import exit_code, rewrite_exit_cause
 from Detective.rewrite import make_receipt, verify_rewrite_exit
 
 HAS_MONITORING = hasattr(sys, "monitoring")
@@ -56,22 +57,35 @@ def test_ladder_kinds_exact_or_refuse(annotations, expected) -> None:
     assert ladder_kinds(annotations) == expected
 
 
-# ---------------------------------------------------------------- budget_exit (pure)
+# ---------------------------------------------------------------- budget_exit_cause (pure)
+#
+# B-exit (build-to-the-thesis design.md §6, the `1` row "an unmeasurable --budget payoff"; ledger entry
+# 136, founder 2026-11-14: "Correct"): an unmeasurable payoff under a PRESERVED verdict is a typed refusal
+# of the budget claim, 1 — it used to move the 0 to 3. Every other verdict's own cause decides.
+
+_VERDICTS = ("PRESERVED", "CHANGED", "UNREVIEWED", "INVALID_RECEIPT", "STALE_RECEIPT", "ABSTAIN")
 
 
-@pytest.mark.parametrize("verify_exit", [0, 1, 2, 3])
+@pytest.mark.parametrize("verdict", _VERDICTS)
 @pytest.mark.parametrize("disposition", ["refund", "parity", "regression", "unmeasurable", "inadmissible"])
-def test_budget_exit_only_moves_a_preserved_zero_to_three(verify_exit, disposition) -> None:
-    expected = 3 if (verify_exit == 0 and disposition == "unmeasurable") else verify_exit
-    assert budget_exit(verify_exit, disposition) == expected
+def test_budget_cause_only_moves_a_preserved_zero_to_one(verdict, disposition) -> None:
+    causes = [rewrite_exit_cause(verdict, "")]
+    if cause := budget_exit_cause(verdict, disposition):
+        causes.append(cause)
+    expected = (
+        1 if (verdict == "PRESERVED" and disposition == "unmeasurable") else verify_rewrite_exit(verdict)
+    )
+    assert exit_code(causes) == expected
 
 
-def test_budget_exit_never_invents_a_pass_or_a_gap() -> None:
+def test_budget_cause_never_invents_a_pass_or_a_gap() -> None:
     for disposition in ("refund", "parity", "regression", "inadmissible", "junk"):
-        assert budget_exit(0, disposition) == 0
-        assert budget_exit(1, disposition) == 1
-    assert budget_exit(1, "unmeasurable") == 1  # a determined negative outranks the budget's silence
-    assert budget_exit(2, "unmeasurable") == 2
+        assert budget_exit_cause("PRESERVED", disposition) == ""
+        assert budget_exit_cause("CHANGED", disposition) == ""
+    # a determined negative or a precondition outranks the budget's silence: no cause is added under it
+    assert budget_exit_cause("CHANGED", "unmeasurable") == ""
+    assert budget_exit_cause("INVALID_RECEIPT", "unmeasurable") == ""
+    assert budget_exit_cause("PRESERVED", "unmeasurable") == "budget_unmeasurable"
 
 
 # ---------------------------------------------------------------- paired_budget_read (the instrument)
@@ -199,12 +213,12 @@ def test_verify_rewrite_budget_rides_beneath_the_verdict(tmp_path, capsys) -> No
     code = _run_verify_rewrite(args, "calc.py", "dupes")
     payload = json.loads(capsys.readouterr().out)
     assert "budget" in payload and payload["budget"]["unit"] == "opcodes"
-    # The exit is the verify verdict's own code, moved to 3 only for PRESERVED + unmeasurable.
-    assert (
-        payload["exit_code"]
-        == code
-        == budget_exit(verify_rewrite_exit(payload["verdict"]), payload["budget"]["disposition"])
-    )
+    # The exit is the verify verdict's own cause, joined by `budget_unmeasurable` (1) only for PRESERVED +
+    # unmeasurable (B-exit, entry 136).
+    causes = [rewrite_exit_cause(payload["verdict"], payload.get("reason", ""))]
+    if cause := budget_exit_cause(payload["verdict"], payload["budget"]["disposition"]):
+        causes.append(cause)
+    assert payload["exit_code"] == code == exit_code(causes)
     if HAS_MONITORING and payload["verdict"] == "PRESERVED":
         assert payload["budget"]["disposition"] == "refund"
         assert (payload["budget"]["incumbent_class"], payload["budget"]["candidate_class"]) == (
@@ -212,7 +226,7 @@ def test_verify_rewrite_budget_rides_beneath_the_verdict(tmp_path, capsys) -> No
             "linear",
         )
     if not HAS_MONITORING and payload["verdict"] == "PRESERVED":
-        assert payload["exit_code"] == 3 and payload["budget"]["disposition"] == "unmeasurable"
+        assert payload["exit_code"] == 1 and payload["budget"]["disposition"] == "unmeasurable"
 
 
 def test_verify_rewrite_budget_on_an_unannotated_function_is_unmeasurable(tmp_path, capsys) -> None:
@@ -237,10 +251,11 @@ def test_verify_rewrite_budget_on_an_unannotated_function_is_unmeasurable(tmp_pa
     # and a payoff that could not be read is moot beneath a rewrite that did not pass.
     assert "annotate" in payload["budget"]["note"]
     if payload["verdict"] == "PRESERVED":
-        assert payload["budget"]["disposition"] == "unmeasurable" and code == 3
+        # B-exit (entry 136): an unmeasurable payoff is a typed refusal of the budget claim, 1 (was 3).
+        assert payload["budget"]["disposition"] == "unmeasurable" and code == 1
     else:
         assert payload["budget"]["disposition"] == "inadmissible"
-        assert code == verify_rewrite_exit(payload["verdict"])
+        assert code == verify_rewrite_exit(payload["verdict"], payload.get("reason", ""))
 
 
 def test_count_opcodes_thread_attribution() -> None:

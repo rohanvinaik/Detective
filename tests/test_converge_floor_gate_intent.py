@@ -214,21 +214,25 @@ def test_the_move_is_a_persons_decision_never_a_stop_or_a_rerun():
 
 
 @pytest.mark.parametrize(
-    ("standing", "code"),
+    ("facts", "code"),
     [
-        ("complete", 0),
-        ("incomplete", 0),
-        ("floor_failing", 1),  # a typed refusal over a trustworthy measurement; audit --check says 1
-        ("stale", 3),
-        ("ungateable", 3),
-        ("unverified", 3),
-        ("a_code_from_the_future", 3),  # never read as success
+        # (stale, admits_certificate, cut_reasons, floor_failing, unverified, gap_causes)
+        ((False, True, [], False, False, []), 0),  # complete
+        # B-exit (design.md §6: "converge's `incomplete` today exits 0 here" under the witnessed `1` row;
+        # ledger entry 77): an incomplete run over a witnessed gap is the reader's 1, no longer 0
+        ((False, True, [], False, False, ["killable_witnessed"]), 1),
+        ((False, True, [], True, False, []), 1),  # a failing floor: audit --check says 1 too
+        ((True, True, [], False, False, ["killable_witnessed"]), 3),  # stale: its gaps are not carried
+        ((False, False, ["budget_exhausted"], False, False, []), 3),  # ungateable: a cut
+        ((False, True, [], False, True, []), 3),  # unverified
+        ((False, False, ["a_reason_from_the_future"], False, False, []), 3),  # never read as success
     ],
 )
-def test_the_exit_code_reads_the_standing(standing, code):
-    from Detective.cli import converge_exit_code
+def test_the_exit_code_reads_every_cause(facts, code):
+    from Detective.cli import converge_exit_causes
+    from Detective.exits import exit_code
 
-    assert converge_exit_code(standing) == code
+    assert exit_code(converge_exit_causes(*facts)) == code
 
 
 def test_the_behavior_layer_records_it_and_never_routes_it_to_converge():
@@ -450,5 +454,7 @@ def test_vii_killers_that_pin_every_mutant_do_not_lift_the_floor(tmp_path):
     # The receipt reads the same refusal: never a "passed" baseline verify-rewrite could preserve against.
     receipt = _cli(project, "receipt", "m.py::scale")
     rec = json.loads(receipt.stdout)
-    assert receipt.returncode == 3, receipt.stdout + receipt.stderr
+    # B-exit (design.md §6: "receipt's weak baseline: by owner: `floor_failing` 1"; ledger entry 70): a
+    # failing floor's remedy is the suite's or the code's, never a re-run (was 3).
+    assert receipt.returncode == 1, receipt.stdout + receipt.stderr
     assert rec["proof_status"] == "floor_failing" and rec["functionally_complete"] is False

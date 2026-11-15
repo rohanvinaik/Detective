@@ -237,7 +237,9 @@ def test_converge_on_a_function_that_spawns_spawns_nothing_and_names_the_call(tm
     assert _detective(project, "regime", "--migrate", "--project-root", str(project)).returncode == 0
 
     converge = _detective(project, "converge", "m.py::notify")
-    assert converge.returncode == 0, converge.stdout + converge.stderr
+    # B-exit (design.md §6, the `1` row "a refused survivor, until B-sandbox"): a test closes it, so the
+    # three survivors nothing detects make it 1 (converge exited 0 over them).
+    assert converge.returncode == 1, converge.stdout + converge.stderr
     assert not list(outside.iterdir()), "a speculative run spawned a process that wrote outside the project"
     page = converge.stdout
     assert "the function calls subprocess.Popen" in page, page

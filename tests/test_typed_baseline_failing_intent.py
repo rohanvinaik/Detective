@@ -30,12 +30,13 @@ import types
 import pytest
 
 from Detective.audit import (
-    audit_gate_exit,
+    audit_exit_causes,
     audit_measurement_incomplete,
     baseline_failure_disposition,
     function_errored_tests,
     function_failing_tests,
 )
+from Detective.exits import exit_code
 
 
 @pytest.mark.parametrize(
@@ -111,11 +112,20 @@ def test_an_errored_test_is_an_unmeasured_test_under_the_strict_gate():
     assert audit_measurement_incomplete(0, 0) is False
     assert audit_measurement_incomplete(2) is True, "the search's own limit is unchanged"
     assert audit_measurement_incomplete(0) is False, "a caller that passes no errored count reports none"
-    assert audit_gate_exit(False, audit_measurement_incomplete(0, 1), strict=True) == 2
-    assert audit_gate_exit(False, audit_measurement_incomplete(0, 1), strict=False) == 0
-    assert audit_gate_exit(True, audit_measurement_incomplete(0, 1), strict=True) == 1, (
-        "a specification gap still outranks it"
+    # B-exit (design.md §6, the `2` row "an errored fixture"): the world's 2 under BOTH gates, which read
+    # the same table (plain --check was 0), and it outranks a witnessed specification gap (was 1): the
+    # ruled precedence is 2 > witnessed 1.
+    assert exit_code(_gate_causes(errored=1, strict=True)) == 2
+    assert exit_code(_gate_causes(errored=1, strict=False)) == 2
+    assert exit_code(_gate_causes(errored=1, killable=1, strict=True)) == 2, (
+        "the world outranks a witnessed gap"
     )
+    assert exit_code(_gate_causes(killable=1, strict=True)) == 1
+
+
+def _gate_causes(*, errored: int = 0, killable: int = 0, strict: bool) -> list[str]:
+    """`audit_exit_causes` for a measurement with only an errored test and/or a witnessed killable gap."""
+    return audit_exit_causes(strict, [], "searched", killable, [], 0, 0, errored, 0, 0, [], 0, 0, 0, 0, 0, 0)
 
 
 # ── end to end through the real CLI ─────────────────────────────────────────────────────────────
@@ -199,7 +209,9 @@ def test_an_errored_fixture_over_a_pinned_suite_is_warned_as_itself_through_the_
     migrate = _detective(tmp_path, "regime", "--migrate", "--project-root", str(tmp_path))
     assert migrate.returncode == 0, migrate.stdout + migrate.stderr
     check = _detective(tmp_path, "audit", "m.py::f", "--check")
-    assert check.returncode == 0, "an errored test is no specification gap: " + check.stdout + check.stderr
+    # B-exit (design.md §6, the `2` row "an errored fixture"): the world's 2 on BOTH gates, which read the
+    # same table (plain --check was 0). Still no specification gap: never a 1.
+    assert check.returncode == 2, "an errored fixture is the world's: " + check.stdout + check.stderr
     warning = check.stderr.split("⚠ measurement incomplete", 1)[-1]
     assert "1 test(s) errored in setup or teardown" in warning, check.stderr
     assert "could not classify" not in warning, "the warning named the search for a broken fixture"

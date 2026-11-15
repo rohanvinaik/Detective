@@ -141,7 +141,8 @@ def test_the_exact_replay_still_catches_a_real_change(tmp_path):
 def test_a_receipt_over_a_failing_floor_never_grounds_preserved(tmp_path):
     project = _project(tmp_path, "vii")
     rec, verify = _receipt_then_verify(project, "return x + x")
-    assert rec["proof_status"] == "floor_failing" and rec["_exit"] == 3, rec
+    # B-exit (design.md §6: "receipt's weak baseline: by owner: `floor_failing` 1"; entry 70): was 3
+    assert rec["proof_status"] == "floor_failing" and rec["_exit"] == 1, rec
     out = json.loads(verify.stdout)
     assert out["verdict"] != "PRESERVED" and verify.returncode != 0, verify.stdout + verify.stderr
     # The abstention names its cause on every channel (#114, COMMUNICATING_DETERMINISM §3): re-running

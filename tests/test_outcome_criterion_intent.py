@@ -63,9 +63,11 @@ def test_verify_rewrite_verdicts_are_not_recoverable_from_the_exit_code() -> Non
     assert verify_rewrite_exit("INVALID_RECEIPT") == verify_rewrite_exit("STALE_RECEIPT")
 
 
-def test_decompose_endings_collide_on_the_exit_code_with_opposite_remedies() -> None:
-    """The sharpest instance. Both exit 3, and a reader who cannot tell them apart re-runs the
-    slowest command in the tool when what they needed was to supply an input."""
+def test_decompose_endings_no_longer_collide_on_the_exit_code() -> None:
+    """The sharpest instance. Both exited 3, and a reader who could not tell them apart re-ran the
+    slowest command in the tool when what they needed was to supply an input. B-exit (design.md §6, the
+    `1` row "decompose's preservation_unproven"; entries 116, 150) separates them: `proof_cut` 3,
+    `preservation_unproven` 1. The outcome stays recorded either way."""
     cut = decompose_outcome(
         apply_requested=False, applied=0, proof_complete=True, budget_exhausted=True, unsafe=0
     )
@@ -74,7 +76,8 @@ def test_decompose_endings_collide_on_the_exit_code_with_opposite_remedies() -> 
     )
     assert cut == "proof_cut"
     assert unproven == "preservation_unproven"
-    assert decompose_exit(False, 0, True, True, 0) == decompose_exit(True, 0, False, False, 0) == 3
+    assert decompose_exit(False, 0, True, True, 0) == 3
+    assert decompose_exit(True, 0, False, False, 0) == 1
 
 
 def test_every_decompose_ending_is_reachable() -> None:
@@ -107,7 +110,7 @@ def test_the_exit_code_CONSUMES_the_outcome_rather_than_re_deriving_it() -> None
         if not apply_requested:
             return 0
         if not proof_complete:
-            return 3
+            return 1  # B-exit: preservation_unproven is the reader's 1 (was 3; entry 150)
         if unsafe > 0:
             return 1
         return 0

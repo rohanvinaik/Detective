@@ -100,7 +100,9 @@ def test_a_relative_import_with_no_package_is_told_to_get_one_never_to_install_a
         assert "missing dependency" not in page, f"{verb} named a dependency for a relative import"
         assert "give its relative imports a parent" in page, page
     run = _detective(tmp_path, "converge", "standalone.py::scale")
-    assert run.returncode == 3, run.stdout + run.stderr
+    # B-exit (design.md §6, the `2` row "the target will not import", every gating verb): the world's 2,
+    # the import is the remedy and a re-run changes nothing (was 3).
+    assert run.returncode == 2, run.stdout + run.stderr
     assert "module's dependencies" not in run.stdout and "missing dependency" not in run.stdout, run.stdout
     assert "give its relative imports a parent" in run.stdout, run.stdout
 

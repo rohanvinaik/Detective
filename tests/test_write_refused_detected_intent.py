@@ -234,7 +234,9 @@ def test_writing_the_test_the_block_names_closes_the_open_survivor_and_ends_in_a
     assert after["decision"]["code"] == "remove_redundant"
 
     converge = _detective(project, "converge", "m.py::atomic_write_text")
-    assert converge.returncode == 0, converge.stdout + converge.stderr
+    # B-exit (design.md §6, the `1` row "a refused survivor, until B-sandbox"; ledger entry 63): a test
+    # closes it, so it is 1 (converge exited 0 over it, strict audit 2).
+    assert converge.returncode == 1, converge.stdout + converge.stderr
     page = converge.stdout
     assert "INCOMPLETE:  5 survivor(s) the suite detects only by crash" in page, page
     assert "WRITE TEST" not in page and "AUTHOR INPUT" not in page and "DONE" not in page, page

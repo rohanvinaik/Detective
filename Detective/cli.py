@@ -55,6 +55,18 @@ from . import __version__
 from .certificates import UNGATEABLE_STANDINGS
 from .equivalence import crash_only_status
 
+# The per-cause exit table (B-exit): every verb's exit comes from `exit_code` over the causes it observed.
+# Top-level: `exits` imports nothing, so `--help` and a bad target pay nothing for it.
+from .exits import (
+    Refusal,
+    cut_reason_cause,
+    exit_code,
+    exit_epilog,
+    exit_meaning,
+    line_exit_cause,
+    rewrite_exit_cause,
+)
+
 # Top-level, not deferred like the `certify` imports: `ledger` pulls in nothing (no engine, no
 # stdlib beyond __future__), so `--help` and a bad target pay nothing for it.
 from .ledger import latest_ask_row, observe, plan_signature, same_ask
@@ -227,10 +239,11 @@ def _split_target(target: str, project_root: str | None = None) -> tuple[str, st
     prefix; when it names nothing, the bare format message stands.
     """
     if "::" not in target:
-        raise SystemExit(_no_separator_message(target, project_root))
+        # A usage error is the world's `2` (B-exit): the remedy is the command, not the code.
+        raise Refusal(_no_separator_message(target, project_root), "usage_error")
     file, function = target.rsplit("::", 1)
     if not file or not function:
-        raise SystemExit(f"detective: target must be 'file.py::function', got {target!r}")
+        raise Refusal(f"detective: target must be 'file.py::function', got {target!r}", "usage_error")
     return file, function
 
 
@@ -2233,8 +2246,13 @@ def _final_banner_status(result) -> str:
     # reason Detective itself adds (#91: a routing failure that ran NO test read "Incomplete: N-line
     # gap" here, sending the reader to close a gap that nothing measured). The fallback is for a
     # duck-typed result without the property, which keeps the reading it always had.
-    if not getattr(result, "admits_certificate", getattr(result, "measurement_gateable", True)) and not (
-        _floor_caused(result)
+    # A REACH GAP (B-exit) is not a non-verdict: every cut reason is a mutant no test reached, the
+    # measurement is sound, and the suite lacks a test that calls the function — `certificate_standing`
+    # reads it `incomplete`, and so does this banner (it falls through to the Incomplete line below).
+    if (
+        not getattr(result, "admits_certificate", getattr(result, "measurement_gateable", True))
+        and not _floor_caused(result)
+        and measurement_cut_kind(list(result.cut_reasons)) != "reach_gap"
     ):
         # Name the ACTUAL reason. A shadowed collection (#58) finished cleanly and may have exact
         # counts — attributing it to a timeout sends the reader to raise a budget that was never
@@ -4191,28 +4209,90 @@ def converge_record_code(next_action: str, stale_target: bool, budget_exhausted:
     return next_action
 
 
-def converge_exit_code(standing: str) -> int:
-    """converge's exit status, from the ONE standing every surface reads (#114, pure — pinned).
+def converge_exit_causes(
+    stale: bool,
+    admits_certificate: bool,
+    cut_reasons: list[str],
+    floor_failing: bool,
+    unverified: bool,
+    gap_causes: list[str],
+) -> list[str]:
+    """Every cause a converge run observed, for the exit table (B-exit, pure).
 
-    Exit codes are epistemics, not pass/fail (COMMUNICATING_DETERMINISM §4). The ``--json`` and terse
-    channels each spelled the rule inline from raw fields; it now consumes `certificate_standing`'s code:
+    It replaced `converge_exit_code`, which read the ONE standing and so could not tell an `ungateable`
+    load failure (the world's `2`) from a cut (`3`), and exited `0` on `incomplete` over witnessed gaps
+    whose remedy is the reader's (`1`). Every cause present is computed here, and `exits.exit_code`
+    applies the precedence:
 
-      3  ``stale`` · ``ungateable`` (and its named specialisations ``mutants_diverged`` /
-         ``mutants_undetermined`` / ``mutants_diverged_and_undetermined`` / ``mutants_memory_cut``) ·
-         ``unverified`` — the
-         measurement, or the basis it rests on, cannot be trusted: re-run once its named cause is
-         resolved
-      1  ``floor_failing`` — a typed refusal over a TRUSTWORTHY measurement: a test that is this
-         function's business fails on current code. Re-running changes nothing, so it is not 3; and
-         ``audit --check`` exits 1 for the same fact
-      0  ``complete`` · ``incomplete`` — the run ran, and the page names what remains
-      3  any other code — one this decision does not know is never read as success
+      ``stale_target``     the target moved under the run. It is one cause among the others, and the
+                           precedence picks: a load failure beside it is still the world's 2. What the run
+                           OBSERVED of the moved source — its floor, its gaps — is not carried: those facts
+                           describe a source that no longer exists (they would read as witnessed)
+      the cut reasons      each `validity` reason, read through converge's UNGATEABLE page
+                           (`exits.cut_reason_cause`); a refusal with none named is
+                           ``engine_refused_unspecified``
+      ``floor_failing``    a test that reaches the function fails on current code
+      ``unverified``       the written proof basis did not verify green
+      the gap causes       killable, unclassified, fence, residual and line causes, as observed
     """
-    if standing in ("complete", "incomplete"):
-        return 0
-    if standing == "floor_failing":
-        return 1
-    return 3
+    causes: list[str] = ["stale_target"] if stale else []
+    if not admits_certificate:
+        causes += [cut_reason_cause(r, "ungateable") for r in cut_reasons] or ["engine_refused_unspecified"]
+    if stale:
+        return list(dict.fromkeys(causes))
+    if floor_failing:
+        causes.append("floor_failing")
+    if unverified:
+        causes.append("unverified")
+    causes += gap_causes
+    return list(dict.fromkeys(causes))
+
+
+def _converge_gap_causes(result) -> list[str]:
+    """The gap causes one converge result carries (B-exit): what its survivor report and line ledger
+    observed. A killable verdict carries its witness (the search found it); a line is witnessed unless a
+    run-level cut stands beside it (`classification_standing` reads ``blocked``)."""
+    from .exits import residual_exit_causes, unclassified_exit_causes
+    from .validity import classification_standing
+
+    rep = result.survivor_report
+    reasons = list(result.validity_cut_reasons)
+    causes: list[str] = []
+    if rep is not None:
+        if rep.killable:
+            causes.append("killable_witnessed")
+        causes += unclassified_exit_causes(len(rep.unclassified), [c for _, c in rep.blocked_causes])
+        if rep.authored_fence:
+            causes.append("authored_fence")
+        causes += residual_exit_causes(
+            len(rep.plain_candidate_equivalent),
+            len(rep.crash_only),
+            len(rep.identical_to_original),
+            len(rep.history_dependent),
+            len(rep.manual_equivalent),
+            len(rep.step_budget_divergent),
+            strict=False,
+        )
+    elif result.final_survivors and not result.functionally_complete:
+        # No search ran over the survivors (the classification raised, or a cut blocked it).
+        causes.append("unclassified_survivor")
+    under_cut = classification_standing(reasons) == "blocked"
+    standings = _line_standings(result.missing_lines, result.missing_line_standings)
+    causes += [line_exit_cause(standing, under_cut) for standing in standings.values()]
+    return list(dict.fromkeys(causes))
+
+
+def _converge_causes(result) -> list[str]:
+    """`converge_exit_causes` over one converge result (the accessor: it reads, it decides nothing)."""
+    verification = result.verification
+    return converge_exit_causes(
+        bool(result.stale_target),
+        bool(result.admits_certificate),
+        list(result.validity_cut_reasons),
+        bool(result.floor_failing_tests),
+        verification is not None and not verification.ok,
+        _converge_gap_causes(result),
+    )
 
 
 def supplied_ask_disposition(kind: str, supplied: bool, same_ask: bool) -> str:
@@ -8540,7 +8620,7 @@ def _parse_supplied_inputs(raw: list[str], ns: dict | None = None) -> list[tuple
         try:
             out.append(parse_input_expression(s, ns))
         except InputExpressionError as exc:
-            raise SystemExit(f"detective: --input {exc}") from None
+            raise Refusal(f"detective: --input {exc}", "usage_error") from None
     return out
 
 
@@ -8601,53 +8681,75 @@ def _resolved_engines() -> str:
 # are added (the dispatch-ordering fragility of the flat `_run` ladder — patched by naming the contract).
 _STATIC_COMMANDS = ("purge", "regime", "parsimony", "censor", "plan", "survey", "extract", "doctor")
 
-# The exit-code contract, one place. Each verb's result IS its exit status (CI branches on the code, a
-# `--json` consumer on the field) — this consolidates the per-handler semantics into one discoverable map.
-_EXIT_CODES = (
-    "EXIT CODES (a verdict is also the exit status — CI branches on the code, --json on the field):\n"
-    "  0  clean / success\n"
-    "  1  a real gap or typed REFUSAL — audit --check spec gap; verify-rewrite not PRESERVED; a\n"
-    "     collision/accounting refusal; flag: no such surviving mutant\n"
-    "  2  a conflict / precondition — regime conflict, wrong interpreter, a bad --env, or\n"
-    "     audit --check-strict measurement-incomplete; plan: no such function / nothing to read\n"
-    "  3  INVALID MEASUREMENT, re-run — converge/decompose CUT or stale target; a weak receipt baseline"
-)
+# The exit-code contract, one place: DERIVED from the per-cause table (`exits.EXIT_TABLE`, B-exit), never
+# written beside it. Each verb's result IS its exit status (CI branches on the code, a `--json` consumer on
+# the field), and every verb's code comes from `exits.exit_code` over the causes it observed.
+_EXIT_CODES = exit_epilog()
 
 
-def exit_code_meaning(code: int) -> str:
-    """The self-describing label for an exit code (#16, pure — pinned). Every ``--json`` verdict carries
-    ``{exit_code, exit_meaning}`` so a machine consumer branches on the FIELD — not the process status it
-    may not even see, nor the human epilog `_EXIT_CODES` it would have to parse. One map, the four codes
-    of that contract; an out-of-range code is NAMED ``unknown``, never silently dropped or mislabelled as
-    one of the four."""
-    return {
-        0: "clean",
-        1: "gap_or_refusal",
-        2: "conflict_or_precondition",
-        3: "invalid_measurement_rerun",
-    }.get(code, "unknown")
-
-
-def _with_exit(payload: dict, code: int) -> dict:
+def _with_exit(payload: dict, code: int, causes: list[str] | tuple[str, ...] | None = None) -> dict:
     """Enrich a ``--json`` verdict with its self-describing exit field (#16): ``exit_code`` +
     ``exit_meaning``, so a consumer branches on the FIELD, never the process status it may not see nor
     the human `_EXIT_CODES` epilog it would have to parse. Wrap a payload where it is already
     ``json.dumps``-ed — ``json.dumps(_with_exit(payload, code), …)`` — so the field rides along without
-    disturbing the payload's own (possibly nested) shape."""
-    return {**payload, "exit_code": code, "exit_meaning": exit_code_meaning(code)}
+    disturbing the payload's own (possibly nested) shape. ``causes`` (B-exit) are the causes the verb
+    observed and asked the table about, carried as ``exit_causes`` so the code names its reason."""
+    enriched = {**payload, "exit_code": code, "exit_meaning": exit_meaning(code)}
+    if causes is not None:
+        enriched["exit_causes"] = list(causes)
+    return enriched
 
 
-def _emit_json(payload: dict, code: int) -> int:
+def _emit_json(payload: dict, code: int, causes: list[str] | tuple[str, ...] | None = None) -> int:
     """The print+return funnel for a ``--json`` verdict (#16): enrich, print, and RETURN the code — so a
     verb's `--json` ending is `return _emit_json(payload, code)`, the payload and its exit status minted
     at one point and unable to disagree. A structural test asserts every verdict emission carries the
     field, whether via this funnel or a ``json.dumps(_with_exit(...))`` wrap where the dumps already sits."""
-    print(json.dumps(_with_exit(payload, code), indent=2, default=str))
+    print(json.dumps(_with_exit(payload, code, causes), indent=2, default=str))
     return code
 
 
+def page_at_exit(lines: list[str], status: int, causes: list[str]) -> list[str]:
+    """A page brought to agree with its exit (B-exit, pure): no DONE while the exit is non-zero.
+
+    A verdict page can end on DONE for its own ending while another cause makes the exit non-zero: a
+    PRESERVED rewrite whose `--budget` payoff could not be measured (1), a STALE receipt's "nothing was
+    rewritten" (2), an applied decomposition over a proof a later cause outranks. Over a 0 the page is
+    returned as it is. Over a non-zero exit each DONE line is demoted to NOTE — its fact still stands —
+    and a closing REFUSED line names the code and every cause behind it."""
+    if status == 0 or not any(line.startswith("DONE:") for line in lines):
+        return lines
+    named = [cause for cause in causes if exit_code([cause]) != 0]
+    return [
+        *(("NOTE:" + line[len("DONE:") :]) if line.startswith("DONE:") else line for line in lines),
+        "",
+        f"REFUSED (exit {status}):  {', '.join(named)} — {exit_meaning(status)}",
+    ]
+
+
+def _exit_for(*causes: str) -> int:
+    """`exits.exit_code` over the causes a verb observed (B-exit): the one way a verb chooses its exit."""
+    return exit_code(list(causes))
+
+
+def _emit_causes(payload: dict, causes: list[str] | tuple[str, ...]) -> int:
+    """`_emit_json` with the code chosen by the table from ``causes`` (B-exit)."""
+    return _emit_json(payload, exit_code(list(causes)), causes)
+
+
+class _Parser(argparse.ArgumentParser):
+    """argparse with its usage error's code taken from the exit table (B-exit): ``usage_error``.
+
+    argparse exits 2 on its own, which agrees with the table today; the code is still the table's, so a
+    re-ruled usage row moves argparse with every other usage refusal instead of leaving it behind."""
+
+    def error(self, message: str):  # type: ignore[override]
+        self.print_usage(sys.stderr)
+        self.exit(exit_code(["usage_error"]), f"{self.prog}: error: {message}\n")
+
+
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = _Parser(
         prog="detective",
         # RawDescription: argparse's default formatter re-wraps and would collapse the two
         # commands below into prose, which is the one thing they must not be — they are the
@@ -8915,27 +9017,25 @@ def _build_parser() -> argparse.ArgumentParser:
             p.add_argument(
                 "--check",
                 action="store_true",
-                help="CI mode: exit 1 when the suite has a real SPECIFICATION gap — a killable mutant "
-                "it does not kill, a reachable uncovered line, or a failing test. An UNCLASSIFIED "
-                "survivor is a MEASUREMENT limit (the search could not evaluate it), NOT a code gap, so "
-                "it does NOT fail the gate — it is surfaced instead; use --check-strict to "
-                "gate on it. Candidate-equivalent / crash-only survivors do NOT fail either (unproven-"
-                "equivalent, resolved by `flag`). Combine with --json for a machine-readable artifact "
-                "carrying the same exit status. This is the surface a CI ratchet gates on: it fails "
-                "only when the CODE got worse, never when the measurement got shorter.",
+                help="CI mode: the exit is the per-cause table's code over EVERY cause the audit observed "
+                "(see EXIT CODES): 2 when the world is wrong (the module will not import, a fixture "
+                "errored); 1 for a witnessed gap — a killable mutant with its distinguishing input, a "
+                "measured uncovered line, a failing test, an unenforced fence; 3 when the measurement "
+                "cannot be trusted (a cut deadline, a test file that failed to collect, a fired wall); 1 "
+                "for an unwitnessed gap (an unclassified or refused survivor, a line under a cut); 0 "
+                "clean, or the cause named. When several are present: 2 > witnessed 1 > 3 > unwitnessed "
+                "1 > 0. Candidate-equivalent survivors pass, named (complete modulo them); so do the "
+                "crash class and flagged survivors. Combine with --json for a machine-readable artifact "
+                "carrying the same exit status and its causes (exit_causes).",
             )
             p.add_argument(
                 "--check-strict",
                 action="store_true",
-                help="Like --check, but ALSO exit non-zero when the measurement was incomplete — an "
-                "unclassified survivor the equivalence search could not evaluate. For a pipeline that "
-                "genuinely wants 'fail unless fully measured'; opt-in, so the documented --check default "
-                "stays a claim about the code alone. A SPEC GAP OUTRANKS an incomplete measurement, so "
-                "the distinct code 2 appears only when the measurement is the ONLY thing wrong: a run "
-                "with both exits 1, the actionable one. (The help said 'code 2, distinct from a spec "
-                "gap's 1' without stating that precedence, which reads as a promise that 2 arrives "
-                "whenever the measurement is short — it does not, and on an unloadable module, where "
-                "every line is trivially uncovered, it never can.)",
+                help="Like --check, reading the SAME table, with one difference: an UNFLAGGED "
+                "candidate-equivalent survivor is refused (exit 1), naming each one and both remedies — "
+                "flag it if you can prove it equivalent, or supply a distinguishing --input. Flagged "
+                "survivors, the crash class and proven equivalences still pass. Precedence is the "
+                "table's: 2 > a witnessed 1 > 3 > an unwitnessed 1 > 0.",
             )
             p.add_argument(
                 "--plan",
@@ -9935,11 +10035,12 @@ def main(argv: list[str] | None = None) -> int:
 
     recover_interrupted_trials(getattr(args, "project_root", None) or ".")
     # THE LEDGER'S ONE CALL SITE (docs/INVOCATION_LEDGER.md §6). `finally`, not a tail block: the
-    # three typed-refusal paths below leave via `raise SystemExit` or `return 1` and would bypass a
-    # tail entirely — and a refusal is exactly the process fact red needs. `_exit`/`_refusal` are
-    # set beside each exit so the record describes what actually happened; where an exception path
-    # leaves the code unbound the entry keeps `exit: null` rather than inventing a number.
+    # typed-refusal paths below leave via a `Refusal` (a `SystemExit`) and would bypass a tail entirely —
+    # and a refusal is exactly the process fact red needs. `_exit`/`_refusal` are set beside each exit so
+    # the record describes what actually happened. Every code here is the TABLE's (B-exit): each
+    # exception names its cause, and `exit_code` picks the code, so this ladder holds no arithmetic.
     _started = time.monotonic()
+    args._started = _started  # the hang backstop records the invocation itself (`_hang_watchdog`)
     _exit: int | None = None
     _refusal = ""
     try:
@@ -9965,44 +10066,39 @@ def main(argv: list[str] | None = None) -> int:
                     "status": exc.result.status,
                     "deadline_passed": exc.result.deadline_passed,
                 }
-            _exit = 3
+            _exit = _exit_for("observation_incomplete")
             if getattr(args, "json", False):
-                return _emit_json(payload, 3)
+                return _emit_json(payload, _exit, ["observation_incomplete"])
             elif isinstance(exc, ObservationIncomplete):
                 print("\n".join(_page))
             else:
                 print(f"INCOMPLETE:  {exc}")
-            return 3
+            return _exit
         except MonitoringUnavailable as exc:
             _refusal = "monitoring_unavailable"
-            _exit = 2
+            _exit = _exit_for(_refusal)
             if getattr(args, "json", False):
-                return _emit_json({"verdict": "REFUSED", "reason": _refusal, "detail": str(exc)}, 2)
+                return _emit_json(
+                    {"verdict": "REFUSED", "reason": _refusal, "detail": str(exc)}, _exit, [_refusal]
+                )
             else:
                 print(f"STOP:  monitoring_unavailable: {exc}")
-            return 2
+            return _exit
         except GeneratedSuiteCollision as exc:
             # A destination occupied by a file this target does not own (#61). It reached the
             # terminal as a traceback, which is the one shape a caller cannot distinguish from a
             # crash — and the refusal is the OPPOSITE of a crash: nothing was written precisely
             # because the guard worked. Both channels carry it, for the reason #57 gives: a
             # refusal only the human surface can see leaves every programmatic consumer with an
-            # empty stdout and an exception it has to parse from stderr.
+            # empty stdout and an exception it has to parse from stderr. Its code is the table's
+            # (`generated_suite_collision`: no ruling covers it, so it keeps its 1).
             _refusal = "generated_suite_collision"
             if getattr(args, "json", False):
-                print(
-                    json.dumps(
-                        {
-                            "verdict": "REFUSED",
-                            "reason": "generated_suite_collision",
-                            "detail": str(exc),
-                        },
-                        indent=2,
-                    )
+                _exit = _emit_causes(
+                    {"verdict": "REFUSED", "reason": _refusal, "detail": str(exc)}, [_refusal]
                 )
-                _exit = 1
-                return 1
-            raise SystemExit(f"detective: {exc}") from exc
+                return _exit
+            raise Refusal(f"detective: {exc}", _refusal) from exc
         except AuditAccountingError as exc:
             # An internal accounting inconsistency (#65) — the audit's value partition did not reconcile
             # with its classification. NOT a fact about the user's suite, and with the single-profile
@@ -10010,20 +10106,13 @@ def main(argv: list[str] | None = None) -> int:
             # clean typed refusal on both channels rather than leaking a raw traceback (the #65 UX).
             _refusal = "audit_accounting_inconsistency"
             if getattr(args, "json", False):
-                print(
-                    json.dumps(
-                        {
-                            "verdict": "REFUSED",
-                            "reason": "audit_accounting_inconsistency",
-                            "detail": str(exc),
-                        },
-                        indent=2,
-                    )
+                _exit = _emit_causes(
+                    {"verdict": "REFUSED", "reason": _refusal, "detail": str(exc)}, ["audit_accounting_error"]
                 )
-                _exit = 1
-                return 1
-            raise SystemExit(
-                f"detective: internal accounting inconsistency — please report this: {exc}"
+                return _exit
+            raise Refusal(
+                f"detective: internal accounting inconsistency — please report this: {exc}",
+                "audit_accounting_error",
             ) from exc
         except (LookupError, FileNotFoundError, SyntaxError) as exc:
             # A target that does not exist is a USER error, and it was reaching the terminal as a
@@ -10031,9 +10120,11 @@ def main(argv: list[str] | None = None) -> int:
             # bad input here already exits clean (`_split_target`: "target must be 'file.py::function'"),
             # so these two were the gap, not the rule. The consumer that matters is a small model
             # driving refactors from this output: a traceback gives it nothing to route on, while
-            # "not found · here are the names that ARE in the file" is the next action itself.
+            # "not found · here are the names that ARE in the file" is the next action itself. The
+            # world's code (B-exit): the remedy is the command or the file, never the code under test.
             _refusal = "target_not_found"
-            raise SystemExit(_target_error(exc, args)) from exc
+            cause = "target_unparseable" if isinstance(exc, SyntaxError) else "target_not_found"
+            raise Refusal(_target_error(exc, args), cause) from exc
         # Telemetry is for a run you are DEBUGGING, not every run. It answered a question nobody
         # asked ("41 MB of a 2048 MB budget") on every invocation, and — being unbuffered stderr
         # written after a buffered stdout report — it surfaced ABOVE the result it postdates,
@@ -10048,6 +10139,13 @@ def main(argv: list[str] | None = None) -> int:
                 pass
         _exit = code
         return code
+    except Refusal as exc:
+        # A refusal leaves with the TABLE's code and its message, printed once here (B-exit). It stays a
+        # `SystemExit`, so a caller that expected one still gets one.
+        sys.stderr.write(f"{exc.message}\n")
+        _exit = int(exc.code) if isinstance(exc.code, int) else None
+        _refusal = _refusal or exc.cause
+        raise
     finally:
         _record_invocation(args, _exit, _refusal, _started)
 
@@ -10180,37 +10278,49 @@ def _refuse_execution_lock(args: Any, exc: Any) -> int:
                 "route": route,
                 "detail": detail,
             },
-            3,
+            _exit_for("execution_lock_unavailable"),
+            ["execution_lock_unavailable"],
         )
     sys.stderr.write(
         f"  REFUSED: the engine could not take its execution lock ({disposition or 'unnamed'}), "
         f"so nothing was measured —\n           {detail}\n"
     )
-    return 3
+    return _exit_for("execution_lock_unavailable")
+
+
+# How long after the Python-level backstop the C-level one fires. The Python timer records the invocation
+# and exits with the table's code; faulthandler's timer is kept as the LAST resort because its C thread fires
+# even when a C extension holds the GIL, where no Python timer can run (and then the status is its own 1).
+_C_BACKSTOP_MARGIN_S = 30.0
 
 
 class _hang_watchdog:
-    """Arm a PREEMPTIVE wall-clock backstop around a live-session run (#hang).
+    """Arm a PREEMPTIVE wall-clock backstop around a live-session run (#hang, B-exit).
 
-    ``faulthandler.dump_traceback_later`` runs a C-level timer thread that fires even when the Python
-    main thread is DEADLOCKED — unlike any cooperative budget, which can only be checked between steps
-    the stuck thread never reaches. On expiry it dumps EVERY thread's stack to stderr (the diagnosis of
-    WHERE it hung) and hard-exits, turning an infinite hang into a bounded, debuggable failure.
-    Cancelled on normal completion, so a fast run leaves no timer armed. The deadline is
-    :func:`hang_watchdog_seconds` — a backstop sized never to fire on a legitimate run.
+    Two layers. FIRST a Python timer (a daemon thread) that, on expiry, dumps EVERY thread's stack (the
+    diagnosis of WHERE it hung), records the invocation in the ledger (``on_fire``), and exits with the exit
+    table's ``hang_backstop`` code — ``3``, the measurement cannot be trusted: re-run. It used to be
+    faulthandler's ``_exit(1)`` alone, which read as a measured gap and left no ledger record (``finally``
+    never runs under ``_exit``). THEN, ``_C_BACKSTOP_MARGIN_S`` later, ``faulthandler.dump_traceback_later``
+    — a C-level timer thread that fires even when the main thread is DEADLOCKED inside a C extension that
+    holds the GIL, which no Python timer can preempt. Cancelled on normal completion, so a fast run leaves
+    no timer armed. The deadline is :func:`hang_watchdog_seconds` — a backstop sized never to fire on a
+    legitimate run.
 
     The dump goes to a PRIVATE copy of stderr, duplicated before the live session starts.
     faulthandler writes to a raw descriptor, and a hung test that holds fd-level capture (pytest's
     ``capfd`` fixture, or its own ``dup2``) points fd 2 at a temporary file — so a dump written to fd
-    2 lands there and ``exit=True`` discards it. Measured 2026-10-25 through ``converge``: a hang in
-    an ordinary test printed every thread's stack, while the same hang inside a ``capfd`` test exited
-    1 with nothing on stderr at all.
+    2 lands there and is discarded. Measured 2026-10-25 through ``converge``: a hang in an ordinary
+    test printed every thread's stack, while the same hang inside a ``capfd`` test exited 1 with
+    nothing on stderr at all.
     """
 
-    def __init__(self, seconds: float) -> None:
+    def __init__(self, seconds: float, on_fire: Callable[[], None] | None = None) -> None:
         self._seconds = seconds
+        self._on_fire = on_fire
         self._armed = False
         self._stream: TextIO | None = None
+        self._timer: Any = None
 
     def __enter__(self) -> _hang_watchdog:
         # `dump_traceback_later` writes to a file that must have a real ``fileno()``. Under pytest
@@ -10219,18 +10329,49 @@ class _hang_watchdog:
         # in production (a terminal/pipe with an fd), not under a harness whose runs cannot hang.
         try:
             import faulthandler
+            import threading
 
             stream = os.fdopen(os.dup(sys.stderr.fileno()), "w")
             self._stream = stream
-            faulthandler.dump_traceback_later(self._seconds, exit=True, file=stream)
+            faulthandler.dump_traceback_later(self._seconds + _C_BACKSTOP_MARGIN_S, exit=True, file=stream)
             self._armed = True
+            timer = threading.Timer(self._seconds, self._fire)
+            timer.daemon = True
+            timer.start()
+            self._timer = timer
         # BLE001: a backstop degrades silently; it never fails the run
         except Exception:  # noqa: BLE001
             self._armed = False
             self._close_stream()
         return self
 
+    def _fire(self) -> None:
+        """The Python-level backstop: dump, record, and leave with the table's code (never returns)."""
+        import faulthandler
+
+        code = exit_code(["hang_backstop"])
+        stream = self._stream
+        try:
+            if stream is not None:
+                stream.write(
+                    f"Timeout ({self._seconds:g}s hang backstop): the run made no end — every thread's stack "
+                    f"follows; exit {code} (hang_backstop: the measurement cannot be trusted, re-run).\n"
+                )
+                stream.flush()
+                faulthandler.dump_traceback(file=stream, all_threads=True)
+                stream.flush()
+            if self._on_fire is not None:
+                self._on_fire()
+        # BLE001: the backstop's own report must never stop it from ending the hung run
+        except Exception:  # noqa: BLE001
+            pass
+        finally:
+            os._exit(code)
+
     def __exit__(self, *exc: object) -> bool:
+        if self._timer is not None:
+            self._timer.cancel()
+            self._timer = None
         if self._armed:
             import faulthandler
 
@@ -10292,10 +10433,11 @@ def _run_live(args) -> int:
                     "executable": context.executable,
                     "detail": detail.strip(),
                 },
-                2,
+                _exit_for("wrong_interpreter"),
+                ["wrong_interpreter"],
             )
         sys.stderr.write(detail)
-        return 2
+        return _exit_for("wrong_interpreter")
     # Resolve the testing regime BEFORE the session — the session is the expensive part, and
     # tracing a suite that cannot reach the target is the longest possible way to learn nothing.
     # Refuse rather than warn: a warning above a plausible report is read as a footnote, and the
@@ -10323,10 +10465,11 @@ def _run_live(args) -> int:
                             "module": getattr(regime, "module", None),
                             "detail": _format_conflicts(regime, target_arg).strip(),
                         },
-                        2,
+                        _exit_for("regime_conflict"),
+                        ["regime_conflict"],
                     )
                 sys.stdout.write(_format_conflicts(regime, target_arg))
-                return 2
+                return _exit_for("regime_conflict")
         # BLE001: a guard must never be what breaks the run. SystemExit is not an Exception, so a
         # deliberate exit from inside the guard still propagates without its own re-raise clause.
         except Exception:  # noqa: BLE001
@@ -10409,7 +10552,15 @@ def _run_live(args) -> int:
     # seconds with a remedy instead of waiting out the backstop. The two are layered, not
     # alternatives — the watchdog still covers every hang nobody has traced yet.
     try:
-        with _hang_watchdog(hang_watchdog_seconds(_trace_session_budget(args))):
+        with _hang_watchdog(
+            hang_watchdog_seconds(_trace_session_budget(args)),
+            on_fire=lambda: _record_invocation(
+                args,
+                exit_code(["hang_backstop"]),
+                "hang_backstop",
+                getattr(args, "_started", time.monotonic()),
+            ),
+        ):
             code = run_with_live_suite(
                 root,
                 lambda: _run(args),
@@ -10441,13 +10592,14 @@ def _run_live(args) -> int:
                         "reason": "collection_errors",
                         "detail": "suite could not be collected — nothing measured; fix and re-run",
                     },
-                    2,
+                    _exit_for("collection_errors"),
+                    ["collection_errors"],
                 )
             sys.stderr.write(
                 "  REFUSED: the suite could not be collected, so nothing was measured — "
                 "fix the error above and re-run.\n"
             )
-            return 2
+            return _exit_for("collection_errors")
         # CARRY THE REASON PAST THE FALLBACK. This warning used to be the only trace that the
         # suite never ran: `diagnostic` is a local, `_run` takes only `args`, and the renderer
         # far below therefore re-derived a narrower proxy and told the reader to pass `--input`
@@ -10966,14 +11118,32 @@ def _run_decompose(args, file, function) -> int:
         "budget_exhausted": result.budget_exhausted,
         "unsafe": len(result.unsafe_blocks),
     }
-    exit_code = decompose_exit(**_facts)
-    # W1. Six structural endings over three exit codes, so `exit` alone cannot say WHICH one — and
-    # the two that share 3 have opposite remedies (`proof_cut` re-run vs `preservation_unproven`
-    # supply the residual --input). Decompose is also the slowest command here, which makes a
-    # repeat of the wrong one the most expensive spiral in the CLI to sit inside unknowingly.
-    observe("outcome", "decompose", decompose_outcome(**_facts))
+    # THE EXIT (B-exit): the named outcome is the verb's own cause; under `--apply` (a gating verb) the
+    # PROOF's run-level causes join it — a stale or cut proof (3), a module that will not import (2), a
+    # failing floor (1) — and the table picks. The proof's gaps are not added: `preservation_unproven`
+    # already speaks for them. A dry run is advisory and names only its outcome.
+    outcome = decompose_outcome(**_facts)
+    causes = [outcome]
+    status = decompose_exit(**_facts)  # the outcome's own code; the proof's causes below may outrank it
+    if args.apply and getattr(result, "proof", None) is not None:
+        proof = result.proof
+        verification = proof.verification
+        causes += converge_exit_causes(
+            bool(proof.stale_target),
+            bool(proof.admits_certificate),
+            list(proof.validity_cut_reasons),
+            bool(proof.floor_failing_tests),
+            verification is not None and not verification.ok,
+            [],
+        )
+        causes = list(dict.fromkeys(causes))
+        status = exit_code(causes)
+    # W1. Six structural endings over three exit codes, so `exit` alone cannot say WHICH one. Decompose
+    # is also the slowest command here, which makes a repeat of the wrong one the most expensive spiral in
+    # the CLI to sit inside unknowingly.
+    observe("outcome", "decompose", outcome)
     if args.json:
-        return _emit_json(asdict(result), exit_code)
+        return _emit_json(asdict(result), status, causes)
     text = _format_decompose(result, args.apply, args.target, args.project_root, UniverseOptions.of(args))
     # Persist the full outcome — especially a REFUSAL, which otherwise leaves no
     # artifact and can only be re-diagnosed by re-running the slowest command here.
@@ -11001,13 +11171,11 @@ def _run_decompose(args, file, function) -> int:
     rel = _write_converge_report(args.project_root, function, detail, prefix="decompose")
     if rel:
         _notify_stderr(f"full report: {rel}")
-    print(text)
-    # The structural outcome maps onto the four-valued contract via `decompose_exit`: a CUT proof, or an
-    # `--apply` whose proof could not establish preservation, is an invalid measurement (3 — re-run /
-    # supply the residual `--input`); an `--apply` blocked by an unsafe block is a determined refusal
-    # (1); an applied extraction or a dry-run proposal is clean (0). CI must tell a refusal apart from
-    # "nothing to decompose", which the prior `3 if budget else 0` collapsed into 0.
-    return exit_code
+    print("\n".join(page_at_exit(text.split("\n"), status, causes)))
+    # The table's code over the outcome and the proof's causes (B-exit): a CUT proof re-runs (3); an
+    # `--apply` whose proof could not establish preservation is the reader's to supply (1), and one blocked
+    # by an unsafe block a determined refusal (1); an applied extraction or a dry-run proposal is 0, named.
+    return status
 
 
 # How many survivors a write-refused group names on the terse page before it discloses the rest.
@@ -11210,17 +11378,22 @@ def _run_audit(args, file, function) -> int:
         trace_progress=_stream_trace_progress(function),
         two_sign=getattr(args, "two_sign", False),
     )
-    # CI ratchet (issues #35, #50): --check makes a SPECIFICATION gap an enforceable process
-    # result (exit 1), but a MEASUREMENT limit (an unclassified survivor the search could not
-    # evaluate) is surfaced, never fatal by default — only --check-strict gates on it (exit 2).
+    # THE GATE (B-exit): `--check`, `--check-strict` and `--remove` are GATING verbs, and their exit is the
+    # table's code over EVERY cause the audit observed — the measurement's cut reasons (0.18: a collection
+    # that did not complete is a 3 here as it is on converge), the floor, the gaps (witnessed or not), the
+    # world's causes, the residual. Plain `--check` and `--check-strict` read the same table and differ only
+    # on an unflagged candidate-equivalent. Bare audit is a REPORTING verb: it exits 0, naming what it found.
     # The gate is embedded in --json so a pipeline branches on the field, not the exit code alone.
     check = getattr(args, "check", False) or getattr(args, "check_strict", False)
     strict = getattr(args, "check_strict", False)
+    gating = check or bool(args.remove)
+    causes = _audit_causes(report, strict)
+    gate_exit = exit_code(causes) if gating else _exit_for("reported")
+    exit_causes = causes if gating else ["reported"]
     payload = asdict(report)
     if check:
         from .audit import (
             audit_check_failed,
-            audit_gate_exit,
             audit_measurement_incomplete,
             unresolved_gate_standing,
         )
@@ -11233,8 +11406,7 @@ def _run_audit(args, file, function) -> int:
         )
         # An errored test is absent evidence, never clean evidence (Wesker#17): it never ran to a verdict.
         _errored = tuple(report.errored_tests)
-        # A mutant with no verdict (#80): every one is named in the payload, but only a cause the reader
-        # can repair fails the strict gate (`unresolved_gate_standing`, the founder's ruling 2026-10-25).
+        # A mutant with no verdict (#80): every one is named in the payload with its standing.
         _unresolved = tuple(
             (mid, reason, unresolved_gate_standing(reason)) for mid, reason in report.unresolved_mutants
         )
@@ -11243,7 +11415,6 @@ def _run_audit(args, file, function) -> int:
         meas_incomplete = audit_measurement_incomplete(
             report.unclassified, len(_errored), len(_gating), len(_untyped)
         )
-        gate_exit = audit_gate_exit(spec_gap, meas_incomplete, strict)
         payload["gate"] = {
             "spec_gap": spec_gap,
             "measurement_incomplete": meas_incomplete,
@@ -11254,6 +11425,7 @@ def _run_audit(args, file, function) -> int:
                 "unresolved_mutants": [list(entry) for entry in _unresolved],
             },
             "strict": strict,
+            "causes": list(causes),
             "exit": gate_exit,
         }
     # `--check` returns below before anything is removed, so it never announces a removal (#103: the
@@ -11268,26 +11440,45 @@ def _run_audit(args, file, function) -> int:
     # all it records is the ask it made — a converge run's first ask is compared against it.
     args._plan = _plan_signature(decision.plan) if decision.plan is not None else None
     payload["decision"] = _decision_payload(decision)
+    # THE PAGE AGREES WITH THE EXIT (B-exit): no DONE while the gate exits non-zero. A closing block that
+    # would say DONE over a non-zero gate is replaced by the gate's own block, naming each cause.
+    ending = audit_page_ending(
+        decision.code,
+        gate_exit,
+        bool({"candidate_unflagged_strict", "history_unflagged_strict"} & set(causes)),
+    )
     if not (args.json and removing):
         # With --json --remove the payload is printed ONCE, after the removal, carrying its outcomes:
         # printed first, a machine reader never saw what was deleted (#103).
         # Under `--remove` with a directive that outranks the removal, the ladder's block is printed AFTER
         # the removal result (A4), so it stays the page's last directive.
         _ladder_last = removing and not args.json and removal_ending(decision.code) == "ladder"
-        print(
-            json.dumps(_with_exit(payload, gate_exit if check else 0), indent=2, default=str)
-            if args.json
-            else _format_audit(report, removing=removing, decision=decision, with_action=not _ladder_last)
-        )
-    if check:
-        if meas_incomplete and not spec_gap:
-            # Surfaced always; fatal only under --check-strict (audit_gate_exit). A shorter search or an
-            # errored fixture is a measurement limit, not a finding — the default gate stays a claim
-            # about the code. Each cause is named apart (`_unmeasured_clause`).
-            _why = _unmeasured_clause(report.unclassified, len(_errored), len(_gating), len(_untyped))
+        if args.json:
+            print(json.dumps(_with_exit(payload, gate_exit, exit_causes), indent=2, default=str))
+        else:
             print(
-                f"  ⚠ measurement incomplete — {_why}; "
-                "NOT a specification gap. Use --check-strict to gate on it.",
+                _format_audit(
+                    report,
+                    removing=removing,
+                    decision=decision,
+                    with_action=not _ladder_last and ending != "gate",
+                )
+            )
+            if ending in ("gate", "ladder_then_gate"):
+                if ending == "ladder_then_gate":
+                    print("")
+                print(
+                    "\n".join(_audit_gate_block(report, causes, gate_exit, getattr(args, "two_sign", False)))
+                )
+    if check:
+        if meas_incomplete:
+            # Surfaced always, each cause named apart (`_unmeasured_clause`): a shorter search or an errored
+            # fixture is never "measured no gap". Its code is the table's (below), the same on both gates.
+            _why = _unmeasured_clause(report.unclassified, len(_errored), len(_gating), len(_untyped))
+            print(f"  ⚠ measurement incomplete — {_why}.", file=sys.stderr)
+        if gate_exit != 0:
+            print(
+                f"  gate: exit {gate_exit} ({exit_meaning(gate_exit)}) — causes: {', '.join(causes)}",
                 file=sys.stderr,
             )
         return gate_exit
@@ -11300,25 +11491,174 @@ def _run_audit(args, file, function) -> int:
             two_sign=getattr(args, "two_sign", False),
             reach_budget=getattr(args, "reach_budget", None),
         )
-        # A refused removal is exit 3 (invalid_measurement_rerun): re-measure the target first. A re-check
-        # that found an obligation newly open is exit 1 (gap_or_refusal): a removal may have broken it.
+        # A refused removal is `removal_refused` (3): re-measure the target first. A re-check that found an
+        # obligation newly open is `removal_gap_new` (1): a removal may have broken it. Both join the
+        # audit's own causes, and the table picks (B-exit).
         reading = (record.get("after") or {}).get("reading", "")
+        removal_causes = list(causes)
         if record["gate"] != "proceed":
-            removal_exit = 3
+            removal_causes.append("removal_refused")
         elif reading == "gap_new":
-            removal_exit = 1
-        else:
-            removal_exit = 0
+            removal_causes.append("removal_gap_new")
+        removal_exit = exit_code(removal_causes)
         if args.json:
             payload["removal"] = record
-            print(json.dumps(_with_exit(payload, removal_exit), indent=2, default=str))
+            print(json.dumps(_with_exit(payload, removal_exit, removal_causes), indent=2, default=str))
         else:
-            print("\n".join(_removal_lines(record, UniverseOptions.of(args), removal_ending(decision.code))))
-            if removal_ending(decision.code) == "ladder":
+            # The page agrees with the exit (B-exit): a removal that closes the page with DONE does so only
+            # over a 0. Over a non-zero exit its result is reported without a DONE, and the gate's own block
+            # names each cause the exit came from.
+            ending = removal_ending(decision.code)
+            closing = "ladder" if (ending == "removal" and removal_exit != 0) else ending
+            print("\n".join(_removal_lines(record, UniverseOptions.of(args), closing)))
+            if ending == "ladder":
                 print("")
                 print("\n".join(_audit_action(report, removing, decision)))
+            elif removal_exit != 0:
+                print("")
+                print(
+                    "\n".join(
+                        _audit_gate_block(
+                            report, removal_causes, removal_exit, getattr(args, "two_sign", False)
+                        )
+                    )
+                )
         return removal_exit
-    return 0
+    return gate_exit
+
+
+# The DONE-headed endings. (`supply_second_call` already names its remedy, which is strict's too.)
+_AUDIT_DONE_ENDINGS = frozenset({"done_complete", "done_identical", "done_unclassified", "flag_equivalents"})
+
+
+def audit_page_ending(next_action: str, gate_exit: int, strict_refusal: bool = False) -> str:
+    """Whether audit's page ends with its ladder's block, the gate's, or both (B-exit, pure).
+
+    The page agrees with the exit. ``audit_next_action`` closes on DONE for a clean measurement (and on a
+    DONE-headed `flag` offer for candidate-equivalents), and that was printed while `--check-strict` exited
+    2 (0.9: ``done_unclassified``, ``flag_equivalents`` and ``done_identical`` outranked the gate's cause).
+    ``strict_refusal`` is whether `--check-strict` refuses an unflagged candidate on this run: a cause no
+    ladder ending but the equivalents' own names.
+
+      "gate"              the gate exits non-zero and the ladder's ending would say DONE: the gate's block
+                          replaces it, naming each cause the exit came from
+      "ladder_then_gate"  strict refuses a candidate the ladder's (non-DONE) ending does not name — say, a
+                          `--remove` ask over the residual: the ladder's block stands and the gate's block,
+                          naming each candidate and both remedies, follows it
+      "ladder"            every other case: the ladder's ending stands and names the repair
+    """
+    if gate_exit != 0 and next_action in _AUDIT_DONE_ENDINGS:
+        return "gate"
+    if gate_exit != 0 and strict_refusal and next_action != "supply_second_call":
+        return "ladder_then_gate"
+    return "ladder"
+
+
+# One sentence per cause the gate block names when no ladder ending did (B-exit). A cut reason not here is
+# named by `cut_reason_sentence`, and any other cause by its own name.
+_GATE_CAUSE_SENTENCE = {
+    "unclassified_survivor": "survivor(s) the search could not classify — a test that pins them closes it",
+    "refused_survivor": "survivor(s) whose speculative run was refused (a write or a process effect) — "
+    "a hand-written test that pins them closes it",
+    "instrument_limit": "survivor(s) the instrument could not compare (a truncated iterator, a lost payload)",
+    "uncopyable_input": "survivor(s) whose inputs the search cannot copy — the world's to fix",
+    "classifier_wall_undetermined": "survivor(s) whose search hit the wall — re-run",
+    "errored_test": "a test that reaches this function errored in setup or teardown — fix its fixture",
+    "untyped_test": "a test that reaches this function could not be typed on this route",
+    "killable_unwitnessed": "survivor(s) labelled killable with no search behind them",
+    "uncovered_line_unwitnessed": "line(s) whose coverage is unknown under the cut or the reach above",
+}
+
+
+def _audit_gate_block(a, causes: list[str], gate_exit: int, two_sign: bool) -> list[str]:
+    """The gate's own closing block, printed in place of a DONE ending over a non-zero exit (B-exit).
+
+    Under `--check-strict` an unflagged candidate-equivalent is a typed refusal: the block names each
+    candidate and BOTH remedies — flag it if you can prove it equivalent, or supply a distinguishing
+    `--input` to kill it."""
+    from .exits import EXIT_TABLE, TIER_CODE
+
+    lines = [f"REFUSED (exit {gate_exit}):  the gate does not pass — {exit_meaning(gate_exit)}.", ""]
+    universe = UniverseOptions(two_sign=two_sign)
+    for cause in causes:
+        if TIER_CODE[EXIT_TABLE.get(cause, ("run_cut",))[0]] == 0:
+            continue
+        if cause == "candidate_unflagged_strict":
+            _basis, ids = _audit_residual(a)
+            lines.append(
+                _row("· Unflagged", f"{len(ids)} candidate-equivalent(s) — --check-strict refuses each:")
+            )
+            lines += [_row("", mutant_id) for mutant_id in ids[:8]]
+            if len(ids) > 8:
+                lines.append(_row("", f"({len(ids) - 8} more in the report)"))
+            first = ids[0] if ids else "<mutant_id>"
+            lines.append(
+                _row(
+                    "· If you can PROVE",
+                    f'{_command_text(_carried_argv(universe, "flag", a.function, first))} --note "why"',
+                )
+            )
+            lines.append(
+                _row(
+                    "· Or kill it",
+                    f'{_command_text(_converge_rerun(universe, a.function))} --input "(<distinguishing>,)"',
+                )
+            )
+            continue
+        if cause == "history_unflagged_strict":
+            history = tuple(getattr(a, "history_dependent_ids", ()) or ())
+            lines.append(
+                _row(
+                    "· Stale-return", f"{len(history)} unflagged candidate(s) — --check-strict refuses each:"
+                )
+            )
+            lines += [_row("", mutant_id) for mutant_id in history[:8]]
+            lines.append(
+                _row(
+                    "· Kill it",
+                    f"{_command_text(_converge_rerun(universe, a.function))} "
+                    '--input "(<A>,)" --input "(<B>,)"   # two inputs, different results; no `flag`',
+                )
+            )
+            continue
+        sentence = _GATE_CAUSE_SENTENCE.get(cause) or (
+            cut_reason_sentence(cause) if cause in CUT_REASONS else cause.replace("_", " ")
+        )
+        lines.append(_row(f"· {cause}", sentence))
+    return lines
+
+
+def _audit_causes(a, strict: bool) -> list[str]:
+    """Every cause one audit report carries, for the exit table (B-exit). The accessor: it reads the
+    report and decides nothing; `audit.audit_exit_causes` decides."""
+    from .audit import audit_exit_causes
+
+    crash = set(getattr(a, "crash_only_ids", ()) or ())
+    identical = set(getattr(a, "identical_ids", ()) or ())
+    history = set(getattr(a, "history_dependent_ids", ()) or ())
+    plain = [
+        i for i in a.candidate_equivalent_ids if i not in crash and i not in identical and i not in history
+    ]
+    return audit_exit_causes(
+        strict,
+        list(a.cut_reasons),
+        a.gap_evidence,
+        len(a.killable_gaps),
+        list(_line_standings(a.missing_lines, a.missing_line_standings).values()),
+        len(a.failing_tests),
+        int(a.authored_fence),
+        len(a.errored_tests),
+        len(a.untyped_tests),
+        int(a.unclassified),
+        [cause for _, cause in a.blocked_causes],
+        len(plain),
+        len(crash),
+        len(identical),
+        len(history),
+        int(a.manual_equivalent),
+        int(a.step_budget_divergent),
+        len(a.redundant_tests),
+    )
 
 
 def _audit_remove(
@@ -11580,10 +11920,10 @@ def _run_converge(args, file, function) -> int:
         _env = parse_env(getattr(args, "env", None) or [])
     except ValueError as exc:
         print(f"detective: {exc}", file=sys.stderr)
-        return 2
+        return _exit_for("usage_error")
     if (getattr(args, "mem_limit_mb", None) or 0) < 0:
         print("detective: --mem-limit-mb must not be negative", file=sys.stderr)
-        return 2
+        return _exit_for("usage_error")
     from .engine import set_worker_mem_limit_mb
 
     set_worker_mem_limit_mb(
@@ -11637,16 +11977,12 @@ def _run_converge(args, file, function) -> int:
     observe("outcome", "converge", decision.code)
     # This run's ask, for `_record_invocation` to write under `plan` — the next run's earlier ask.
     args._plan = _plan_signature(decision.plan) if decision.plan is not None else None
+    # THE EXIT, from every cause the run observed (B-exit): a stale target, each cut reason read through the
+    # UNGATEABLE page (a load failure is the world's 2, a cut 3), a failing floor, an unverified basis, and
+    # the gaps — a witnessed gap 1 outranks a cut, an unwitnessed one does not. One derivation, both channels.
+    causes = _converge_causes(result)
     if args.json:
-        # 3 = "this run's numbers are partial — re-run": a stale target (#17), OR ANY ungateable
-        # measurement (#60 — a deadline CUT, an uncontained worker, an ambiguous module identity, or an
-        # INCOMPLETE COLLECTION: tests that failed to import are absent from the floor), OR an unverified
-        # basis. Consumes the absorbing `admits_certificate`, never the narrow `budget_exhausted` proxy —
-        # else an ungateable run that did not blow its budget silently exits 0, the seam this closes.
-        return _emit_json(
-            {**asdict(result), "decision": _decision_payload(decision)},
-            converge_exit_code(result.standing),
-        )
+        return _emit_causes({**asdict(result), "decision": _decision_payload(decision)}, causes)
     # The full report always goes to a readable file; the terminal stays minimal
     # (a banner + the one quick action) unless --full is asked for. The FILE is always
     # verbose — it is the archive `flag` reads mutant ids out of, and a file has no
@@ -11682,13 +12018,8 @@ def _run_converge(args, file, function) -> int:
                 result, report_path, args.project_root, session_reason, attempted, decision
             )
         )
-    # 3, not 1: "the measurement is invalid, re-run" is a different failure from "the run errored",
-    # and CI that gates on converge needs to tell them apart (issue #17). ANY ungateable measurement
-    # is this class (#60 — a deadline CUT, an uncontained worker, an ambiguous identity, or an
-    # incomplete collection), so this consumes the absorbing `admits_certificate` rather than the
-    # narrow `budget_exhausted` proxy that let an ungateable-but-in-budget run exit 0. All of it now
-    # reads the ONE standing (`converge_exit_code`), with a failing floor (#114) as 1, a typed refusal.
-    return converge_exit_code(result.standing)
+    # The table's code over the same causes `--json` carried (B-exit): never re-derived from the standing.
+    return exit_code(causes)
 
 
 # What the operator does about each refusal `atomic_store.store_write_disposition` can return
@@ -11700,6 +12031,10 @@ _STORE_REFUSAL_REMEDY = {
         "(or make its directory writable), then re-run"
     ),
 }
+
+
+# The store refusals the exit table names (`atomic_store.store_write_disposition`'s refusing codes).
+_STORE_CAUSES = ("store_refuse_unreadable", "store_refuse_unmoved")
 
 
 def _store_refused(args, target: str, exc) -> int:
@@ -11715,11 +12050,12 @@ def _store_refused(args, target: str, exc) -> int:
         f"{exc.path} could not be used safely ({exc.code}); it was left as it is and nothing was "
         f"recorded — {remedy}"
     )
+    cause = f"store_{exc.code}" if f"store_{exc.code}" in _STORE_CAUSES else "store_refuse_unreadable"
     if getattr(args, "json", False):
         payload = {"verdict": "REFUSED", "reason": exc.code, "target": target, "store": exc.path}
-        return _emit_json({**payload, "detail": detail}, 2)
+        return _emit_causes({**payload, "detail": detail}, [cause])
     sys.stderr.write(f"detective: {detail}\n")
-    return 2
+    return _exit_for(cause)
 
 
 def _run_flag_style(args, file, function) -> int:
@@ -11788,14 +12124,15 @@ def _style_refusal(args, rec, target: str, file: str, function: str) -> int | No
             "both_dispositions": "--style needs exactly one of --leave / --proceed, not both",
         }[rec.refusal]
         if args.json:
-            return _emit_json(
-                {"verdict": "REFUSED", "reason": rec.refusal, "target": target, "detail": detail}, 2
+            return _emit_causes(
+                {"verdict": "REFUSED", "reason": rec.refusal, "target": target, "detail": detail},
+                ["usage_error"],
             )
         sys.stderr.write(f"detective: {detail}\n")
-        return 2
+        return _exit_for("usage_error")
     if rec.refusal == "regime_conflict":
         if args.json:
-            return _emit_json(
+            return _emit_causes(
                 {
                     "verdict": "REFUSED",
                     "reason": "regime_conflict",
@@ -11803,19 +12140,20 @@ def _style_refusal(args, rec, target: str, file: str, function: str) -> int | No
                     "module": getattr(rec.regime, "module", None),
                     "detail": _format_conflicts(rec.regime, target).strip(),
                 },
-                2,
+                ["regime_conflict"],
             )
         sys.stdout.write(_format_conflicts(rec.regime, target))
-        return 2
+        return _exit_for("regime_conflict")
     if rec.refusal == "no_such_function":
         names = ", ".join(rec.regions_in_file) or "none"
         msg = f"detective: no function {function!r} in {file} — regions in that file: {names}"
         if args.json:
-            return _emit_json(
-                {"verdict": "REFUSED", "reason": "no_such_function", "target": target, "detail": msg}, 2
+            return _emit_causes(
+                {"verdict": "REFUSED", "reason": "no_such_function", "target": target, "detail": msg},
+                ["no_such_function"],
             )
         sys.stderr.write(msg + "\n")
-        return 2
+        return _exit_for("no_such_function")
     return None
 
 
@@ -11826,15 +12164,20 @@ def _run_flag_line(args, file, function) -> int:
 
     root_abs = os.path.abspath(args.project_root)
     full = file if os.path.isabs(file) else os.path.join(root_abs, file)
+    # flag-line is static: it never imports the target, so "will not import" reaches it only as "will
+    # not parse". Both refusals are the world's (B-exit): the remedy is the file or the command.
     try:
         with open(full, encoding="utf-8") as fh:
             node = next((n for qn, n in _walk(ast.parse(fh.read())) if qn == function), None)
-    except (OSError, SyntaxError) as exc:
+    except SyntaxError as exc:
         print(f"detective: cannot read {file}: {exc}")
-        return 1
+        return _exit_for("target_unparseable")
+    except OSError as exc:
+        print(f"detective: cannot read {file}: {exc}")
+        return _exit_for("target_not_found")
     if node is None:
         print(f"detective: function '{function}' not found in {file}")
-        return 1
+        return _exit_for("target_not_found")
     # THE ledger identity — issue #9 round 2: audit/converge key on the
     # root-relative path, so `./pkg/mod.py`, an absolute path, and `pkg/mod.py`
     # must all land on one record, not three.
@@ -11856,7 +12199,7 @@ def _flag_line_edit(args, func_key: str, node, function: str) -> int:
         return _flag_line_clean(args, func_key, node)
     if args.line is None:
         print("detective: flag-line needs a LINE (or --list / --clean)")
-        return 1
+        return _exit_for("usage_error")
     if args.remove:
         return _flag_line_remove(args, func_key, node)
     return _flag_line_add(args, func_key, node, function)
@@ -11904,18 +12247,19 @@ def _flag_line_remove(args, func_key: str, node) -> int:
     from .line_flags import remove_line_flag
 
     removed_flag = remove_line_flag(args.project_root, func_key, node, args.line)
+    causes = ["clean"] if removed_flag else ["flag_line_unknown"]
     if args.json:
-        return _emit_json(
+        return _emit_causes(
             {
                 "action": "remove",
                 "function": func_key,
                 "removed": asdict(removed_flag) if removed_flag else None,
             },
-            0 if removed_flag else 1,
+            causes,
         )
     if removed_flag is None:
         print(f"detective: no flag recorded at line {args.line} for {func_key}")
-        return 1
+        return exit_code(causes)
     print(f"{func_key} — flag-line --remove · line {args.line}")
     print(_row("✓ removed", f"{removed_flag.source}"))
     print("DONE:  the line counts as a residual again on the next audit/converge.")
@@ -11929,17 +12273,17 @@ def _flag_line_add(args, func_key: str, node, function: str) -> int:
     if flag is None:
         span = f"{node.lineno}-{node.end_lineno}"
         if args.json:
-            return _emit_json(
+            return _emit_causes(
                 {
                     "action": "add",
                     "function": func_key,
                     "line": args.line,
                     "error": f"not a statement of {function} (lines {span})",
                 },
-                1,
+                ["flag_line_unknown"],
             )
         print(f"detective: line {args.line} is not a statement of {function} (lines {span})")
-        return 1
+        return _exit_for("flag_line_unknown")
     if args.json:
         return _emit_json({"action": "add", "function": func_key, **asdict(flag)}, 0)
     suffix = f" ({args.note})" if args.note else ""
@@ -12053,7 +12397,7 @@ def _flag_distinction(file: str, function: str, args, result, rec: dict, two_sig
 
 
 def _flag_distinguished_refusal(
-    file: str, function: str, args, result, rec: dict, two_sign: bool
+    file: str, function: str, args, result, rec: dict, two_sign: bool, store: str = "write"
 ) -> int | None:
     """The NAMED refusal of an ``equivalent`` flag for a mutant an execution on record distinguishes
     (D#110, D#113), else None. Writes nothing. The refusal says WHICH fact decides it (the test, or the
@@ -12066,20 +12410,41 @@ def _flag_distinguished_refusal(
         f"detective: cannot flag mutant '{args.mutant_id}' as equivalent — {clause}, so it is "
         f"distinguished, not equivalent. {_FLAG_REFUSAL_REMEDY[code]} Nothing was recorded."
     )
-    if args.json:
-        return _emit_json(
-            {
-                "verdict": "REFUSED",
-                "reason": "distinguished_mutant",
-                "fact": fact,
-                "target": args.target,
-                "mutant_id": args.mutant_id,
-                "detail": msg,
-            },
-            1,
-        )
-    sys.stderr.write(msg + "\n")
-    return 1
+    payload = {
+        "verdict": "REFUSED",
+        "reason": "distinguished_mutant",
+        "fact": fact,
+        "target": args.target,
+        "mutant_id": args.mutant_id,
+        "detail": msg,
+    }
+    return _flag_refusal(args, payload, msg, "flag_distinguished_mutant", store)
+
+
+def _flag_refusal(args, payload: dict, msg: str, cause: str, store: str, stream: TextIO | None = None) -> int:
+    """One `flag` refusal, with every cause present named before the exit is chosen (B-exit).
+
+    ``store`` is `atomic_store.store_probe`'s code for the flag store. A request refused for its own reason
+    (an unknown, unscored or distinguished mutant: ``1``) over a store that could not have been used
+    (``2``, the world) exits ``2``, and both are named: the store's remedy comes first, and the refusal
+    of the id still stands once it is fixed. (0.2's note: an unknown id with an unreadable store exited
+    1 without reading the store.)"""
+    from .equivalents import _store_path
+
+    causes = [cause]
+    path = ""
+    if store != "write":
+        path = _store_path(args.project_root)
+        causes.append(f"store_{store}")
+        payload = {**payload, "store": {"path": path, "refusal": store}}
+    status = exit_code(causes)
+    if getattr(args, "json", False):
+        return _emit_json(payload, status, causes)
+    (stream or sys.stderr).write(msg + "\n")
+    if store != "write":
+        remedy = _STORE_REFUSAL_REMEDY.get(store, "its bytes could not be read safely — fix it, then re-run")
+        sys.stderr.write(f"detective: {path} could not be used safely ({store}) — {remedy}\n")
+    return status
 
 
 def _flag_needs_two_sign(args) -> int:
@@ -12109,10 +12474,11 @@ def _flag_needs_two_sign(args) -> int:
                 "detail": msg,
                 "argv": list(repair),
             },
-            2,
+            _exit_for("needs_two_sign"),
+            ["needs_two_sign"],
         )
     sys.stderr.write(msg + "\n")
-    return 2
+    return _exit_for("needs_two_sign")
 
 
 def _floor_cause_of(record: dict, result) -> str:
@@ -12134,7 +12500,7 @@ def _floor_cause_of(record: dict, result) -> str:
     )
 
 
-def _unscored_flag_refusal(args, result) -> int | None:
+def _unscored_flag_refusal(args, result, store: str = "write") -> int | None:
     """A NAMED refusal when the id names a mutant that reached no verdict (#80), else None.
 
     Such a mutant is not a survivor: a wall-clock bound fired, a step budget was exceeded, a nested
@@ -12162,20 +12528,15 @@ def _unscored_flag_refusal(args, result) -> int | None:
         f"detective: cannot flag mutant '{args.mutant_id}' — it reached no verdict ({disposition}),"
         f" so there is no survival to judge: {cut_reason_sentence(reason)}"
     )
-    if args.json:
-        return _emit_json(
-            {
-                "verdict": "REFUSED",
-                "reason": "unscored_mutant",
-                "target": args.target,
-                "mutant_id": args.mutant_id,
-                "disposition": disposition,
-                "detail": msg,
-            },
-            1,
-        )
-    sys.stderr.write(msg + "\n")
-    return 1
+    payload = {
+        "verdict": "REFUSED",
+        "reason": "unscored_mutant",
+        "target": args.target,
+        "mutant_id": args.mutant_id,
+        "disposition": disposition,
+        "detail": msg,
+    }
+    return _flag_refusal(args, payload, msg, "flag_unscored_mutant", store)
 
 
 def _run_flag(args, file, function) -> int:
@@ -12193,17 +12554,24 @@ def _run_flag(args, file, function) -> int:
             "or --style to judge the region"
         )
         if args.json:
-            return _emit_json(
-                {"verdict": "REFUSED", "reason": "no_mutant_id", "target": args.target, "detail": msg}, 2
+            return _emit_causes(
+                {"verdict": "REFUSED", "reason": "no_mutant_id", "target": args.target, "detail": msg},
+                ["usage_error"],
             )
         sys.stderr.write(msg + "\n")
-        return 2
+        return _exit_for("usage_error")
     if admission == "needs_two_sign":
         return _flag_needs_two_sign(args)
     # The SAME measurement audit's verdicts rest on (`audit_profile`): a mutant audit reports with no verdict
     # (`original_also_fails`) is unscored here too, and refused below in the words of its cause.
     result = audit_profile(file, function, args.project_root, two_sign=two_sign)
-    unscored = _unscored_flag_refusal(args, result)
+    # The store is READ before any refusal is chosen (B-exit): every cause present is computed first, and
+    # a store that could not be used is the world's 2 whatever else the id is.
+    from .atomic_store import store_probe
+    from .equivalents import _store_path
+
+    store = store_probe(_store_path(args.project_root))
+    unscored = _unscored_flag_refusal(args, result, store)
     if unscored is not None:
         return unscored
     # Match against value-survivors — the SAME set audit/classify report from — so a
@@ -12217,13 +12585,15 @@ def _run_flag(args, file, function) -> int:
     )
     if rec is None:
         survivors = [r.get("mutant_id", "?") for r in result.value_survivor_records]
-        if args.json:
-            return _emit_json(
-                {"verdict": "REFUSED", "reason": "no_surviving_mutant", "survivors": survivors}, 1
-            )
         ids = ", ".join(survivors) or "none surviving"
-        print(f"no surviving mutant '{args.mutant_id}' for {function} — survivors: {ids}")
-        return 1
+        return _flag_refusal(
+            args,
+            {"verdict": "REFUSED", "reason": "no_surviving_mutant", "survivors": survivors},
+            f"no surviving mutant '{args.mutant_id}' for {function} — survivors: {ids}",
+            "flag_unknown_mutant",
+            store,
+            stream=sys.stdout,
+        )
     _killed_by = rec.get("killed_by") or rec.get("disposition")
     if not args.fence and _killed_by in (
         "diverged",
@@ -12236,19 +12606,19 @@ def _run_flag(args, file, function) -> int:
             f"detective: cannot flag mutant '{args.mutant_id}' as equivalent — "
             f"mutant outcome is {_killed_by} (deterministic divergence or timeout is not equivalence)"
         )
-        if args.json:
-            return _emit_json(
-                {
-                    "verdict": "REFUSED",
-                    "reason": "not_equivalent_candidate",
-                    "target": args.target,
-                    "detail": msg,
-                },
-                1,
-            )
-        sys.stderr.write(msg + "\n")
-        return 1
-    distinguished = _flag_distinguished_refusal(file, function, args, result, rec, two_sign)
+        return _flag_refusal(
+            args,
+            {
+                "verdict": "REFUSED",
+                "reason": "not_equivalent_candidate",
+                "target": args.target,
+                "detail": msg,
+            },
+            msg,
+            "flag_not_candidate",
+            store,
+        )
+    distinguished = _flag_distinguished_refusal(file, function, args, result, rec, two_sign, store)
     if distinguished is not None:
         return distinguished
     _verdict = "fence" if args.fence else "equivalent"
@@ -12405,15 +12775,16 @@ def _run_verify_rewrite(args, file, function) -> int:
             abstentions=(),
             note=reason,
         )
-        code = verify_rewrite_exit(res.verdict)  # INVALID_RECEIPT is a precondition (2), not a gap
+        causes = [rewrite_exit_cause(res.verdict, "")]
+        code = verify_rewrite_exit(res.verdict)  # INVALID_RECEIPT is the world's (2): regenerate the receipt
         # W1: the refusal endings need this MORE than the happy one. INVALID_RECEIPT, STALE_RECEIPT
         # and BASIS_MOVED all exit 2, so the ledger's `exit` field cannot tell them apart — and
         # "you got STALE_RECEIPT three times" names what to stop doing where "you ran this three
         # times" does not. That gap is exactly what `outcome` exists to carry.
         observe("outcome", "verify-rewrite", res.verdict)
         if args.json:
-            return _emit_json(asdict(res), code)
-        print(_format_rewrite(res))
+            return _emit_json(asdict(res), code, causes)
+        print("\n".join(page_at_exit(_format_rewrite(res).split("\n"), code, causes)))
         return code
 
     try:
@@ -12435,11 +12806,12 @@ def _run_verify_rewrite(args, file, function) -> int:
     result = verify_rewrite(
         receipt, file, function, args.project_root, notify=None if args.json else _notify_stderr
     )
-    # The verdict maps onto the four-valued exit contract via `verify_rewrite_exit`. With --budget
-    # (§14.3 slice 7) the paired opcode read rides BENEATH that verdict and can only ever move a
-    # PRESERVED 0 to a 3 — "the payoff could not be measured" — never a 1 to anything else: the
-    # gate owns validity, the budget is only ever the payoff (`budget_exit`, pinned).
-    code = verify_rewrite_exit(result.verdict)
+    # THE EXIT (B-exit): the verdict's cause — an ABSTAIN by the cause that decided it, each with its
+    # owner's code — and, with --budget (§14.3 slice 7), the paired read's cause riding BENEATH it: a
+    # PRESERVED rewrite whose payoff could not be measured adds `budget_unmeasurable` (1, a typed refusal of
+    # the budget claim). The gate owns validity; the budget is only ever the payoff.
+    causes = [rewrite_exit_cause(result.verdict, result.reason)]
+    code = verify_rewrite_exit(result.verdict, result.reason)
     # W1. Eight verdicts over four exit codes — CHANGED/UNREVIEWED share 1, and the four receipt
     # failures share 2 — so the verdict carries what `exit` structurally cannot. That NON-1:1 mapping
     # is the criterion for wiring `outcome` at all: where a verb's named ending is recoverable from
@@ -12452,10 +12824,12 @@ def _run_verify_rewrite(args, file, function) -> int:
     learning = learn_disposition(result.verdict, args.learn)
     budget = None
     if getattr(args, "budget", False):
-        from .budget import budget_exit
+        from .budget import budget_exit_cause
 
         budget = _paired_budget(receipt, file, function, args.project_root, result.verdict == "PRESERVED")
-        code = budget_exit(code, budget.disposition)
+        if budget_cause := budget_exit_cause(result.verdict, budget.disposition):
+            causes.append(budget_cause)
+        code = exit_code(causes)
     if args.json:
         # WRAP, not early-return: the --learn persistence below runs under --json too.
         payload = asdict(result)
@@ -12463,11 +12837,12 @@ def _run_verify_rewrite(args, file, function) -> int:
             payload["budget"] = asdict(budget)
         if args.learn:
             payload["learn_disposition"] = learning
-        print(json.dumps(_with_exit(payload, code), indent=2, default=str))
+        print(json.dumps(_with_exit(payload, code, causes), indent=2, default=str))
     else:
-        print(_format_rewrite(result))
+        page = _format_rewrite(result).split("\n")
         if budget is not None:
-            print(_format_budget_block(budget))
+            page += _format_budget_block(budget).split("\n")
+        print("\n".join(page_at_exit(page, code, causes)))
     # --learn (#17): a CHANGED rewrite is §9's SECOND spine source. `learn_disposition` is the
     # pure gate (flag off → skip_disabled; not CHANGED → skip_unchanged); only "learn" harvests
     # the near-misses, κ-scores them over the call graph via the SAME corpus fixpoint `censor
@@ -12501,17 +12876,18 @@ def _run_verify_rewrite(args, file, function) -> int:
                     f"learned {len(promoted)} censor(s) from the rejected rewrite "
                     f"({len(censors)} near-miss candidate(s)) → .detective/censors.json"
                 )
-    # PRESERVED passes (0); CHANGED/UNREVIEWED are a determined gap (1); an unusable receipt is a
-    # precondition to regenerate (2); ABSTAIN — or a PRESERVED rewrite whose --budget read could not
-    # measure — is an invalid measurement to re-run (3). CI branches on the code, and a --json
-    # consumer on `exit_meaning` — neither is told "gap" when the truth is "fix your receipt".
+    # PRESERVED passes (0); CHANGED/UNREVIEWED are a determined gap (1); an unusable receipt is the world's
+    # to regenerate (2); each ABSTAIN takes its own cause's code; a PRESERVED rewrite whose --budget read
+    # could not measure is a typed refusal of the budget claim (1). CI branches on the code, and a --json
+    # consumer on `exit_meaning` and `exit_causes`.
     return code
 
 
 def _run_receipt(args, file, function) -> int:
     from .rewrite import make_receipt
 
-    rec = make_receipt(file, function, args.project_root, notify=_notify_stderr)
+    proof: list = []
+    rec = make_receipt(file, function, args.project_root, notify=_notify_stderr, proof_out=proof)
     text = rec.to_json()
     if getattr(args, "out", None):
         from .atomic_store import atomic_write_text
@@ -12523,8 +12899,31 @@ def _run_receipt(args, file, function) -> int:
         print(text)
     # A valid baseline receipt needs BOTH a mutation-complete proof AND a green verification of it
     # (issue #37): either alone is a weak baseline verify-rewrite must not treat as sound, so this
-    # is AND, not OR. A weak receipt exits 3 so it is caught at creation, not silently trusted later.
-    return 0 if (rec.proof_status == "passed" and rec.functionally_complete) else 3
+    # is AND, not OR. A weak receipt is caught at creation, not silently trusted later — and since B-exit
+    # its exit names the cause BY ITS OWNER, where every cause used to share 3 ("re-run"): a failing floor
+    # is 1 (fix the test or the code), a module that will not import 2, a cut 3 (entry 70).
+    return exit_code(
+        receipt_exit_causes(rec.proof_status, rec.functionally_complete, proof[0] if proof else None)
+    )
+
+
+def receipt_exit_causes(proof_status: str, functionally_complete: bool, conv) -> list[str]:
+    """Every cause behind a receipt's baseline standing, for the exit table (B-exit).
+
+    A valid baseline (the proof ``passed`` and is functionally complete) is ``clean``. A weak one takes the
+    causes of the converge it was taken over — the floor, a load failure, a cut, the gaps, an unverified
+    basis — without its line gaps, which do not bear on a receipt. A weak baseline none of those explains
+    is ``receipt_proof_not_passed`` (3): it can never read as clean."""
+    if proof_status == "passed" and functionally_complete:
+        return ["clean"]
+    causes = ["floor_failing"] if proof_status == "floor_failing" else []
+    if conv is not None:
+        causes += [
+            c for c in _converge_causes(conv) if c not in ("uncovered_line", "uncovered_line_unwitnessed")
+        ]
+    if exit_code(causes) == 0:
+        causes.append("receipt_proof_not_passed")
+    return list(dict.fromkeys(causes))
 
 
 def _run_diagnose(args, file, function) -> int:
@@ -12546,10 +12945,11 @@ def _run_diagnose(args, file, function) -> int:
         include_shaped=args.include_shaped,
         two_sign=args.two_sign,
     )
+    # A REPORTING verb (B-exit): it exits 0 over whatever it found, and the page names it.
     if args.json:
-        return _emit_json(asdict(scope), 0)
+        return _emit_causes(asdict(scope), ["reported"])
     print(_format_scope(scope, UniverseOptions.of(args)))
-    return 0
+    return _exit_for("reported")
 
 
 def _run_censor(args) -> int:
@@ -12727,7 +13127,8 @@ def _run_survey(args) -> int:
         scanned.append((path, findings))
 
     status = survey_scan_status(len(scanned), len(failed))
-    exit_code = 0 if status == "observed" else 2
+    causes = ["clean"] if status == "observed" else ["survey_unexamined"]
+    status_code = exit_code(causes)
     if args.json:
         return _emit_json(
             {
@@ -12752,7 +13153,8 @@ def _run_survey(args) -> int:
                     for path, findings in scanned
                 ],
             },
-            exit_code,
+            status_code,
+            causes,
         )
 
     single = len(scanned) == 1
@@ -12770,7 +13172,7 @@ def _run_survey(args) -> int:
         ]
     blocks.extend(f"{f['path']} — UNEXAMINED: {f['reason']}" for f in failed)
     print("\n".join(blocks).rstrip())
-    return exit_code
+    return status_code
 
 
 def _run_extract(args, file, function) -> int:
@@ -12784,21 +13186,21 @@ def _run_extract(args, file, function) -> int:
         proposal = extract_proposal(source, function)
     except LookupError as exc:
         if args.json:
-            return _emit_json({"kind": "extract", "error": str(exc)}, 2)
+            return _emit_causes({"kind": "extract", "error": str(exc)}, ["target_not_found"])
         print(f"{file} — extract: {exc}")
-        return 2
+        return _exit_for("target_not_found")
     except (OSError, UnicodeError) as exc:
-        # A file we cannot read / parse is a precondition problem (exit 2), STATED not raised — extract
-        # is advisory and always ends with a clean message, never a traceback (Finding D).
+        # A file we cannot read / parse is the world's (2), STATED not raised — extract is advisory and
+        # always ends with a clean message, never a traceback (Finding D).
         if args.json:
-            return _emit_json({"kind": "extract", "error": f"unreadable: {exc}"}, 2)
+            return _emit_causes({"kind": "extract", "error": f"unreadable: {exc}"}, ["target_not_found"])
         print(f"{file} — extract: could not read the file ({exc})")
-        return 2
+        return _exit_for("target_not_found")
     except SyntaxError as exc:
         if args.json:
-            return _emit_json({"kind": "extract", "error": f"unparseable: {exc}"}, 2)
+            return _emit_causes({"kind": "extract", "error": f"unparseable: {exc}"}, ["target_unparseable"])
         print(f"{file} — extract: could not parse the file ({exc})")
-        return 2
+        return _exit_for("target_unparseable")
 
     if args.json:
         payload: dict = {
@@ -12946,12 +13348,13 @@ def _run_regime(args) -> int:
                 "applied": list(applied),
                 "decision": _decision_payload(_regime_decision(regime, plan, args.target, outcome)),
             },
-            2 if regime.conflicts else 0,
+            exit_code(["regime_conflict" if regime.conflicts else "clean"]),
+            ["regime_conflict" if regime.conflicts else "clean"],
         )
     print(_format_regime(regime, plan, applied, args.target))
-    # A conflict is the answer, not a crash: exit 2 so a script can gate on it, the same
-    # code every other command returns when it refuses for the same reason.
-    return 2 if regime.conflicts else 0
+    # A conflict is the answer, not a crash: the world's code (B-exit) so a script can gate on it, the
+    # same code every other command returns when it refuses for the same reason.
+    return exit_code(["regime_conflict" if regime.conflicts else "clean"])
 
 
 def _confirm_prune(root: str) -> bool:
@@ -13482,7 +13885,8 @@ def _run_doctor(args) -> int:
                 },
                 "mix": mix_product(mix_green, mix_red, mix_yellow),
             },
-            2 if live else 0,
+            exit_code(["setup_fault" if live else "clean"]),
+            ["setup_fault" if live else "clean"],
         )
     lines.append(
         "exit 2 — a setup fault is live; fix it before trusting any verdict from this repo"
@@ -13490,7 +13894,7 @@ def _run_doctor(args) -> int:
         else "exit 0 — no setup damage found in what was read (this is not a certificate)"
     )
     print("\n".join(lines))
-    return 2 if live else 0
+    return exit_code(["setup_fault" if live else "clean"])
 
 
 # The verbs the signpost decorates. Every one is YELLOW in `COMMAND_HERB` and none resolves the
@@ -13601,7 +14005,23 @@ def _run(args) -> int:
     if args.command in _SIGNPOSTED:
         root = os.path.abspath(getattr(args, "project_root", ".") or ".")
         rows = _signpost_rows(args.command, root, _signpost_target(args, root))
-        if rows and not getattr(args, "json", False):
+        if rows and getattr(args, "json", False):
+            # BOTH channels (B-exit): a setup fault on a signposted verb is the world's 2 under --json too.
+            # The verdict is withheld here exactly as on the page, so `--json` never hides the fault behind a
+            # payload measured through it; the payload names it, and `detective doctor --json` carries the
+            # structured green facts.
+            return _emit_causes(
+                {
+                    "verdict": "REFUSED",
+                    "reason": "setup_fault",
+                    "command": args.command,
+                    "detail": "a setup fault is live, so this verdict is withheld: `detective doctor --json` "
+                    "carries its facts and its repair",
+                    "next": ["detective", "doctor", "--json"],
+                },
+                ["setup_fault"],
+            )
+        if rows:
             print("\n".join(rows))
             # WITHHOLD, not merely precede (founder ruling 2026-09-09 — DOCTOR.md §4's literal
             # reading). A taste verdict measured THROUGH a live setup fault is a measurement of the
@@ -13610,10 +14030,7 @@ def _run(args) -> int:
             # documented "your world is wrong — fix that, not the code", the same code doctor
             # returns for the same finding, so a caller branching on it sees one answer from both.
             #
-            # The MACHINE channel is exempt above and deliberately: `--json` is a parsed contract,
-            # and a consumer gets its green facts from `detective doctor`'s structured surface
-            # rather than from a verb silently returning a different shape.
-            return 2
+            return _exit_for("setup_fault")
 
     # Dispatched BEFORE `_split_target`: each of these takes an optional target, a bare path, or no
     # target at all, so none may fall into the `file::func` separator menu a required target gets.

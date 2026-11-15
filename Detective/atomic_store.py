@@ -193,6 +193,32 @@ def read_json_store(path: str | os.PathLike[str]) -> tuple[dict[str, Any], str, 
     return {}, found, True
 
 
+def store_probe(path: str | os.PathLike[str]) -> str:
+    """:func:`store_write_disposition`'s code for a store AS IT IS NOW, without writing it or setting
+    anything aside (B-exit).
+
+    A verb whose request is refused for another reason (``flag`` with an unknown mutant id) must still
+    name a store it could not have used: every cause present is computed before the exit is chosen, and
+    the world's ``2`` outranks the refusal's ``1``. Reading the store with :func:`read_json_store` would
+    move a corrupt file aside as a side effect of a request that records nothing, so this only LOOKS:
+    a corrupt store is ``write`` when its directory would let the write set it aside, else
+    ``refuse_unmoved``."""
+    p = Path(path)
+    try:
+        text = p.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return store_write_disposition(STORE_ABSENT, False)
+    except OSError:
+        return store_write_disposition(STORE_UNREADABLE, False)
+    try:
+        raw = json.loads(text)
+        parsed = True
+    except ValueError:
+        raw, parsed = None, False
+    found = store_read_disposition(True, True, parsed, isinstance(raw, dict))
+    return store_write_disposition(found, found == STORE_CORRUPT and os.access(p.parent, os.W_OK))
+
+
 def write_json_store(
     path: str | os.PathLike[str],
     payload: dict[str, Any],

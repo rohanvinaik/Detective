@@ -692,7 +692,7 @@ def decompose_outcome(
       "proposed"               a dry run: advisory, never a gate.
       "preservation_unproven"  `--apply`, and the proof is not functionally complete. The remedy is
                                to SUPPLY THE RESIDUAL `--input` — a different instruction from
-                               `proof_cut`, and the two share exit 3.
+                               `proof_cut`, and since B-exit a different code (1, not 3).
       "blocked_unsafe"         `--apply`, proof complete, and a block could not be safely extracted.
                                A determined refusal the caller asked for and did not get.
       "already_atomic"         `--apply` with nothing to extract. A clean no-op, and NOT the same
@@ -715,19 +715,6 @@ def decompose_outcome(
     return "already_atomic"
 
 
-# The four-valued contract, keyed by the named outcome above. A dict rather than a second ladder:
-# two ladders over one set of facts is the sibling drift every repair in CORRECTNESS_REPAIRS turned
-# out to be, and a missing key here is a KeyError at the call site rather than a silent wrong code.
-_DECOMPOSE_EXIT: dict[str, int] = {
-    "proof_cut": 3,
-    "applied": 0,
-    "proposed": 0,
-    "preservation_unproven": 3,
-    "blocked_unsafe": 1,
-    "already_atomic": 0,
-}
-
-
 def decompose_exit(
     apply_requested: bool,
     applied: int,
@@ -735,36 +722,22 @@ def decompose_exit(
     budget_exhausted: bool,
     unsafe: int,
 ) -> int:
-    """The ``detective decompose`` exit code on the four-valued contract (CLI ``_EXIT_CODES``; pure —
-    pinned). Decompose has no single verdict — its outcome is structural — and the prior code returned
-    ``3 if budget_exhausted else 0``, which mapped a REFUSAL (an ``--apply`` whose proof could not
-    establish preservation) to a clean ``0``: the tool reported success for a decomposition it declined.
-    Each outcome is a distinct epistemic state a ``--json`` / CI consumer must tell apart:
+    """The ``detective decompose`` exit code for its named outcome alone (B-exit; pure — pinned).
 
-      * ``3`` — a CUT proof (``budget_exhausted``): the proof converge did not finish within the wall;
-        re-run.
-      * ``0`` — a decomposition was proven and applied (``applied > 0``); OR a dry-run PROPOSAL (no
-        ``--apply``), which is advisory and never a gate; OR ``--apply`` with nothing to extract
-        (already atomic): a clean no-op.
-      * ``3`` — ``--apply`` requested but the proof is NOT functionally-complete: preservation could not
-        be established, and the residual names an ``--input`` to supply, so this is an invalid
-        measurement to re-run, NOT a clean pass. (The collapse this fixes.)
-      * ``1`` — ``--apply`` requested, the proof complete, yet a block could not be safely extracted
-        (``unsafe > 0``): a determined refusal the caller asked for and did not get.
+    The outcome IS the cause (`decompose_outcome`), and its code is the exit table's
+    (`exits.EXIT_TABLE`), never a map kept here: ``proof_cut`` is ``3`` (re-run), ``preservation_unproven``
+    ``1`` (supply the residual ``--input`` — the reader's remedy, so the two that shared ``3`` with
+    opposite remedies no longer collide; entries 116, 150), ``blocked_unsafe`` ``1``, and ``applied`` /
+    ``proposed`` / ``already_atomic`` ``0``, named. `_run_decompose` adds the PROOF's own causes under
+    ``--apply`` (a stale or cut proof, a load failure) and asks the table over all of them.
 
-    Order is load-bearing: ``budget_exhausted`` outranks all (a cut proves nothing); an applied
-    extraction is clean regardless of dry-run; only then does an unfulfilled ``--apply`` split on
-    proof-completeness and unsafe blocks.
-
-    THE ORDER NOW LIVES IN :func:`decompose_outcome`, which this consumes. It used to live here as a
-    second copy of that ladder, and two ladders over one set of facts is the sibling drift every
-    repair in ``CORRECTNESS_REPAIRS_2026-09-08.md`` turned out to be an instance of — they agreed
-    only because nothing had edited one of them yet. Behaviour is byte-identical; the mapping below
-    is the same six-to-three collapse, written down instead of re-derived.
+    Order is load-bearing and lives in :func:`decompose_outcome`: ``budget_exhausted`` outranks all (a
+    cut proves nothing); an applied extraction is clean regardless of dry-run; only then does an
+    unfulfilled ``--apply`` split on proof-completeness and unsafe blocks.
     """
-    return _DECOMPOSE_EXIT[
-        decompose_outcome(apply_requested, applied, proof_complete, budget_exhausted, unsafe)
-    ]
+    from .exits import exit_code
+
+    return exit_code([decompose_outcome(apply_requested, applied, proof_complete, budget_exhausted, unsafe)])
 
 
 def preservation_admissible(

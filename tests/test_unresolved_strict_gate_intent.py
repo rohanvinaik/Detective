@@ -166,8 +166,12 @@ def test_a_prevented_write_fails_the_strict_gate_and_is_warned_as_repairable(tmp
     assert any(
         reason == "write_outside_authority" and standing == "repairable" for _m, reason, standing in named
     )
-    assert strict.returncode == 2, "a repairable cause the run could not measure must fail the strict gate"
+    # B-exit, held for B-write: the ruled 2 ("a test writing outside its authority") applies only once B-write
+    # attributes the write to the TEST; grounding (LEDGER 0.9) measured that attribution false. Until then the
+    # measurement cannot be trusted: 3 (was 2), never the world's 2, which would be a false cause.
+    assert strict.returncode == 3, "a cause the run could not measure must fail the strict gate"
     plain = _detective(tmp_path, "audit", "store.py::save", "--check")
-    assert plain.returncode == 0, "no specification gap, so the plain ratchet stays green: " + plain.stderr
+    # plain --check and --check-strict read the same table, so the plain ratchet is 3 too (was 0).
+    assert plain.returncode == 3, "the same cause gates both ratchets alike: " + plain.stderr
     warning = plain.stderr.split("⚠ measurement incomplete", 1)[-1]
     assert "reached no verdict for a cause you can repair" in warning, plain.stderr

@@ -79,13 +79,15 @@ def test_a_typed_refusal_is_recorded_even_though_it_leaves_via_SystemExit(repo) 
     assert rows[0]["refusal"] == "target_not_found"
 
 
-def test_an_unbound_exit_code_is_null_rather_than_invented(repo) -> None:
-    """Where the exception path leaves `code` unbound the entry records `exit: null`. A fabricated
-    0 or 1 there would be a fact about the run that nobody measured — the shape this whole project
-    exists to refuse."""
-    with pytest.raises(SystemExit):
+def test_a_refusal_records_the_code_it_left_with(repo) -> None:
+    """A fabricated 0 or 1 would be a fact about the run that nobody measured — the shape this whole
+    project exists to refuse. Since B-exit the refusal's code IS measured: the target that does not
+    exist is the world's `target_not_found`, and the process leaves with the table's 2, so the ledger
+    records that 2 (it used to record `exit: null`, the code being unbound on the exception path)."""
+    with pytest.raises(SystemExit) as info:
         main(["diagnose", "m.py::nope", "--project-root", str(repo)])
-    assert _rows(repo)[0]["exit"] is None
+    assert info.value.code == 2
+    assert _rows(repo)[0]["exit"] == 2
 
 
 def test_the_refusal_and_the_verb_are_both_kept(repo) -> None:

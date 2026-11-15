@@ -147,7 +147,11 @@ def test_json_form_carries_the_rows_and_the_exit_field(tmp_path, capsys) -> None
     code = main(["plan", str(root / "pkg"), "--project-root", str(root), "--json"])
     payload = json.loads(capsys.readouterr().out)
     assert code == 0
-    assert payload["kind"] == "plan" and payload["exit_code"] == 0 and payload["exit_meaning"] == "clean"
+    assert (
+        payload["kind"] == "plan"
+        and payload["exit_code"] == 0
+        and payload["exit_meaning"] == "clean_or_cause_named"
+    )  # B-exit
     assert payload["verdicts"]["CONSTRUCTIVE"] == 1 and payload["clean"]["clean"] == 1
     assert {r["region"] for r in payload["excluded"]} == {
         "pkg/smelly.py::dedupe_many",

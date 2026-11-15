@@ -109,11 +109,33 @@ BY_DESIGN: dict[str, str] = {
         "only a failing test runs."
     ),
     "audit.unresolved_gate_standing @ cli._run_audit": (
-        "The partition IS the decision (#80, founder's ruling 2026-10-25): `repairable` and `unknown` "
-        "fail `--check-strict`, `budget_floor`, `machine_bound` and `memory_floor` never do, and those two "
-        "halves are the only distinction the gate makes. No code is lost: every unresolved mutant's own "
-        "standing is forwarded verbatim into the gate's `--json` (`unmeasured.unresolved_mutants[*][2]`), "
-        "so a pipeline reads all five."
+        "Since B-exit the partition decides only the gate's `measurement_incomplete` payload field and "
+        "the warning that names it (`repairable` and `unknown` count, the other three do not); the EXIT "
+        "is the table's, over the cut reason each disposition earns (`audit.audit_exit_causes`). No code "
+        "is lost: every unresolved mutant's own standing is forwarded verbatim into the gate's `--json` "
+        "(`unmeasured.unresolved_mutants[*][2]`), so a pipeline reads all five."
+    ),
+    "validity.classification_standing @ audit.audit_exit_causes": (
+        "The exit table asks one question of it (B-exit, the unwitnessed row 'an uncovered line under a "
+        "cut'): is a RUN-LEVEL cut present (`blocked`), so that an open line may be the cut rather than a "
+        "hole. `classify` and `classify_beside_unresolved` both mean no run-level cut; the per-mutant "
+        "reasons beside the latter are causes in their own right, each carried by its own table row."
+    ),
+    "validity.measurement_cut_kind @ converge.certificate_standing": (
+        "B-exit asks one question of it here: is every cut reason a REACH GAP (`reach_gap`), so the "
+        "measurement is sound and the suite lacks a test that calls the function — the standing is then "
+        "`incomplete`. `repair` and `none` both keep the refusal: `repair` is a measurement to fix, and "
+        "`none` cannot reach this branch with a reason to name (an unadmitted measurement with no reason is "
+        "`engine_refused_unspecified`'s case, an ungateable standing either way)."
+    ),
+    "validity.measurement_cut_kind @ cli._final_banner_status": (
+        "The same single question `certificate_standing` asks (B-exit), so the FINAL banner agrees with the "
+        "standing: a `reach_gap` falls through to the Incomplete line; `repair` and `none` keep UNGATEABLE."
+    ),
+    "validity.classification_standing @ cli._converge_gap_causes": (
+        "The same single question as `audit.audit_exit_causes` asks (B-exit): is a run-level cut present "
+        "(`blocked`), so an open line is unwitnessed. The per-mutant reasons `classify_beside_unresolved` "
+        "stands for are carried as causes of their own by `converge_exit_causes`."
     ),
     "audit.baseline_failure_disposition @ audit.function_errored_tests": (
         "One half of a partition. `function_errored_tests` collects the `errored` code and its sibling "

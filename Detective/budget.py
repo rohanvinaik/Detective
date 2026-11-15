@@ -187,16 +187,21 @@ def ladder_kinds(annotations: tuple[str, ...]) -> tuple[str, ...] | None:
     return tuple(kinds)
 
 
-def budget_exit(verify_exit: int, disposition: str) -> int:
-    """`verify-rewrite --budget`'s exit (§14.7 — pure, pinned): the verify verdict's own code stands —
-    a determined negative (1) or a precondition (2) outranks anything the budget read has to say —
-    EXCEPT that a PRESERVED verdict (0) whose paired read could not measure (``"unmeasurable"``)
-    exits ``3``: cannot-determine must never render as determined (founder ruling 2026-09-05).
-    ``inadmissible`` under a 0 cannot occur (the gate said preserved), and if it ever did the 0
-    would stand: the gate owns validity, the budget is only ever the payoff."""
-    if verify_exit == 0 and disposition == "unmeasurable":
-        return 3
-    return verify_exit
+def budget_exit_cause(verdict: str, disposition: str) -> str:
+    """The cause `verify-rewrite --budget`'s paired read adds to the verb's exit (§14.7, B-exit — pure):
+    ``budget_unmeasurable`` when the gate said PRESERVED and the paired read could not measure
+    (``"unmeasurable"``), else ``""``.
+
+    It replaced `budget_exit`, which moved a PRESERVED ``0`` to ``3``. Both rulings agree an unmeasurable
+    payoff must never render as determined (founder, 2026-09-05); B-exit (founder, 2026-11-14, entry 136)
+    rules WHICH non-zero: an instrument limit no re-run changes is a typed refusal of the budget claim,
+    ``1``, while the PRESERVED verdict stays clean in the record (DETERMINISTIC_SICP §7's two-ledger rule).
+    Under any other verdict the gate owns validity and the payoff is moot (``inadmissible``), so no cause
+    is added: the verdict's own cause decides.
+    """
+    if verdict == "PRESERVED" and disposition == "unmeasurable":
+        return "budget_unmeasurable"
+    return ""
 
 
 @dataclass(frozen=True)

@@ -14,7 +14,7 @@ Two independent checks a new leak cannot slip past both of:
    that ``exit_code`` equals the process exit status. This is the surface a consumer sees, so it cannot
    drift from the contract.
 
-``exit_code_meaning`` (the pure label map) is converge-pinned in its own synth suite; this fixes the
+``exits.exit_meaning`` (the pure label map, B-exit) is converge-pinned in its own synth suite; this fixes the
 wiring the pin cannot: that every verb consumes it.
 """
 
@@ -26,7 +26,7 @@ import subprocess
 import sys
 
 import Detective
-from Detective.cli import exit_code_meaning
+from Detective.exits import exit_meaning as exit_code_meaning
 
 with open(Detective.cli.__file__) as _fh:  # type: ignore[attr-defined]
     _CLI = ast.parse(_fh.read())
@@ -73,8 +73,9 @@ def test_no_run_handler_emits_raw_json() -> None:
 
 
 def test_exit_code_meaning_is_total_over_the_contract() -> None:
-    # the four codes _EXIT_CODES documents, plus the named fallback
-    assert exit_code_meaning(0) == "clean"
+    # the four codes _EXIT_CODES documents, plus the named fallback. B-exit (design.md §6: "`0` reads 'clean,
+    # or the cause named', never 'clean' over a named condition"): the 0 label derives from the table.
+    assert exit_code_meaning(0) == "clean_or_cause_named"
     assert exit_code_meaning(1) == "gap_or_refusal"
     assert exit_code_meaning(2) == "conflict_or_precondition"
     assert exit_code_meaning(3) == "invalid_measurement_rerun"
