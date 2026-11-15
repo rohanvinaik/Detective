@@ -71,10 +71,12 @@ def test_format_scope_core_lines_exact():
         "─" * 78 + "\n"
         "m::f — diagnose · 10 behaviours · 8 pinned · 2 unpinned\n"
         "\n"
-        # #40: value-pinned and run-only are TWO rows — a crash/timeout kill proves the code runs,
-        # not what it returns, so it never sits under the checked "pinned" gutter.
-        "  ✓ value-pinned       6 pin the RETURN VALUE\n"
-        "  · run-only           2 crash/timeout detection(s) — return value still unspecified\n"
+        # #40: value-pinned and the crash class are TWO rows — a crash kill proves the code runs
+        # differently, not what it returns, so it never sits under the checked "pinned" gutter.
+        # B-classes: the value row reads the header's count (8, one derivation), and the crash row is
+        # named by the founder's term, never "run-only".
+        "  ✓ value-pinned       8 pin the RETURN VALUE\n"
+        "  · crash class        2 crash kill(s) — executed differently; return value still unspecified\n"
         "  ✗ unpinned           2 · —\n"
         "  · shape              cohesive and structurally one piece\n"
         "\n"
@@ -87,8 +89,12 @@ def test_format_scope_core_lines_exact():
 
 
 def test_format_scope_names_inert_freedom_when_present():
+    # B-classes: Wesker's `total_equivalent` is PROVEN only (a bytecode-identity warrant); its probe and
+    # Form B results are counted apart, as candidates. So this row names a proof, never a candidate.
     out = _format_scope(_scope(inert=3))
-    assert "3 — no test could ever tell the difference" in out
+    assert "· proven-equiv" in out
+    assert "3 — bytecode-identical to the original (proven equivalent; no test can tell)" in out
+    assert "candidate" not in out.split("· proven-equiv")[1].splitlines()[0]
 
 
 def test_format_scope_shows_warning():

@@ -89,7 +89,7 @@ EXIT_TABLE: dict[str, tuple[str, str, str]] = {
     "flag_unknown_mutant": (WITNESSED_GAP, _B, ""),
     "flag_unscored_mutant": (WITNESSED_GAP, _B, ""),
     "flag_distinguished_mutant": (WITNESSED_GAP, _B, ""),
-    "flag_not_candidate": (WITNESSED_GAP, _B, ""),  # diverged / timed out: never an equivalence
+    "flag_not_candidate": (WITNESSED_GAP, _B, ""),  # diverged / timed out / identical: never a candidate
     "flag_line_unknown": (WITNESSED_GAP, _NR, ""),  # flag-line: no record at that line, or not a statement
     "rewrite_changed": (WITNESSED_GAP, _B, ""),
     "rewrite_unreviewed": (WITNESSED_GAP, _B, ""),
@@ -166,6 +166,10 @@ EXIT_TABLE: dict[str, tuple[str, str, str]] = {
     "budget_unmeasurable": (UNWITNESSED_GAP, _NR, ""),  # verify-rewrite --budget payoff (entry 136)
     "preservation_unproven": (UNWITNESSED_GAP, _NR, ""),  # decompose --apply: supply the residual --input
     "candidate_unflagged_strict": (UNWITNESSED_GAP, _NR, ""),  # --check-strict only
+    # flag (B-classes): no verdict establishes that nothing distinguishes the mutant — classification failed,
+    # the search could not run on it, or a fact this build does not recognise. An absence, so refused here,
+    # never admitted by default (entry 54)
+    "flag_unclassified_mutant": (UNWITNESSED_GAP, "B-classes (rank not ruled)", ""),
     # --check-strict only: a stale-return candidate is unflagged too, and `flag` is never offered for it
     "history_unflagged_strict": (UNWITNESSED_GAP, _NR, ""),
     "mutant_not_entered_not_reached": (UNWITNESSED_GAP, _NR, ""),  # no test calls it (a reach gap)

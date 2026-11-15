@@ -291,7 +291,8 @@ def test_crash_only_verdict_says_what_it_actually_is():
     v = classify_survivor("M3", "BOUNDARY", "- <=\n+ >=", _double, _raises_on_anything, [(3,)])
     # Not "equivalent-candidate": an input DOES distinguish it, by crash. The word has to carry
     # that, because the word is what a reader acts on.
-    assert v.label == "value-equivalent (crash-only-distinguishable)"
+    # B-classes: the founder's term, "crash class" — never named "equivalent".
+    assert v.label == "crash class"
 
 
 def test_a_killable_mutant_is_never_labelled_crash_only():

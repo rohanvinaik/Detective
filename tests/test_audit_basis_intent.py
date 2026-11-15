@@ -10,33 +10,30 @@ killable open obligation.
 
 from __future__ import annotations
 
-from types import SimpleNamespace
-
 from _support import make_pr
 
 from Detective import audit as audit_mod
 from Detective.audit import audit_suite
+from Detective.equivalence import MutantVerdict, SurvivorReport
 
 
 def _verdict(mutant_id, *, crash_only):
-    return SimpleNamespace(mutant_id=mutant_id, crash_only=crash_only, killable=False)
+    return MutantVerdict(
+        mutant_id=mutant_id,
+        category="VALUE",
+        diff_summary="",
+        killable=False,
+        witness=None,
+        searched=1,
+        crash_only=crash_only,
+    )
 
 
 def _report(equivalent):
-    return SimpleNamespace(
-        inputs_expressible=True,
-        killable=(),
-        manual_equivalent=(),
-        authored_fence=(),  # Q8: the real SurvivorReport carries this; the double must too
-        equivalent=tuple(equivalent),
-        unclassified=(),
-        load_failed=False,  # #95: read directly; the real SurvivorReport declares it
-        # B-faults (#95): read directly too, each declared by the real SurvivorReport
-        routing_error="",
-        write_refused_records=(),
-        step_budget_divergent=(),
-        contradicted_flags=(),  # read directly too (D#110); the real SurvivorReport declares it
-    )
+    # A real SurvivorReport (B-classes): audit reads its named classes (`candidate_equivalent`,
+    # `crash_class`, `proven_equivalent`), which a hand-built double carrying only `.equivalent` lacked —
+    # it reached the classification fallback with the old counts left set.
+    return SurvivorReport(verdicts=tuple(equivalent), unclassified=(), inputs_expressible=True)
 
 
 def test_audit_basis_reads_complete_when_every_survivor_is_candidate_equivalent(monkeypatch, tmp_path):
@@ -75,5 +72,5 @@ def test_a_crash_only_survivor_is_a_modulo_residual_not_a_gap(monkeypatch, tmp_p
         lambda *a, **k: _report([_verdict("m1", crash_only=False), _verdict("m2", crash_only=True)]),
     )
     a = audit_suite("mod.py", "f", str(tmp_path))
-    assert a.crash_only_equivalent == 1
+    assert a.crash_class == 1  # B-classes: the crash class's own term
     assert a.function_basis.action == "complete"

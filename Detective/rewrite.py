@@ -215,6 +215,25 @@ class RewriteVerification:
         return json.dumps(asdict(self), indent=2, default=str)
 
 
+def residual_abstentions(
+    unclassified: list[str], candidate_ids: list[str], crash_class_ids: list[str]
+) -> list[str]:
+    """The residual survivors that withhold PRESERVED, each named by what it is (B-classes, pure — pinned).
+
+    A PRESERVED verdict claims the rewrite keeps every pinned value, so every survivor whose value no
+    proof pins abstains, by id: an UNCLASSIFIED one (the search could not run on it), an unresolved
+    CANDIDATE-equivalent (KNOWABILITY §10: a certificate modulo it is conditional on its equivalence),
+    and — since B-classes — the CRASH CLASS (NEGATIVE_SPECIFICATION Def. 1.4: a crash pins only that the
+    mutant executed differently, never what it computes). A PROVEN equivalence (identical to the
+    original) is not a condition and never abstains. Order: unclassified, candidates, crash class.
+    """
+    return (
+        [f"unclassified:{u}" for u in unclassified]
+        + [f"candidate-equivalent:{m}" for m in candidate_ids]
+        + [f"crash-class:{m}" for m in crash_class_ids]
+    )
+
+
 def rewrite_verdict(
     receipt_valid: bool,
     classification_ran: bool,
@@ -922,11 +941,16 @@ def verify_rewrite(
                 abstentions.append(f"{verdict.mutant_id} @ {w.args!r}")
             elif old_out != new_out:
                 differences.append(f"{w.args!r}: old={old_out} new={new_out}")
-        # Survivors the search could not classify, and mutants no input distinguished, are behaviours
-        # the old proof did not pin and this run could not resolve — they must forbid PRESERVED, not
-        # be silently ignored (they were). Fold both into abstentions (absence of a resolving witness).
-        abstentions.extend(f"unclassified:{u}" for u in report.unclassified)
-        abstentions.extend(f"candidate-equivalent:{v.mutant_id}" for v in report.candidate_equivalent)
+        # Survivors the search could not classify, mutants no input distinguished, and the crash class
+        # are behaviours the old proof did not pin and this run could not resolve — they must forbid
+        # PRESERVED, not be silently ignored (they were). `residual_abstentions` names each.
+        abstentions.extend(
+            residual_abstentions(
+                list(report.unclassified),
+                [v.mutant_id for v in report.candidate_equivalent],
+                [v.mutant_id for v in report.crash_class],
+            )
+        )
 
     # SOUNDNESS GATES (issue #37, reopened): PRESERVED is impossible unless the baseline itself was a
     # complete, green-verified proof (else replaying its obligations proves nothing), and unless the

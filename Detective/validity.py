@@ -406,6 +406,22 @@ def unresolved_mutant_records(unscored_records: Iterable[object]) -> tuple[tuple
     )
 
 
+def denominator_standing(scored: int) -> str:
+    """Whether a rate over the scored mutants is a rate at all (B-classes, pure — pinned).
+
+    The empty denominator had five spellings in Detective: audit's ``kill_pct`` read ``100.0``, its
+    headline ``nothing_measured``, converge's printed score ``n/a``, ``ConvergeResult.mutation_score``
+    ``1.0``, and converge's progress line ``none_scored``. Two of them rendered absence as the BEST value
+    a rate can take. This is the one derivation every one of them now reads, and ``none_scored`` (entry 67)
+    is its one spelling (CD §9.5, §9.8: a number over nothing measured is not a measurement).
+
+      "none_scored"  no mutant reached a verdict (``scored`` is 0, or a negative count no run produces):
+                     there is no rate, and no reader may print one
+      "scored"       at least one mutant was scored: the rate over them is a rate
+    """
+    return "scored" if scored > 0 else "none_scored"
+
+
 def classification_standing(cut_reasons: list[str]) -> str:
     """Whether the survivors of a measurement may be classified (Detective #80/#126, pure — pinned).
 

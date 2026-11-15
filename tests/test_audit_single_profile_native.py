@@ -59,6 +59,7 @@ def test_a_partition_mismatch_is_a_typed_error_not_a_bare_assertion(tmp_path, mo
     # Force the defensive branch: the reuse makes divergence impossible, so drive the mismatch
     # directly and assert it surfaces as the TYPED AuditAccountingError (which the CLI renders
     # cleanly), never a raw AssertionError.
-    monkeypatch.setattr(audit_mod, "audit_partition_sums", lambda *a: False)
+    # The partition takes its B-classes terms (`crash_class`, `proven_equivalent`) by keyword.
+    monkeypatch.setattr(audit_mod, "audit_partition_sums", lambda *a, **k: False)
     with pytest.raises(AuditAccountingError):
         audit_suite("m.py", "f", str(tmp_path))

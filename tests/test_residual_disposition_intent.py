@@ -11,7 +11,7 @@ Extended (§6, the expressibility boundary; Def. 1.4 RIP) with the two negative-
 search already computes and used to discard: ``inputs_expressible`` (False ⇒ a domain-object function,
 no ``--input`` differentiates → a ``fixture_residual``, never a flag — the serialize_rule case) and
 ``reached`` (False ⇒ the mutation never executed, a Reachability failure, so a reaching ``--input``
-exists the search did not construct → ``structural_residual``). ``genuine_equivalent`` is now minted
+exists the search did not construct → ``structural_residual``). ``candidate_equivalent`` is now minted
 only when the mutation was REACHED over EXPRESSIBLE inputs — the RIP condition a flag-safe equivalence
 requires. Defaults are the flag-safe identity, so prior 3-arg callers keep their exact behaviour.
 """
@@ -36,10 +36,10 @@ def test_crash_only_is_value_residual_before_the_structural_gate():
 
 def test_a_true_candidate_equivalent_splits_only_on_the_structural_gate():
     # No input found: deep_structural ⇒ likely killable (structural_residual, never flag); flat ⇒
-    # flag-safe (genuine_equivalent). An unknown/absent shape is treated as flag-safe, not structural.
+    # flag-safe (candidate_equivalent). An unknown/absent shape is treated as flag-safe, not structural.
     assert residual_disposition(False, False, "deep_structural") == "structural_residual"
-    assert residual_disposition(False, False, "flat") == "genuine_equivalent"
-    assert residual_disposition(False, False, "") == "genuine_equivalent"
+    assert residual_disposition(False, False, "flat") == "candidate_equivalent"
+    assert residual_disposition(False, False, "") == "candidate_equivalent"
 
 
 def test_structural_residual_handback_never_asks_for_an_inexpressible_input():
@@ -77,7 +77,7 @@ def test_genuine_equivalent_requires_reached_and_expressible():
     # is no longer flag-safe (fixture_residual / structural_residual above).
     assert (
         residual_disposition(False, False, "flat", reached=True, inputs_expressible=True)
-        == "genuine_equivalent"
+        == "candidate_equivalent"
     )
 
 
@@ -85,5 +85,5 @@ def test_defaults_are_the_flag_safe_identity_preserving_prior_behaviour():
     # A 3-arg caller (deep_structure_caveat, the pre-existing golden) supplies neither new signal and
     # keeps the prior deep_structural/flat behaviour exactly — the change is additive.
     assert residual_disposition(False, False, "deep_structural") == "structural_residual"
-    assert residual_disposition(False, False, "flat") == "genuine_equivalent"
-    assert residual_disposition(False, False, "") == "genuine_equivalent"
+    assert residual_disposition(False, False, "flat") == "candidate_equivalent"
+    assert residual_disposition(False, False, "") == "candidate_equivalent"

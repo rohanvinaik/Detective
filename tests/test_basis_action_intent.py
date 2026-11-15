@@ -29,21 +29,21 @@ def test_a_cut_search_is_unresolved_never_a_gap():
 
 
 def test_a_killable_survivor_is_an_open_obligation():
-    assert has_open_obligations(surviving_mutants=1, candidate_equivalents=0, uncovered_lines=0) is True
+    assert has_open_obligations(value_survivors=1, settled_survivors=0, uncovered_lines=0) is True
 
 
 def test_an_uncovered_line_is_an_open_obligation():
-    assert has_open_obligations(surviving_mutants=0, candidate_equivalents=0, uncovered_lines=1) is True
+    assert has_open_obligations(value_survivors=0, settled_survivors=0, uncovered_lines=1) is True
 
 
 def test_a_candidate_equivalent_is_not_an_open_obligation():
     # survived == equivalent: the only survivors are undecidable equivalents — NOT a gap.
-    assert has_open_obligations(surviving_mutants=3, candidate_equivalents=3, uncovered_lines=0) is False
+    assert has_open_obligations(value_survivors=3, settled_survivors=3, uncovered_lines=0) is False
 
 
 def test_more_survivors_than_equivalents_is_open_the_extra_is_killable():
-    assert has_open_obligations(surviving_mutants=4, candidate_equivalents=3, uncovered_lines=0) is True
+    assert has_open_obligations(value_survivors=4, settled_survivors=3, uncovered_lines=0) is True
 
 
 def test_nothing_open_is_false():
-    assert has_open_obligations(surviving_mutants=0, candidate_equivalents=0, uncovered_lines=0) is False
+    assert has_open_obligations(value_survivors=0, settled_survivors=0, uncovered_lines=0) is False

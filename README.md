@@ -109,7 +109,7 @@ On real code the leftovers are the interesting part, and there are three kinds. 
 ```
   ✗ real gaps          2 killable mutant(s) no test kills
   · unproven-equiv     2 survivor(s) — the search found no distinguishing input
-  · crash-only-equiv   1 survivor(s) — detected by crash; no value pins them
+  · crash class        1 survivor(s) — detected by crash; no value pins them
 ```
 
 A real gap gets a test. A survivor that no input distinguishes is left alone and labelled, because whether it is truly equivalent is undecidable and the engine will not claim what it cannot establish. A mutant caught by a crash proves the code ran differently and proves nothing about what it computes, so it never counts toward specification. The formal argument for where that line falls is in this repository: a machine-checked account of what a mutation regime can determine about a function, and what must come from the author instead.

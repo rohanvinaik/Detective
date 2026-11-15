@@ -643,8 +643,8 @@ def _classes(page: str) -> dict[str, int]:
         words = line.split()
         if "unproven-equiv" in line and "survivor" in line or ("unproven-equiv" in line and "—" in line):
             counts["unproven"] = int(words[words.index("unproven-equiv") + 1])
-        elif "crash-only-equiv" in line:
-            counts["crash"] += int(words[words.index("crash-only-equiv") + 1])
+        elif "· crash class" in line:  # B-classes: the row's label (was `crash-only-equiv`)
+            counts["crash"] += int(words[words.index("class") + 1])
         elif ("real gaps" in line or "still killable" in line) and "killable" in line:
             counts["killable"] = int(next(w for w in words if w.isdigit()))
     return counts

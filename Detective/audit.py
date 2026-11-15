@@ -35,7 +35,7 @@ from typing import Any
 from Wesker.ci import walk_functions
 from Wesker.monitoring import MonitoringUnavailable
 
-from .engine import SUITE_DETECTION_KILLS, FunctionBasis, classify_survivors, function_basis, profile
+from .engine import FunctionBasis, classify_survivors, function_basis, profile
 from .line_flags import classify_missing_lines, load_line_flags
 from .minimize import (
     _obligations_by_test,
@@ -101,12 +101,15 @@ class SuiteAudit:
 
     function: str
     test_count: int
-    # `kill_pct` is a DETECTION rate: total_killed / universe, where total_killed counts BOTH value
-    # kills (a test pins the value) AND crash kills (a test crashes on the mutant). It is NOT the
-    # value-completeness — a crash-killed mutant is "killed" here but is a value-survivor in the
-    # classification below, which is why the two views legitimately differ (issue #55). `value_killed`
-    # (a defaulted field below) is the value-pinned count, so the value partition is derivable.
-    kill_pct: float
+    # `kill_pct` is a DETECTION rate: total_killed / universe, where total_killed counts assertion,
+    # exception AND crash kills — every kill reason Wesker records (a value kill pins the value; a crash
+    # kill only shows the mutant executed differently). It is NOT the value-completeness — a
+    # crash-killed mutant is "killed" here but is in the crash class below, which is why the two views
+    # legitimately differ (issue #55). `value_killed` (a defaulted field below) is the value-pinned count
+    # (assertion + exception), so the value partition is derivable. None when nothing was scored
+    # (`validity.denominator_standing` reads ``none_scored``, B-classes): a rate over an empty
+    # denominator is not a rate, and it read 100.0.
+    kill_pct: float | None
     # `mutant_complete` = every KILLABLE mutant killed AND no survivor left UNCLASSIFIED, i.e.
     # `not killable and not unclassified`. False when unclassified > 0 even with no killable gap,
     # because an unclassified survivor MAY be killable (honest uncertainty); the measurement is not
@@ -131,7 +134,11 @@ class SuiteAudit:
     # (it blocks `mutant_complete`), never an equivalent; exposed so `audit --json` explains an
     # incompleteness a fence, not a killable/unclassified survivor, caused.
     authored_fence: int = 0
-    candidate_equivalent: int = 0  # survivors with no distinguishing input found (UNPROVEN — flag to confirm)
+    # The UNRESOLVED candidate-equivalents (KNOWABILITY §10; B-classes): survivors no execution
+    # distinguishes and that are not identical to the original — UNPROVEN, flag to confirm. Its own term
+    # of the partition: the crash class (`crash_class`) and the proven equivalences (`proven_equivalent`)
+    # are never in it. The history-dependent ones are a subset (`history_dependent_ids`, B-history's).
+    candidate_equivalent: int = 0
     unclassified: int = 0  # survivors the search could not classify (may be killable OR equivalent)
     # How many of `unclassified` the search could not run because the function writes files AND nothing
     # in the suite detects (#105): the residual a test written under tmp_path closes, and the count
@@ -152,26 +159,30 @@ class SuiteAudit:
     # suite as it stands (#142): ``(test, code)``, ``remove`` for one it would delete. Empty when the
     # audit proposes no removal, or for a report built by something that did not resolve them.
     redundant_dispositions: tuple[tuple[str, str], ...] = ()
-    # The candidate-equivalents' actual ids. `flag` takes an id, so a count alone cannot
+    # The candidate-equivalents' actual ids (the candidates only: never a crash-class or an identical
+    # mutant's, B-classes). `flag` takes an id, so a count alone cannot
     # produce a runnable command: the report said "`flag <mutant_id>`" and left the reader to
     # go find one. The classifier already has them; keeping only `len()` is what made the
     # next action a placeholder instead of something to paste.
     candidate_equivalent_ids: tuple[str, ...] = ()
-    # How many of `candidate_equivalent` are crash-only-distinguishable — an input DOES
-    # distinguish them (the mutant raises where the original returns); what no input can do is
-    # pin them with a VALUE. A breakdown, NOT a separate population: `candidate_equivalent`
-    # still counts every equivalent, so the verdict string it feeds keeps its meaning. Split
-    # out only so a renderer stops saying "no input distinguishes them" about a class where
-    # that is false — which is what sent readers hunting for an input that cannot exist.
-    crash_only_equivalent: int = 0
-    # WHICH of `candidate_equivalent_ids` are crash-only (#71): an input distinguishes them, so the
-    # closing action never offers `flag` (an equivalence claim) for one. Defaulted — additive.
+    # The CRASH CLASS (NEGATIVE_SPECIFICATION Def. 1.4; B-classes): survivors an execution on record
+    # distinguishes by a crash (the mutant raises where the original returns: the search's input, or a
+    # current test that fails by crash) and no value witness pins. An observed difference whose value
+    # question stays open: its OWN term of the partition, never a sub-count of `candidate_equivalent`,
+    # never named "equivalent" (it was `crash_only_equivalent`, a sub-count of the candidates — entry 173).
+    crash_class: int = 0
+    # The crash class's ids (#71): an execution distinguishes them, so the closing action never offers
+    # `flag` (an equivalence claim) for one. Defaulted — additive.
     crash_only_ids: tuple[str, ...] = ()
+    # The PROVEN equivalences (KNOWABILITY §10; B-classes): survivors whose mutant IS the original
+    # (`mutant_identity` → ``identical``). A proof, so never a candidate and never a "modulo" condition.
+    # Its ids are `identical_ids`.
+    proven_equivalent: int = 0
     # WHICH of `candidate_equivalent_ids` are history-dependent (D#140 item 1): a stale return that only a
     # second call with a different result kills. Never offered to `flag`, never asked an `--input` for.
     history_dependent_ids: tuple[str, ...] = ()
-    # WHICH of `candidate_equivalent_ids` are identical to the original (D#142 item 2): equivalent by
-    # identity, so no proof is owed and `flag` is never offered.
+    # The proven equivalences' ids: mutants identical to the original (D#142 item 2), equivalent by
+    # identity, so no proof is owed and `flag` is never offered. Never among `candidate_equivalent_ids`.
     identical_ids: tuple[str, ...] = ()
     # ``(mutant id, test)`` for each crash-only mutant a current test detects by crash (D#110, D#113): "" for
     # the test when the kill matrix named none. The page names them, so "detected by crash" says by what.
@@ -187,7 +198,7 @@ class SuiteAudit:
     # ``(mutant id, clause)`` for each mutant whose recorded `equivalent` flag an execution on record
     # contradicts (D#110): kept on disk, not counted as flagged, named on the page with the fact.
     contradicted_mutant_flags: tuple[tuple[str, str], ...] = ()
-    # How many of `crash_only_equivalent` NO current test reaches (D#140, `crash_only_status`): the crash
+    # How many of `crash_class` NO current test reaches (D#140, `crash_only_status`): the crash
     # is the witness search's observation, not the suite's, so the page must not call them detected.
     crash_only_undetected: int = 0
     # Whether the function takes any argument, a method's receiver included, as classification
@@ -197,13 +208,13 @@ class SuiteAudit:
     # `engine.boundary_probe_gate` code the report carried, "" when it never reached the gate. The
     # closing action names an unprobed residual as possible search budget instead of a frontier.
     boundary_probe: str = ""
-    # Mutants a test pins by VALUE (assertion kills). Exposed so the whole universe partitions,
-    # derivably and provably: `total_mutants = value_killed + len(killable_gaps) + candidate_equivalent
-    # + manual_equivalent + authored_fence + unclassified` (asserted in `audit_suite` via
-    # `audit_partition_sums`).
-    # `crash_only_equivalent` is a SUB-COUNT of `candidate_equivalent`, not a separate term — a JSON
-    # consumer must not add the two. `kill_pct` counts value AND crash kills, so it is `>= value_killed
-    # / total` and reconciles with this partition only once the crash overlap is named (issue #55).
+    # Mutants a test pins by VALUE (assertion and exception kills). Exposed so the whole universe
+    # partitions, derivably and provably (B-classes): `total_mutants = value_killed + len(killable_gaps)
+    # + crash_class + candidate_equivalent + proven_equivalent + manual_equivalent + authored_fence +
+    # unclassified + step_budget_divergent` (asserted in `audit_suite` via `audit_partition_sums`). Every
+    # term is its own population: a JSON consumer may add them. `kill_pct` counts value AND crash kills,
+    # so it is `>= value_killed / total` and reconciles with this partition only once the crash kills
+    # are named (issue #55).
     value_killed: int = 0
     total_mutants: int = 0
     # Which evidence the line ledger rested on (#59), the same four-state basis converge reports:
@@ -289,10 +300,15 @@ class SuiteAudit:
     # Whether `killable_gaps` are WITNESSED (B-exit): the field the exit table reads, because a witnessed gap
     # outranks a run-level cut and an unwitnessed one does not. ``searched`` — classification ran, and every
     # killable gap is a mutant the search found a distinguishing input for. ``fallback`` — classification
-    # raised, and the conservative fallback labelled EVERY value survivor killable with no search behind it
-    # (0.16: three candidate-equivalents became "killable gaps"). ``unrecorded`` — a report built by
-    # something that did not say, read as unwitnessed.
+    # raised, so no search ran behind any survivor: since B-classes every value survivor is then
+    # ``unclassified`` (never a killable gap — 0.16: three candidate-equivalents had become "killable
+    # gaps"), and `classification_error` names the failure. ``unrecorded`` — a report built by something
+    # that did not say, read as unwitnessed.
     gap_evidence: str = "unrecorded"
+    # Why classification failed (B-classes), the exception as `TypeName: message`, when ``gap_evidence`` is
+    # ``fallback``; "" otherwise. The page names it beside the unclassified survivors, so "the search could
+    # not run on them" says what stopped it.
+    classification_error: str = ""
 
     @property
     def complete(self) -> bool:
@@ -495,20 +511,38 @@ def audit_partition_sums(
     fence: int,
     unclassified: int,
     diverged: int = 0,
+    *,
+    crash_class: int = 0,
+    proven_equivalent: int = 0,
 ) -> bool:
-    """Whether every mutant lands in EXACTLY one terminal value-bucket (issue #55, pure — pinned).
+    """Whether every mutant lands in EXACTLY one terminal value-bucket (issue #55; B-classes, pure — pinned).
 
-    The universe partitions by VALUE specification, mutually exclusive and exhaustive:
-    ``total == value_killed + killable + candidate_equivalent + manual + fence + unclassified + diverged``.
-    Each mutant is value-pinned, a killable-unkilled gap, value-equivalent (candidate), manually-flagged
-    equivalent, an authored FENCE (a must-not the suite does not enforce — Q8), unclassifiable, or
-    step-budget-divergent (#80/#126). When this is False the headline % cannot be reconstructed from
-    the classification beneath it — a Detective ACCOUNTING bug, not a fact about the suite — so
-    :func:`audit_suite` raises rather than print a number that does not reconcile.
-    ``crash_only_equivalent`` is a sub-count of ``candidate_equivalent`` and never a term here;
-    ``kill_pct`` counts crash kills too and is a different (detection) lens that does not enter this
-    partition."""
-    return total == value_killed + killable + candidate_equivalent + manual + fence + unclassified + diverged
+    The universe partitions by VALUE specification, mutually exclusive and exhaustive (the founder's
+    ruling, 2026-11-14):
+    ``total == value_killed + killable + crash_class + candidate_equivalent + proven_equivalent + manual
+    + fence + unclassified + diverged``.
+    Each mutant is value-pinned, a killable-unkilled gap, in the crash class (an execution distinguishes
+    it by a crash, its value open — NEGATIVE_SPECIFICATION Def. 1.4), an UNRESOLVED candidate-equivalent,
+    a PROVEN equivalence (identical to the original), manually-flagged equivalent, an authored FENCE (a
+    must-not the suite does not enforce — Q8), unclassifiable, or step-budget-divergent (#80/#126; B-diverged
+    folds it into the crash class). KNOWABILITY §10 records the three classes separately, so each is its
+    own term: the crash class and the proven equivalences were a sub-count of ``candidate_equivalent``
+    (entry 173), which filed an observed kill and a proof inside the unresolved class. When this is False
+    the headline % cannot be reconstructed from the classification beneath it — a Detective ACCOUNTING
+    bug, not a fact about the suite — so :func:`audit_suite` raises rather than print a number that does
+    not reconcile. ``kill_pct`` counts crash kills too and is a different (detection) lens that does not
+    enter this partition."""
+    return total == (
+        value_killed
+        + killable
+        + crash_class
+        + candidate_equivalent
+        + proven_equivalent
+        + manual
+        + fence
+        + unclassified
+        + diverged
+    )
 
 
 def _gap_desc(verdict: Any, expressible: bool) -> str:
@@ -1042,16 +1076,19 @@ def audit_suite(
             )
             contradicted_flags = tuple(f"{f.source} (line {f.line})" for f in contradicted)
 
-    # Distinguish killable survivors (real gaps) from equivalent ones (nothing a
-    # test can do). Advisory: if classification cannot run, fall back to "any
-    # survivor is a gap" so the audit never understates the work.
+    # Distinguish killable survivors (real gaps) from the three classes KNOWABILITY §10 keeps apart
+    # (B-classes): the crash class (an observed difference), the unresolved candidate-equivalents, and
+    # the proven equivalences. If classification cannot run, every survivor is UNCLASSIFIED and the
+    # failure is named: a survivor no search ran on is never a killable gap (0.16).
     killable_gaps: tuple[str, ...]
     manual_equivalent = 0
     fence = 0  # authored must-nots the suite does not enforce (Q8) — a gap, not an equivalent
     candidate_equivalent = 0
     candidate_equivalent_ids: tuple[str, ...] = ()
-    crash_only_equivalent = 0
+    crash_class = 0
     crash_only_ids: tuple[str, ...] = ()
+    proven_equivalent = 0
+    classification_error = ""
     history_dependent_ids: tuple[str, ...] = ()
     identical_ids: tuple[str, ...] = ()
     crash_detected_by: tuple[tuple[str, str], ...] = ()
@@ -1097,20 +1134,23 @@ def audit_suite(
         killable_gaps = tuple(_gap_desc(v, expressible) for v in report.killable)
         manual_equivalent = len(report.manual_equivalent)
         fence = len(report.authored_fence)
-        candidate_equivalent = len(report.equivalent)
-        candidate_equivalent_ids = tuple(v.mutant_id for v in report.equivalent)
-        crash_only_equivalent = sum(1 for v in report.equivalent if v.crash_only)
-        crash_only_ids = tuple(v.mutant_id for v in report.equivalent if v.crash_only)
+        # The three classes, each counted ONCE here from the report's named partition (B-classes): every
+        # page reads these fields and none re-derives a count by subtraction.
+        candidate_equivalent = len(report.candidate_equivalent)
+        candidate_equivalent_ids = tuple(v.mutant_id for v in report.candidate_equivalent)
+        crash_class = len(report.crash_class)
+        crash_only_ids = tuple(v.mutant_id for v in report.crash_class)
+        proven_equivalent = len(report.proven_equivalent)
+        identical_ids = tuple(v.mutant_id for v in report.proven_equivalent)
         killable_crash_detected = sum(1 for v in report.killable if v.suite_detected)
         history_dependent_ids = tuple(v.mutant_id for v in report.history_dependent)
-        identical_ids = tuple(v.mutant_id for v in report.identical_to_original)
         from .equivalence import crash_only_status
 
-        crash_only_undetected = crash_only_status([v for v in report.equivalent if v.crash_only])[1]
+        crash_only_undetected = crash_only_status(list(report.crash_class))[1]
         from .equivalence import verdict_distinction
 
         crash_detected_by = tuple(
-            (v.mutant_id, v.detecting_test) for v in report.equivalent if v.crash_only and v.suite_detected
+            (v.mutant_id, v.detecting_test) for v in report.crash_class if v.suite_detected
         )
         contradicted_mutant_flags = tuple(
             (v.mutant_id, verdict_distinction(v)[1]) for v in report.contradicted_flags
@@ -1138,27 +1178,31 @@ def audit_suite(
     except MonitoringUnavailable:
         # An unobservable execution cannot authorize completeness or a removal proposal.
         raise
-    # BLE001: ordinary classification failures retain the conservative survivor fallback
-    except Exception:  # noqa: BLE001
-        killable_gaps = tuple(
-            f"{r.get('category', '?')} [{r.get('mutant_id', '?')}]" for r in result.value_survivor_records
-        )
-        # No search ran behind these labels (B-exit): the table reads them as UNWITNESSED gaps.
+    # BLE001: an ordinary classification failure leaves every survivor unclassified, the failure named
+    except Exception as exc:  # noqa: BLE001
+        # No search ran behind any survivor (B-classes, 0.16), so none is a killable gap: a "killable" label
+        # with no witness behind it is a claim the measurement never made (three candidate-equivalents read
+        # as "killable gaps"). Every value survivor is UNCLASSIFIED — honest uncertainty, the bucket a
+        # blocked search uses — and the page names that classification failed, and with what.
+        killable_gaps = ()
+        unclassified = len(result.value_survivor_records)
+        # A failure partway through the block above may have set some classes already: none of them
+        # stands without the classification that would have produced the rest.
+        manual_equivalent = fence = candidate_equivalent = crash_class = proven_equivalent = 0
+        candidate_equivalent_ids = crash_only_ids = identical_ids = history_dependent_ids = ()
+        crash_detected_by = contradicted_mutant_flags = blocked_causes = ()
+        crash_only_undetected = killable_crash_detected = write_refused = 0
+        write_refused_named = ()
         gap_evidence = "fallback"
-        # The records above include crash-kill records, and each says on itself that a test detects it by
-        # crash. Read that here (#101): left at its default 0, the `✗ real gaps` row said "no test kills"
-        # of a mutant whose own record names the crash, as if the count had been measured.
-        killable_crash_detected = sum(
-            1 for r in result.value_survivor_records if r.get("killed_by") in SUITE_DETECTION_KILLS
-        )
-        mutant_complete = result.value_survived == 0
+        classification_error = f"{type(exc).__name__}: {exc}"
+        mutant_complete = unclassified == 0
         step_budget_divergent = 0
 
     total = result.total_mutants
     # REFUSE rather than report a headline that cannot be reconstructed from the classification (#55).
     # The value partition must be exact; a mismatch is a Detective accounting bug, surfaced loudly here
-    # instead of shipped as a wrong percentage. Only when classification actually ran (the advisory
-    # fallback above does not produce the terminal buckets).
+    # instead of shipped as a wrong percentage. Only when classification actually ran (the fallback above
+    # files every survivor as unclassified without reading a single verdict).
     if classified and not audit_partition_sums(
         total,
         result.value_killed,
@@ -1168,6 +1212,8 @@ def audit_suite(
         fence,
         unclassified,
         step_budget_divergent,
+        crash_class=crash_class,
+        proven_equivalent=proven_equivalent,
     ):
         # With the single-profile reuse above this cannot arise from two divergent measurements — it
         # is now a genuine defensive last resort for an internal accounting inconsistency. Typed (not a
@@ -1175,19 +1221,20 @@ def audit_suite(
         # raw Python traceback to a user (#65).
         raise AuditAccountingError(
             f"audit partition does not sum for {result.function_key}: total={total} "
-            f"value_killed={result.value_killed} killable={len(killable_gaps)} "
-            f"candidate_equivalent={candidate_equivalent} manual={manual_equivalent} "
-            f"fence={fence} unclassified={unclassified} diverged={step_budget_divergent}"
+            f"value_killed={result.value_killed} killable={len(killable_gaps)} crash_class={crash_class} "
+            f"candidate_equivalent={candidate_equivalent} proven_equivalent={proven_equivalent} "
+            f"manual={manual_equivalent} fence={fence} unclassified={unclassified} "
+            f"diverged={step_budget_divergent}"
         )
-    # The FunctionBasis this audit earned (#X4 tail, review-reconciled): the undischargeable residue
-    # U_t is every VALUE-undischargeable survivor — candidate-equivalent, crash-only, AND manual-
-    # equivalent — so the basis reads complete-modulo exactly where converge's `functionally_complete`
-    # does (open = killable + unclassified). `candidate_equivalent` here is the UNION (true-equivalent
-    # + crash-only, audit.py:341); adding `manual_equivalent` completes the modulo set. The earlier
-    # crash-only SUBTRACTION made a crash-only-only run read `gap` where converge reads complete-modulo
-    # — the review's crash-only inconsistency, ruled to modulo. Same `node` the line oracle used, so
-    # the basis's line U_t agrees with `manually_unreachable`. 0 when classification did not run.
-    from .validity import normalize_validity, unresolved_mutant_records
+    # The FunctionBasis this audit earned (#X4 tail, review-reconciled): the settled survivors are every
+    # member of the value-survivor population classification closed without a gap — the crash class, the
+    # candidate-equivalents, the proven equivalences AND the manually flagged (B-classes) — so the basis
+    # reads complete-modulo exactly where converge's `functionally_complete` does (open = killable +
+    # unclassified + fence + divergent). The subtraction stays within ONE population: `function_basis`
+    # takes them from Wesker's value survivors (crash kills included), the records classification read.
+    # Same `node` the line oracle used, so the basis's line U_t agrees with `manually_unreachable`. 0 when
+    # classification did not run.
+    from .validity import denominator_standing, normalize_validity, unresolved_mutant_records
 
     # `_load_failed` rides INTO the validity rather than being ANDed on top of it. The local
     # conjunction below was correct for audit and invisible to everyone else: converge read
@@ -1223,7 +1270,7 @@ def audit_suite(
         validity,
         os.path.abspath(project_root),
         node,
-        candidate_equivalent=candidate_equivalent + manual_equivalent,
+        settled_survivors=crash_class + candidate_equivalent + proven_equivalent + manual_equivalent,
         kill_matrix=relation.matrix,
         kill_attribution=relation.standing,
     )
@@ -1235,7 +1282,10 @@ def audit_suite(
         function=result.function_key,
         engine_ownership=getattr(result, "engine_ownership", "unresolved"),
         test_count=len(test_names),
-        kill_pct=round(100 * result.total_killed / total, 1) if total else 100.0,
+        # One derivation of the empty denominator (B-classes): no rate where nothing was scored.
+        kill_pct=round(100 * result.total_killed / total, 1)
+        if denominator_standing(total) == "scored"
+        else None,
         mutant_complete=mutant_complete,
         line_complete=not missing and validity.admits_certificate,
         line_basis=line_basis,
@@ -1296,8 +1346,9 @@ def audit_suite(
         authored_fence=fence,
         candidate_equivalent=candidate_equivalent,
         candidate_equivalent_ids=candidate_equivalent_ids,
-        crash_only_equivalent=crash_only_equivalent,
+        crash_class=crash_class,
         crash_only_ids=crash_only_ids,
+        proven_equivalent=proven_equivalent,
         environment_gated=tuple(environment_reads(_env_node)) if _env_node is not None else (),
         killable_crash_detected=killable_crash_detected,
         history_dependent_ids=history_dependent_ids,
@@ -1329,6 +1380,7 @@ def audit_suite(
         shared_arguments=validity.shared_arguments,
         count_basis=count_basis(validity.capability_flags),
         gap_evidence=gap_evidence,
+        classification_error=classification_error,
     )
 
 

@@ -372,5 +372,21 @@ def test_flag_can_address_output_survivors_in_the_two_sign_universe(monkeypatch,
     # `flag` measures through `audit.audit_profile` (#127), the one measurement audit shares.
     monkeypatch.setattr(audit, "profile", measured)
     monkeypatch.setattr(equivalents, "add_flag", lambda *a, **kw: None)
+    # B-classes: a flag needs a verdict that found nothing distinguishing the mutant (a classification
+    # that cannot run is refused, never admitted): the stub's survivor is a candidate-equivalent.
+    from Detective import engine
+    from Detective.equivalence import MutantVerdict, SurvivorReport
+
+    candidate = MutantVerdict(
+        mutant_id="OUTPUT_missing",
+        category="OUTPUT",
+        diff_summary="return None -> type(None)()",
+        killable=False,
+        witness=None,
+        searched=1,
+    )
+    monkeypatch.setattr(
+        engine, "classify_survivors", lambda *a, **k: SurvivorReport(verdicts=(candidate,), unclassified=())
+    )
     assert cli._run_flag(args, "m.py", "scale") == 0
     assert seen["two_sign"] is True

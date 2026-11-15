@@ -154,7 +154,8 @@ def test_audit_never_calls_the_rewrites_of_an_unexecuted_line_detected(project):
     assert "4 — an input crashes them, but no current test runs it" in page, page
     assert "survivor(s) — detected by crash" not in page, page
     record = json.loads(_detective(project, "audit", "tagging.py::tag", "--two-sign", "--json").stdout)
-    assert record["crash_only_equivalent"] == 4 and record["crash_only_undetected"] == 4
+    # B-classes: the crash class is its own partition term, `crash_class` (was `crash_only_equivalent`).
+    assert record["crash_class"] == 4 and record["crash_only_undetected"] == 4
 
 
 def test_converge_never_asks_a_function_with_no_argument_for_an_input(project):

@@ -49,7 +49,13 @@ _MAX_UNSPECIFIED = 20
 
 @dataclass(frozen=True)
 class CategoryScope:
-    """One mutation category's behavioral degrees of freedom."""
+    """One mutation category's behavioral degrees of freedom.
+
+    Each tally counts ONE kill reason, from `kill_tallies` (B-classes): ``by_value_assertion`` the
+    assertion kills, ``by_crash_only`` the crash kills. The category's exception kills (a declared raise,
+    a value kill too) are ``distinctions_pinned`` minus its assertion kills. ``inert`` is Wesker's
+    probe-equivalent count: a CANDIDATE, not a proof (KNOWABILITY §10) — the field name is the reference
+    implementation's, kept for the oracle conformance."""
 
     category: str
     distinctions_pinned: int
@@ -61,7 +67,14 @@ class CategoryScope:
 
 @dataclass(frozen=True)
 class KillQuality:
-    """The value-assertion vs. crash split across all kills."""
+    """The value-kill vs. crash-kill split across all kills (B-classes: each tally named by the ONE kill
+    reason it counts, from `kill_tallies`).
+
+    ``by_value_assertion`` counts ASSERTION kills only; ``by_crash`` counts CRASH kills only (a run kill:
+    the mutant executed differently, NEGATIVE_SPECIFICATION Def. 1.4). An EXCEPTION kill — a declared
+    raise, which pins the error path's value as precisely as an assertion — is in neither: it is
+    `ScopeMap.kill_tallies`' ``exception``. The value kills are assertion + exception (Wesker's
+    ``value_killed``); ``warning`` is decided over those, not over assertion kills alone."""
 
     by_value_assertion: int
     by_crash: int
@@ -91,6 +104,10 @@ class ScopeMap:
     behavioral_dof: list[CategoryScope]
     load_bearing_tests: list[str] = field(default_factory=list)
     unspecified_behaviors: list[str] = field(default_factory=list)
+    # Every kill reason's count (`kill_tallies`, B-classes): ``assertion`` and ``exception`` are the
+    # VALUE kills (their sum is ``specification.distinctions_pinned`` on a consistent result), ``crash``
+    # the run kills. The one field that counts the exception kills the `kill_quality` split leaves out.
+    kill_tallies: dict[str, int] = field(default_factory=dict)
     # Test callables discovered for this function. 0 means the 0% kill rate is because
     # there is NOTHING to kill with — a "write a test" signal, not weak tests. -1 = the
     # profiler did not report it (backward-compatible).
@@ -162,12 +179,29 @@ class ScopeMap:
     engine_ownership: str = "unresolved"
 
 
-def _kill_quality_warning(by_assertion: int, by_crash: int, total_killed: int) -> str | None:
+# The kill reasons Wesker records (`engine._KILL_REASONS`): a value kill by assertion or by a declared
+# raise, and a run kill by crash. Every tally below is one of them, by name.
+KILL_REASONS: tuple[str, ...] = ("assertion", "exception", "crash")
+
+
+def kill_tallies(killed_by: list[str]) -> dict[str, int]:
+    """How many kills each reason accounts for (B-classes, pure — pinned): ``{reason: count}`` over
+    `KILL_REASONS`, every reason present (a zero is a count, not an absence).
+
+    The ONE derivation every scope tally reads, so each names exactly what it counts. The tallies
+    counted ``assertion`` and ``crash`` by two separate filters and an ``exception`` kill — a declared
+    raise, which Wesker counts as a VALUE kill — nowhere, so "value-pinned" undercounted every
+    error-path pin and a function pinned only by `pytest.raises` read crash-dominated. A reason Wesker
+    does not record (an older or a newer one) is counted under none, never folded into a known one."""
+    return {reason: sum(1 for k in killed_by if k == reason) for reason in KILL_REASONS}
+
+
+def _kill_quality_warning(by_value: int, by_crash: int, total_killed: int) -> str | None:
     if not total_killed:
         return None
-    if by_assertion == 0 and by_crash:
+    if by_value == 0 and by_crash:
         return _CRASH_DOMINATED
-    if by_crash > by_assertion * _CRASH_HEAVY_FACTOR:
+    if by_crash > by_value * _CRASH_HEAVY_FACTOR:
         return _CRASH_HEAVY
     return None
 
@@ -197,8 +231,9 @@ def scope_from_profiling(result: ProfilingResult) -> ScopeMap:
     total_killed = result.total_killed
     universe = result.universe_size or result.total_mutants or total_killed
 
-    by_assertion = sum(1 for k in killed if k.get("killed_by") == "assertion")
-    by_crash = sum(1 for k in killed if k.get("killed_by") == "crash")
+    # One derivation (B-classes): every tally on this map is `kill_tallies` over the kill records.
+    tallies = kill_tallies([str(k.get("killed_by") or "") for k in killed])
+    by_assertion, by_crash = tallies["assertion"], tallies["crash"]
 
     behavioral_dof = [_category_scope(cr, killed) for cr in result.per_category]
     surviving_categories = [c.category for c in behavioral_dof if c.unspecified > 0]
@@ -225,8 +260,10 @@ def scope_from_profiling(result: ProfilingResult) -> ScopeMap:
         kill_quality=KillQuality(
             by_value_assertion=by_assertion,
             by_crash=by_crash,
-            warning=_kill_quality_warning(by_assertion, by_crash, total_killed),
+            # Over the VALUE kills (assertion + declared raise), never assertion kills alone.
+            warning=_kill_quality_warning(by_assertion + tallies["exception"], by_crash, total_killed),
         ),
+        kill_tallies=tallies,
         behavioral_dof=behavioral_dof,
         load_bearing_tests=load_bearing,
         unspecified_behaviors=[_survivor_desc(s) for s in survivors[:_MAX_UNSPECIFIED]],
@@ -254,6 +291,7 @@ def scope_from_profiling(result: ProfilingResult) -> ScopeMap:
 def _category_scope(cr: CategoryResult, killed: list[dict]) -> CategoryScope:
     cat = cr.category.value
     cat_killed = [k for k in killed if k.get("category") == cat]
+    tallies = kill_tallies([str(k.get("killed_by") or "") for k in cat_killed])
     return CategoryScope(
         category=cat,
         # Specification counts only value-assertion kills; a crash/timeout kill leaves
@@ -261,8 +299,8 @@ def _category_scope(cr: CategoryResult, killed: list[dict]) -> CategoryScope:
         distinctions_pinned=cr.value_killed,
         unspecified=cr.value_survived,
         inert=cr.equivalent,
-        by_value_assertion=sum(1 for k in cat_killed if k.get("killed_by") == "assertion"),
-        by_crash_only=sum(1 for k in cat_killed if k.get("killed_by") == "crash"),
+        by_value_assertion=tallies["assertion"],
+        by_crash_only=tallies["crash"],
     )
 
 

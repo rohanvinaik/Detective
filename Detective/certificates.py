@@ -11,7 +11,7 @@ best-pinned functions to ``converge`` forever, since converging them again write
 Measured 2026-09-05 on `behavior_status`, `admission_reason`, `controller_verdict` themselves.
 
 WHAT. ``<write-dir>/certificates.json`` — beside the generated suites, ``tests/detective/`` by
-default: ``{func_key: {"function_digest", "standing", "refusal", "cut_reasons"}}``. ``standing`` is
+default: ``{func_key: {"function_digest", "standing", "refusal", "cut_reasons", "modulo"}}``. ``standing`` is
 `converge.certificate_standing`'s code, recorded VERBATIM — one derivation, consumed, never
 re-derived here (#17/#38/#60). ``refusal`` names why an incomplete run was a DECLINE rather than a
 gap (`certificate_refusal`, pure) — it is scoped to ``incomplete`` and says nothing about the other
@@ -142,12 +142,20 @@ def record_certificate(
     refusal: str,
     write_dir: str = DEFAULT_WRITE_DIR,
     cut_reasons: tuple[str, ...] = (),
+    modulo: dict[str, list[str]] | None = None,
 ) -> str:
     """Record ``func_key``'s terminal verdict for the definition ``function_digest`` (the I/O
     shell — unit-guarded, not pinned). Returns the ledger path, or "" when nothing was written.
 
     ``write_dir`` is the suite's location — the ledger lives beside the synths it certifies, so a
     converge that writes its suite elsewhere records its certificate there too.
+
+    ``modulo`` is the set the certificate is CONDITIONAL on (KNOWABILITY §10; B-classes): the unresolved
+    candidate-equivalents' ids and the crash class's ids (`ConvergeResult.certificate_modulo`). A
+    ``complete`` standing is value-complete only modulo them, so a reader (decompose, verify-rewrite,
+    removal) treats those mutants as not value-pinned. Recorded whenever classification ran — ``[]``
+    lists mean "recorded, none" — and left OUT when it did not (``None``): a missing key is "unrecorded",
+    never an empty set. A proven equivalence is never in it.
 
     Best-effort by design, like the report file: a ledger write must never fail the converge that
     produced the verdict. A result carrying NO identity (``function_digest == ""``: an older caller
@@ -167,6 +175,8 @@ def record_certificate(
         # the ambiguity the field was added to remove.
         "cut_reasons": list(cut_reasons),
     }
+    if modulo is not None:
+        entries[func_key]["modulo"] = {key: list(ids) for key, ids in sorted(modulo.items())}
     path = _path(root, write_dir)
     try:
         # Guarded (EP-A3): a ledger whose bytes could not be read is not replaced; that is a write

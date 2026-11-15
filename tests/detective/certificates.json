@@ -412,10 +412,13 @@
     "standing": "complete"
   },
   "Detective/converge.py::zero_survivor_standing": {
-    "cut_reasons": [],
-    "function_digest": "49377071b351de12",
+    "cut_reasons": [
+      "budget_exhausted",
+      "coverage_truncated"
+    ],
+    "function_digest": "e1b8d4465cdfd43b",
     "refusal": "",
-    "standing": "complete"
+    "standing": "ungateable"
   },
   "Detective/decompose_apply.py::decompose_exit": {
     "cut_reasons": [],
@@ -431,7 +434,7 @@
   },
   "Detective/decompose_apply.py::preservation_admissible": {
     "cut_reasons": [],
-    "function_digest": "091e5ff932b1b73f",
+    "function_digest": "dba3e8d20c21b7c8",
     "refusal": "",
     "standing": "complete"
   },
@@ -556,6 +559,12 @@
   "Detective/equivalence.py::nonfinite_float_spelling": {
     "cut_reasons": [],
     "function_digest": "78ef4192f4d7867c",
+    "refusal": "",
+    "standing": "complete"
+  },
+  "Detective/equivalence.py::residual_disposition": {
+    "cut_reasons": [],
+    "function_digest": "713416a13c2de7f1",
     "refusal": "",
     "standing": "complete"
   },
@@ -749,6 +758,19 @@
     "refusal": "",
     "standing": "complete"
   },
+  "Detective/rewrite.py::residual_abstentions": {
+    "cut_reasons": [],
+    "function_digest": "afe1743e2fd7d079",
+    "modulo": {
+      "candidate_equivalent": [],
+      "crash_class": [
+        "ARITHMETIC_dac903bf",
+        "ARITHMETIC_d71f8d04"
+      ]
+    },
+    "refusal": "",
+    "standing": "complete"
+  },
   "Detective/rewrite.py::rewrite_classification_status": {
     "function_digest": "dc18ab182c1b1ba2",
     "refusal": "",
@@ -767,6 +789,12 @@
   },
   "Detective/rewrite.py::verify_rewrite_replay_row_shown": {
     "function_digest": "695bdafab6494fa4",
+    "refusal": "",
+    "standing": "complete"
+  },
+  "Detective/scope.py::kill_tallies": {
+    "cut_reasons": [],
+    "function_digest": "84503321b38f03e1",
     "refusal": "",
     "standing": "complete"
   },
@@ -872,6 +900,12 @@
   "Detective/validity.py::cut_reason_sentence": {
     "cut_reasons": [],
     "function_digest": "79854d9cc3c3341c",
+    "refusal": "",
+    "standing": "complete"
+  },
+  "Detective/validity.py::denominator_standing": {
+    "cut_reasons": [],
+    "function_digest": "549ac37e80ac8a25",
     "refusal": "",
     "standing": "complete"
   },

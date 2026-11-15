@@ -345,13 +345,23 @@ def _format_scope(scope, universe: UniverseOptions | None = None) -> str:
                     "(a missed dynamic reacher costs a redundant generated test, never a certificate)",
                 )
             )
-    # #40: two rows, never one. A crash/timeout kill proves the code RUNS, not what it returns, so
+    # #40: two rows, never one. A crash kill proves the code RUNS differently, not what it returns, so
     # it must not sit under the checked "pinned" gutter — a scanning reader reads everything beside
-    # ✓ as specified. value-pinned is the checked population; run-only is its own unchecked row.
-    lines.append(_row("✓ value-pinned", f"{kq.by_value_assertion} pin the RETURN VALUE"))
+    # ✓ as specified. value-pinned is the checked population; the crash class is its own unchecked row
+    # (B-classes: the founder's term, never "run-only" — a crash shows a difference, not that no finite
+    # value witness exists). The value row is the header's own count (`distinctions_pinned`, Wesker's
+    # `value_killed`: assertion + declared raise), so the page prints one number for it; the declared
+    # raises among them are `scope.kill_tallies`' ``exception``, which no tally counted before B-classes.
+    _value = spec.distinctions_pinned
+    _declared = (scope.kill_tallies or {}).get("exception", 0)
+    _raises = f" ({kq.by_value_assertion} by assertion, {_declared} by a declared raise)" if _declared else ""
+    lines.append(_row("✓ value-pinned", f"{_value} pin the RETURN VALUE{_raises}"))
     if kq.by_crash:
         lines.append(
-            _row("· run-only", f"{kq.by_crash} crash/timeout detection(s) — return value still unspecified")
+            _row(
+                "· crash class",
+                f"{kq.by_crash} crash kill(s) — executed differently; return value still unspecified",
+            )
         )
     if kq.warning:
         # The ENGINE's sentence, verbatim. Substituting a generic one here throws away the
@@ -362,7 +372,16 @@ def _format_scope(scope, universe: UniverseOptions | None = None) -> str:
         kinds = ", ".join(scope.surviving_categories) if scope.surviving_categories else "—"
         lines.append(_row("✗ unpinned", f"{spec.unspecified_dof} · {kinds}"))
     if spec.inert_freedom:
-        lines.append(_row("· inert", f"{spec.inert_freedom} — no test could ever tell the difference"))
+        # PROVEN equivalents only (B-classes, KNOWABILITY §10): Wesker's `total_equivalent`
+        # counts a mutant only on a bytecode-identity warrant; its probe and Form B results
+        # are `total_candidate_equivalent`.
+        lines.append(
+            _row(
+                "· proven-equiv",
+                f"{spec.inert_freedom} — bytecode-identical to the original "
+                "(proven equivalent; no test can tell)",
+            )
+        )
     lines.append(_row("· shape", _shape_phrase(entangled, seams)))
     lines += _parsimony_rows(scope)
     lines.append("")
@@ -995,8 +1014,12 @@ def _diagnose_action(
 
 
 def _score(killed: int, total: int) -> str:
-    """Mutation score as a whole-percent string; ``n/a`` when there are no mutants."""
-    return f"{round(100 * killed / total)}%" if total else "n/a"
+    """Mutation score as a whole-percent string; ``none_scored`` when no mutant was scored — the empty
+    denominator's one spelling, from `validity.denominator_standing` (B-classes; it printed ``n/a``)."""
+    from .validity import denominator_standing
+
+    standing = denominator_standing(total)
+    return f"{round(100 * killed / total)}%" if standing == "scored" else standing
 
 
 def _input_template(param_names: tuple[str, ...] | None) -> str:
@@ -1802,8 +1825,8 @@ def _identical_row(count: int) -> str:
     no proof to owe and nothing to `flag`. Its own row, never `unproven-equiv`."""
     return _row(
         "· identical",
-        f"{count} — the mutant's source equals your function's (equivalent by identity); "
-        "nothing to prove, nothing to `flag`",
+        f"{count} — the mutant's source equals your function's (equivalent by identity): a proven "
+        "equivalence, never a condition on the certificate; nothing to prove, nothing to `flag`",
     )
 
 
@@ -1939,8 +1962,8 @@ def _format_survivor_report(
         cats = ", ".join(sorted({v.category for v in crash_only}))
         n_det, n_undet = crash_only_status(crash_only)
         head = (
-            f"  value-equivalent, crash-only-distinguishable ({len(crash_only)}: {cats}) — the "
-            "mutant RAISES where the original returns, so no return-value assertion can pin it."
+            f"  crash class ({len(crash_only)}: {cats}) — the mutant RAISES where the original returns: "
+            "an observed difference whose value is still open, so no return-value assertion pins it yet."
         )
         # The detection claim is made per mutant, from the profile — not assumed for the
         # bucket. The old single sentence said "your suite already detects them" for ALL of
@@ -1965,7 +1988,7 @@ def _format_survivor_report(
         # a current test's crash; the per-mutant ↳ line below names which.
         head += (
             " An execution distinguishes each (a search input or a current test), so none is an "
-            "equivalence candidate — nothing to `flag`:"
+            "equivalence candidate — nothing to `flag`; the certificate holds modulo them:"
         )
         lines.append(head)
         lines += _survivor_lines(crash_only, verbose, param_names)
@@ -2007,7 +2030,8 @@ def _format_survivor_report(
         )
     if rep.manual_equivalent:
         lines.append(
-            f"  ✓ {len(rep.manual_equivalent)} survivor(s) flagged equivalent (oracle — PROVEN, not gaps)"
+            f"  ✓ {len(rep.manual_equivalent)} survivor(s) flagged equivalent by you — a recorded judgement, "
+            "not a proof: an execution that distinguishes one overrides it"
         )
     if rep.killable:
         lines.append(f"  killable — SUGGESTED tests (not auto-applied, {len(rep.killable)}):")
@@ -2091,12 +2115,16 @@ def _completeness_verdict(result, *, flag_offered: bool = True) -> str:
         # pinned every killable behavior as a failure misreads the tool's own result.
         return "Incomplete"
     rep = result.survivor_report
-    # #36: name the two residual classes separately — a crash-only mutant HAS a distinguishing
-    # input (by crash), so it is not "candidate-equivalent / no input distinguishes it".
+    # #36: name the residual classes separately — a crash-class mutant HAS a distinguishing execution
+    # (a crash), so it is not "candidate-equivalent / no input distinguishes it" (B-classes).
     candidate = len(rep.candidate_equivalent) if rep is not None else 0
     crash_only = len(rep.crash_only) if rep is not None else 0
     if candidate == 0 and crash_only == 0:
-        return "✓ COMPLETE — every mutant killed or oracle-proven-equivalent, line-complete"
+        # A manual flag is a recorded, defeasible judgement, never a proof (B-classes): "oracle-proven"
+        # claimed one. A proven equivalence (identical to the original) is named, never a condition.
+        return (
+            "✓ COMPLETE — every mutant killed, proven equivalent, or flagged equivalent by you, line-complete"
+        )
     return "✓ every killable mutant killed + line-complete — " + "; ".join(
         _residual_verdict_clauses(rep, candidate, crash_only, flag_offered)
     )
@@ -2104,13 +2132,14 @@ def _completeness_verdict(result, *, flag_offered: bool = True) -> str:
 
 def _residual_verdict_clauses(rep, candidate: int, crash_only: int, flag_offered: bool) -> list[str]:
     """The residual clauses of `_completeness_verdict`, each true of what remains (#36, D#140): a
-    function that takes no argument is offered no input to add, and a crash-only survivor is called
-    detected only where a current test fails under it."""
+    function that takes no argument is offered no input to add, and a crash-class survivor is called
+    detected only where a current test fails under it. ``candidate`` is the unresolved candidates alone
+    (`SurvivorReport.candidate_equivalent`, B-classes): a proven equivalence is never among them, so it is
+    named on its own and never subtracted."""
     clauses = []
-    identical = len(rep.identical_to_original) if rep is not None else 0
+    identical = len(rep.proven_equivalent) if rep is not None else 0
     if identical:
-        clauses.append(f"{identical} identical to the original (equivalent by identity; nothing to prove)")
-    candidate -= identical
+        clauses.append(f"{identical} identical to the original (a proven equivalence; nothing to prove)")
     history = _history_count(rep)
     if history:
         clauses.append(
@@ -2337,19 +2366,21 @@ def _final_banner_status(result) -> str:
     # arbitrary amount is outside any finite family). The report body already carries
     # the qualifier ("every operator-universe mutant tested"); the banner is where
     # over-trust actually happens, so the banner says it too.
-    if result.complete and cand == 0 and crash_only == 0 and history == 0 and identical == 0:
-        status = "✓ COMPLETE (operator universe)"
+    # A proven equivalence (identical to the original) is NEVER a "modulo" condition (B-classes, KNOWABILITY
+    # §10: a certificate is conditional only on its UNRESOLVED candidates, and on the crash class whose value
+    # is open). It is named beside the standing as what it is, a proof.
+    proven = f" · {identical} identical to the original (proven equivalent)" if identical else ""
+    if result.complete and cand == 0 and crash_only == 0 and history == 0:
+        status = f"✓ COMPLETE (operator universe{proven})"
     elif result.complete:
         modulo = []
         if cand:
             modulo.append(f"{cand} unproven-equivalent")
         if history:
             modulo.append(f"{history} history-dependent")
-        if identical:
-            modulo.append(f"{identical} identical to the original")
         if crash_only:
             modulo.append(f"{crash_only} crash-only value gap{'s' if crash_only != 1 else ''}")
-        status = f"✓ COMPLETE (operator universe · modulo {' · '.join(modulo)})"
+        status = f"✓ COMPLETE (operator universe · modulo {' · '.join(modulo)}{proven})"
     else:
         bits = []
         if killable:
@@ -3431,7 +3462,7 @@ def candidate_equivalent_caveat(
         ``fixture_residual`` → ``"fixture"`` (the serialize_rule case).
       * ``has_unreached_candidate`` True (or a ``deep_structural`` shape) ⇒ a reaching ``--input`` exists
         the search did not construct — ``residual_disposition`` → ``structural_residual`` → ``"structural"``.
-      * otherwise (reached ∧ expressible) ⇒ ``genuine_equivalent``, flag OK → ``"none"``.
+      * otherwise (reached ∧ expressible) ⇒ ``candidate_equivalent``, flag OK → ``"none"``.
 
     The gate is CANDIDATE-EQUIVALENT presence specifically: a crash-only survivor is a ``value_residual``
     (a crash input DOES distinguish it), excluded by the ``has_candidate_equivalent`` flag — never
@@ -4656,9 +4687,10 @@ def _converge_commands(
 
 
 def _settled_residual(rep, param_names: tuple[str, ...] | None) -> tuple[str, tuple[str, ...]]:
-    """``(basis, flaggable ids)`` for a settled converge whose report has equivalents — the values its
-    DONE block prints from: `residual_done_basis`'s code over the verdicts, and the survivors a `flag`
-    may be offered for (#71)."""
+    """``(basis, ids)`` for a settled converge whose report has equivalents — the values its DONE block
+    prints from: `residual_done_basis`'s code over the verdicts, and the ids `residual_ids_key` names for
+    that basis: the survivors a `flag` may be offered for (#71), or, for a crash-class basis, the crash
+    class's ids (B-classes, entry 42), which no `flag` is ever offered for."""
     candidates, crash_only = _residual_counts(rep)
     basis = residual_done_basis(
         candidates,
@@ -4668,6 +4700,9 @@ def _settled_residual(rep, param_names: tuple[str, ...] | None) -> tuple[str, tu
         _takes_arguments(rep),
         _history_count(rep),
     )
+    if residual_ids_key(basis) == "crash_class_ids":
+        eq = list(getattr(rep, "equivalent", ()) or ())
+        return basis, tuple(v.mutant_id for v in eq if getattr(v, "crash_only", False))
     return basis, tuple(_flaggable_ids(rep, basis, param_names))
 
 
@@ -4921,7 +4956,11 @@ def _converge_decision(
         optional = tuple(printed)
         if rep is not None and getattr(rep, "equivalent", ()):
             residual = _settled_residual(rep, getattr(result, "param_names", None))
-            if residual[1] and _carried_argv(universe, "flag", fn, residual[1][0]) is None:
+            if (
+                residual_ids_key(residual[0]) == "flaggable_ids"
+                and residual[1]
+                and _carried_argv(universe, "flag", fn, residual[1][0]) is None
+            ):
                 withheld.append(("flag", _universe_code(universe, "flag")[1]))
     diverged = list(rep.step_budget_divergent) if rep is not None else []
     if code == "step_budget_divergent":
@@ -4934,10 +4973,19 @@ def _converge_decision(
     state = {
         "standing": standing,
         "killable": [getattr(v, "mutant_id", "") for v in killable],
+        # The UNRESOLVED candidates only (B-classes): never a crash-class or an identical mutant.
         "candidate_equivalent": [
             getattr(v, "mutant_id", "")
             for v in equivalent
-            if not getattr(v, "crash_only", False) and getattr(v, "history", "") not in _HISTORY_CODES
+            if not getattr(v, "crash_only", False)
+            and not getattr(v, "identical", False)
+            and getattr(v, "history", "") not in _HISTORY_CODES
+        ],
+        # The PROVEN equivalences (B-classes): identical to the original, never a condition.
+        "proven_equivalent": [
+            getattr(v, "mutant_id", "")
+            for v in equivalent
+            if getattr(v, "identical", False) and not getattr(v, "crash_only", False)
         ],
         # D#140 item 1: the stale mutants only a second call kills, named apart from the flaggable ones.
         "history_dependent": [
@@ -5434,7 +5482,8 @@ def _converge_action(
         )
         more = f"  ({len(ids) - 1} more in the report)" if len(ids) > 1 else ""
         flag_lines = []
-        for first in ids[:1]:
+        # `flag` is offered only over flaggable ids: a crash-class residual's ids are named, never flagged.
+        for first in ids[:1] if residual_ids_key(basis) == "flaggable_ids" else ():
             flag = _carried_argv(universe, "flag", fn, first)
             if flag is None:
                 missing = _universe_code(universe, "flag")[1]
@@ -5794,12 +5843,19 @@ def _residual_action(
         out.append(f"DO THIS:  {full}     # then re-run decompose")
         return out
 
-    n_kill, n_unc, n_eq = len(rep.killable), len(rep.unclassified), len(rep.equivalent)
+    n_kill, n_unc = len(rep.killable), len(rep.unclassified)
+    # The classes apart (B-classes): an unresolved candidate "looks equivalent"; the crash class is an
+    # observed difference and never does; both withhold an automatic application, which the proof names.
+    n_cand, n_crash = len(rep.candidate_equivalent), len(rep.crash_class)
     unit = "behaviour(s)" if (n_kill + n_unc) != 1 else "behaviour"
     why = "a real input distinguishes them" if n_kill else "no input Detective built reaches them"
     out.append(_row(f"{n_kill + n_unc} {unit}", f"block the proof — {why}."))
-    if n_eq:
-        out.append(_row("", f"{n_eq} more look equivalent and do NOT block."))
+    if n_cand:
+        out.append(_row("", f"{n_cand} more look equivalent and do NOT block."))
+    if n_crash:
+        out.append(
+            _row("", f"{n_crash} more are in the crash class (a crash distinguishes each) and do NOT block.")
+        )
     out.append(_row("", "Your source was NOT touched."))
     out.append("")
     out += _derived_input(
@@ -5827,7 +5883,9 @@ def _blocked_action(rep, target: str, universe: UniverseOptions | None = None) -
     The command it names carries the run's universe (#115): the proof it asks for is over that universe.
     """
     universe = universe if universe is not None else UniverseOptions()
-    n = len(rep.equivalent) if rep is not None else 0
+    # The classes the proof is conditional on, by id (B-classes): a proven equivalence blocks nothing.
+    cand = tuple(v.mutant_id for v in rep.candidate_equivalent) if rep is not None else ()
+    crash = tuple(v.mutant_id for v in rep.crash_class) if rep is not None else ()
     out = [
         "STOP.  Not a rejection — this rewrite was never tested. The proof suite kills every",
         "       KILLABLE mutant but keeps unproven survivor(s), so a green trial would prove",
@@ -5835,11 +5893,18 @@ def _blocked_action(rep, target: str, universe: UniverseOptions | None = None) -
         "       source was NOT touched.",
         "",
     ]
-    if n:
-        out.append(_row("· blocked by", f"{n} candidate-equivalent / crash-only survivor(s)"))
-    out.append(_row("· to prove it", "flag the survivor(s) truly equivalent, or supply --input to"))
+    if cand:
+        out.append(_row("· blocked by", f"{len(cand)} candidate-equivalent: {', '.join(cand[:4])}"))
+    if crash:
+        out.append(_row("· blocked by", f"{len(crash)} crash class: {', '.join(crash[:4])}"))
     again = _command_text(_carried_argv(universe, "decompose", target, "--apply"))
-    out.append(_row("", f"kill them, then  {again}"))
+    if cand:
+        out.append(_row("· to prove it", "flag the candidate(s) truly equivalent, or supply --input to"))
+        out.append(_row("", "kill them"))
+    if crash:
+        # Never `flag` for the crash class: an execution distinguishes each, so it is not an equivalence.
+        out.append(_row("· to prove it", "pin each crash-class value with a test that asserts it"))
+    out.append(_row("", f"then  {again}"))
     return out
 
 
@@ -5995,11 +6060,17 @@ def residual_ids_key(basis: str) -> str:
     — whose own page says "Deterministic divergence is NOT an equivalence gap — nothing to `flag`" —
     named its mutants as flaggable. A key says what its ids ARE:
 
-      "divergent_ids"   the basis is ``step_budget_divergent``: mutants that exceeded the step budget; no
-                        `flag` applies (the 2026-10-25 ruling)
-      "flaggable_ids"   every other basis: survivors a `flag` may be offered for (`_flaggable_ids`)
+      "divergent_ids"    the basis is ``step_budget_divergent``: mutants that exceeded the step budget; no
+                         `flag` applies (the 2026-10-25 ruling)
+      "crash_class_ids"  the basis is ``crash_only`` or ``crash_only_unreached`` (B-classes, entry 42): the
+                         crash class, mutants an execution distinguishes by a crash — never flaggable
+      "flaggable_ids"    every other basis: survivors a `flag` may be offered for (`_flaggable_ids`)
     """
-    return "divergent_ids" if basis == "step_budget_divergent" else "flaggable_ids"
+    if basis == "step_budget_divergent":
+        return "divergent_ids"
+    if basis in ("crash_only", "crash_only_unreached"):
+        return "crash_class_ids"
+    return "flaggable_ids"
 
 
 def _decision_payload(d: Decision) -> dict:
@@ -6611,13 +6682,15 @@ def _crash_only_rows(detected: int, undetected: int) -> list[str]:
     asserts ``tag(3)``: the four rewrites of the never-executed ``return None`` read "detected by crash"
     with no crash kill in the profile, because the crash was the witness search's own observation. One
     renderer for audit and converge, as the full report already split them."""
+    # Labelled by the founder's term (B-classes): an observed difference whose value is open is never
+    # named "equivalent" — the row read `crash-only-equiv`.
     rows = []
     if detected:
-        rows.append(_row("· crash-only-equiv", f"{detected} — detected by crash; no value pins them"))
+        rows.append(_row("· crash class", f"{detected} — detected by crash; no value pins them"))
     if undetected:
         rows.append(
             _row(
-                "· crash-only-equiv",
+                "· crash class",
                 f"{undetected} — an input crashes them, but no current test runs it, so the suite does "
                 "not detect them",
             )
@@ -7284,58 +7357,55 @@ def plan_policy_label(two_sign: bool) -> str:
 
 def audit_headline_verdict(
     complete: bool,
-    complete_modulo_equivalent: bool,
     candidate_equivalent: int,
-    crash_only_equivalent: int,
+    crash_class: int,
     total_mutants: int = 1,
 ) -> str:
-    """Which verdict shape the audit headline may claim (#36, pure — pinned).
+    """Which verdict shape the audit headline may claim (#36; B-classes, pure — pinned).
 
-    CANDIDATE-EQUIVALENT AND CRASH-ONLY ARE DIFFERENT RESIDUALS and the headline fused them.
+    CANDIDATE-EQUIVALENT AND THE CRASH CLASS ARE DIFFERENT RESIDUALS and the headline fused them.
     Measured on a target whose survivors were ALL crash-only, in one session:
 
         converge: ✓ COMPLETE (operator universe · modulo 3 crash-only value gaps)
         audit:    complete, modulo 3 unproven-equivalent
                   · crash-only-equiv   3 survivor(s) — detected by crash; no value pins them
 
-    Zero were unproven-equivalent, and the headline contradicted the itemised body two lines
-    below it. converge's banner had already been taught the distinction; audit's had not, so the
-    same tool said two different things about one measurement depending on which command you ran.
-
-    The counts are NOT two populations: `crash_only_equivalent` is a SUB-COUNT of
-    `candidate_equivalent` (audit.py), so the truly-unproven residual is their difference. That
-    arithmetic is the entire reason this is worth extracting — it is easy to state wrongly, and
-    stating it wrongly is invisible whenever the two happen to be equal.
+    Zero were unproven-equivalent. Since B-classes the two are separate POPULATIONS (KNOWABILITY §10
+    records observed kills, proven equivalences and unresolved candidates separately): the audit's
+    ``candidate_equivalent`` holds the unresolved candidates alone and ``crash_class`` its own term, so
+    nothing is subtracted here, and the ``inconsistent`` state a sub-count needed (a crash count larger
+    than its parent) cannot arise. A proven equivalence (identical to the original) is not a residual:
+    it never conditions the headline.
 
     Codes, not a rendered string, so the wording stays in the renderer and the DECISION is what
-    gets pinned: ``incomplete``, ``complete``, ``complete_modulo_unproven``,
-    ``complete_modulo_crash_only``, ``complete_modulo_both``.
+    gets pinned:
 
-    ``inconsistent`` names the state where crash-only exceeds its own parent count. That cannot
-    happen while the sub-count invariant holds — which is exactly why it is worth a name rather
-    than an unchecked subtraction: if the invariant ever breaks, the alternative is a headline
-    reading "modulo -2 unproven-equivalent", which no reader can act on.
+      "incomplete"                 a gap remains (a killable mutant, an uncovered line, …)
+      "none_scored"                no mutant reached a verdict: the empty denominator's one spelling
+                                   (`validity.denominator_standing`), never a certificate
+      "complete_modulo_both"       complete, modulo unresolved candidates AND the crash class
+      "complete_modulo_unproven"   complete, modulo unresolved candidates
+      "complete_modulo_crash_only" complete, modulo the crash class (an observed difference, value open)
+      "complete"                   complete, conditional on nothing
     """
-    if not (complete or complete_modulo_equivalent):
+    from .validity import denominator_standing
+
+    if not complete:
         return "incomplete"
     # AN EMPTY UNIVERSE CERTIFIES NOTHING (W#13). With no mutants, `mutant_complete` is
-    # vacuously true and `kill_pct` is an explicit `else 100.0`, so a function with no mutable
-    # behaviour read `0/0 value-pinned · 100.0% killed · complete` — the strongest headline the
-    # tool emits, over a measurement that never happened. converge is honest about the same
-    # target ("0 behaviours · 0 pinned", certificate withheld); audit was not.
+    # vacuously true and `kill_pct` read 100.0, so a function with no mutable behaviour read
+    # `0/0 value-pinned · 100.0% killed · complete` — the strongest headline the tool emits, over a
+    # measurement that never happened.
     #
     # Ranked BELOW `incomplete` on purpose: a zero-mutant function can still have an uncovered
     # line, and that is a real gap on a different axis which must keep its own name.
-    if total_mutants <= 0:
-        return "nothing_measured"
-    unproven = candidate_equivalent - crash_only_equivalent
-    if unproven < 0:
-        return "inconsistent"
-    if unproven and crash_only_equivalent:
+    if denominator_standing(total_mutants) == "none_scored":
+        return "none_scored"
+    if candidate_equivalent > 0 and crash_class > 0:
         return "complete_modulo_both"
-    if unproven:
+    if candidate_equivalent > 0:
         return "complete_modulo_unproven"
-    if crash_only_equivalent:
+    if crash_class > 0:
         return "complete_modulo_crash_only"
     return "complete"
 
@@ -7357,8 +7427,10 @@ def _format_audit(
     ``decision`` is the record `_run_audit` computed once; its headline code and next-action code
     are consumed, not re-derived. Without one (a direct call) both are derived as they always were.
     """
-    _crash_only = getattr(a, "crash_only_equivalent", 0)
-    _unproven = a.candidate_equivalent - _crash_only
+    # One derivation of every count on this page (B-classes): the report's own class fields, read
+    # directly — never re-derived by subtraction, which printed three different "unproven" counts.
+    _crash_only = a.crash_class
+    _unproven = a.candidate_equivalent
     _shape = decision.state["headline"] if decision is not None else _audit_headline(a)
     if _shape == "complete_modulo_both":
         verdict = (
@@ -7371,10 +7443,8 @@ def _format_audit(
         # NOT "unproven-equivalent": an input DOES distinguish these, by crash. Calling them
         # unproven sends the reader hunting for an input that already exists.
         verdict = f"complete, modulo {_crash_only} crash-only value gap{'s' if _crash_only != 1 else ''}"
-    elif _shape == "nothing_measured":
-        verdict = "nothing measured — no mutants in this function's universe; no certificate"
-    elif _shape == "inconsistent":
-        verdict = "complete, modulo an inconsistent survivor count (please report)"
+    elif _shape == "none_scored":
+        verdict = "none_scored — no mutant in this function's universe reached a verdict; no certificate"
     elif _shape == "complete":
         verdict = "complete"
     else:
@@ -7385,11 +7455,12 @@ def _format_audit(
     # value-pinned count (the completeness the classification partitions) AND the detection rate
     # (`kill_pct`, which counts crash kills too). Blurring them into one "% killed" is the very thing
     # the README says the tool does not do.
-    # A RATE OVER AN EMPTY UNIVERSE IS NOT A RATE. `kill_pct` is an explicit `else 100.0` when
-    # `total_mutants` is 0, so a function with no mutable behaviour printed "100.0% killed" — a
-    # number that reads as the best possible outcome and is a division artifact. Omit it rather
-    # than render it: the verdict beside it already says nothing was measured.
-    _rate = "" if a.total_mutants <= 0 else f"· {a.kill_pct}% killed (value+crash) "
+    # A RATE OVER AN EMPTY UNIVERSE IS NOT A RATE. `kill_pct` was an explicit `else 100.0` when
+    # `total_mutants` was 0, so a function with no mutable behaviour printed "100.0% killed" — a
+    # number that reads as the best possible outcome and is a division artifact. It is None now
+    # (`validity.denominator_standing` reads ``none_scored``) and the page omits it: the verdict beside
+    # it already says nothing was scored.
+    _rate = "" if a.kill_pct is None else f"· {a.kill_pct}% killed (value+crash) "
     lines = [
         _RULE,
         f"{a.function} — audit · {a.test_count} test(s) · {a.value_killed}/{a.total_mutants} value-pinned"
@@ -7474,21 +7545,26 @@ def _format_audit(
         )
     for stale in a.contradicted_line_flags:
         lines.append(_row("⚠ flag overridden", f"executed: {stale} — execution outranks the flag"))
-    # Split the breakdown out: "no input distinguishes them" is false of the crash-only class.
+    # The three classes, each from its own field (B-classes): "no input distinguishes them" is false of
+    # the crash class, and a proven equivalence is not a candidate. History-dependent survivors are the
+    # candidates whose remedy is a second call (a subset, named apart).
     _history = len(a.history_dependent_ids)
-    _identical = len(a.identical_ids)
-    if unproven_eq := a.candidate_equivalent - a.crash_only_equivalent - _history - _identical:
+    if unproven_eq := len(_audit_residual(a)[1]):
         lines.append(_row("· unproven-equiv", f"{unproven_eq} survivor(s) — {_UNPROVEN_EQUIV_BASIS}"))
-    if _identical:
-        lines.append(_identical_row(_identical))
+    if a.proven_equivalent:
+        lines.append(_identical_row(a.proven_equivalent))
     if _history:
         lines.append(_history_row(_history, 0))
-    if a.crash_only_equivalent:
-        lines += _crash_only_rows(a.crash_only_equivalent - a.crash_only_undetected, a.crash_only_undetected)
+    if a.crash_class:
+        lines += _crash_only_rows(a.crash_class - a.crash_only_undetected, a.crash_only_undetected)
         lines += _detected_by_rows(a.crash_detected_by)
     lines += _flag_contradiction_rows(a.contradicted_mutant_flags)
     if a.unclassified:
         lines.append(_row("⚠ unclassified", f"{a.unclassified} — the search could not run on them"))
+        if a.gap_evidence == "fallback":
+            # B-classes (0.16): the classification failed, so these were never searched — named, never
+            # dressed as killable gaps.
+            lines.append(_row("", f"classification failed: {a.classification_error}"))
         lines.extend(_write_refused_rows(a.write_refused_survivors))
         lines.extend(_blocked_cause_rows(a.blocked_causes))
     if a.step_budget_divergent:
@@ -7507,7 +7583,14 @@ def _format_audit(
         lines.append(_row("· counts", "≈ in-process estimate; the killset and the proof are stable"))
     lines += _not_entered_rows(tuple(getattr(a, "not_entered", ()) or ()))
     if a.manual_equivalent:
-        lines.append(_row("✓ flagged equivalent", f"{a.manual_equivalent} (your oracle — not gaps)"))
+        # A flag is a recorded, DEFEASIBLE judgement (B-classes), never a proof: an execution that
+        # distinguishes the mutant later overrides it.
+        lines.append(
+            _row(
+                "✓ flagged equivalent",
+                f"{a.manual_equivalent} — your recorded judgement, not a proof; an execution overrides it",
+            )
+        )
     if a.cover_standing != "full_matrix":
         # Not a count of zero: no redundant set is claimed, and the page says why (#145).
         from .audit import cover_standing_sentence
@@ -7617,10 +7700,15 @@ def audit_next_action(
                           that writes under tmp_path is the next action, and no ending below has it
       "flag_equivalents"  every killable behaviour pinned; what remains is undecidable, and `flag`
                           is the one claim a human makes against the engine — never offered while
-                          a real gap is open, which is why it ranks below all of them
-      "done_identical"    (#142) the residual is only mutants identical to the original: equivalent by
-                          identity, nothing to prove and nothing to flag. ``equivalents`` is
-                          `equivalents_route`'s ``identical_only``
+                          a real gap is open, which is why it ranks below all of them. Only over
+                          UNRESOLVED candidates (B-classes): never over the crash class
+      "done_crash_class"  (B-classes) no candidate remains, and the crash class does: mutants an
+                          execution distinguishes by a crash, whose value question stays open. It
+                          names the observed difference, owes no fix (``--check-strict`` passes it,
+                          named) and offers nothing to flag. ``equivalents`` is ``crash_class``
+      "done_identical"    (#142) the residual is only mutants identical to the original: PROVEN
+                          equivalent by identity, nothing to prove and nothing to flag. ``equivalents``
+                          is `equivalents_route`'s ``identical_only``
       "supply_second_call" (#140) the residual is only stale-return survivors: no single input tells one from
                           the function, a second call whose result differs kills it, and `flag` is never
                           offered. ``equivalents`` is ``history_only``; the person supplies two inputs
@@ -7681,6 +7769,12 @@ def audit_next_action(
         if equivalents == "history_only":
             return "supply_second_call"
         return "flag_equivalents"
+    # No candidate remains (B-classes): the crash class closes on its own terminal — never `flag`, an
+    # equivalence claim about mutants an execution distinguishes — and proven equivalences on theirs.
+    if equivalents == "crash_class":
+        return "done_crash_class"
+    if equivalents == "identical_only":
+        return "done_identical"
     if diverged > 0:
         return "done_divergent"
     if unclassified > 0:
@@ -7688,28 +7782,39 @@ def audit_next_action(
     return "done_complete"
 
 
-def equivalents_route(flaggable: int, candidate_equivalent: int, identical: int, history: int) -> str:
-    """What an audit's equivalents residual is made of, for the ladder (#140, #142, pure — pinned).
+def equivalents_route(
+    flaggable: int, candidate_equivalent: int, crash_class: int, proven_equivalent: int, history: int
+) -> str:
+    """What an audit's settled residual is made of, for the ladder (#140, #142; B-classes, pure — pinned).
 
-    `audit_next_action` received ``bool(candidate_equivalent_ids)``, which counts identical mutants and
-    stale-return survivors too, so a residual made only of them still returned ``flag_equivalents``. The
-    ladder consumes the classes instead, as the report rows already do:
+    `audit_next_action` received ``bool(candidate_equivalent_ids)``, which counted identical mutants,
+    stale-return survivors and the crash class too, so a residual made only of them still returned
+    ``flag_equivalents`` — for the crash class an equivalence claim about mutants an execution DOES
+    distinguish (entry 18). Since B-classes the three KNOWABILITY §10 classes arrive as separate counts
+    (``candidate_equivalent`` the unresolved candidates, of which ``history`` are stale returns;
+    ``crash_class``; ``proven_equivalent``), and the route names the class that decides the ending:
 
-      "none"           no candidate-equivalent survivor
-      "flag"           at least one survivor is genuinely flaggable (`_flaggable_ids`): the human's claim
-      "identical_only" every one is identical to the original: nothing to prove, nothing to flag
-      "history_only"   every one is a stale return (with or without identical ones): a second call kills it
-      "unflaggable"    anything else with nothing flaggable (crash-only, a mix): the basis block says what
+      "none"           nothing remains in any class
+      "flag"           at least one candidate is genuinely flaggable (`_flaggable_ids`): the human's claim
+      "history_only"   every candidate is a stale return: a second call kills it, never a `flag`
+      "unflaggable"    candidates remain and none is flaggable (an unprobed survivor beside a printed
+                       boundary input, a stale mixed with one): the basis block says what remains
+      "crash_class"    no candidate; the crash class remains — an observed difference, value open, no
+                       fix owed and nothing to flag (`done_crash_class`)
+      "identical_only" no candidate and no crash class; only proven equivalences: nothing to prove,
+                       nothing to flag
     """
-    if candidate_equivalent <= 0:
-        return "none"
-    if flaggable > 0:
-        return "flag"
-    if identical >= candidate_equivalent:
+    if candidate_equivalent > 0:
+        if flaggable > 0:
+            return "flag"
+        if history >= candidate_equivalent:
+            return "history_only"
+        return "unflaggable"
+    if crash_class > 0:
+        return "crash_class"
+    if proven_equivalent > 0:
         return "identical_only"
-    if history > 0 and history + identical >= candidate_equivalent:
-        return "history_only"
-    return "unflaggable"
+    return "none"
 
 
 def audit_step(code: str, two_sign: bool) -> tuple[str, str]:
@@ -7777,7 +7882,13 @@ def audit_step(code: str, two_sign: bool) -> tuple[str, str]:
         return "hand_back", "divergent"
     if code == "supply_second_call":
         return "supply", "history_second_call"
-    if code in ("flag_equivalents", "done_unclassified", "done_complete", "done_identical"):
+    if code in (
+        "flag_equivalents",
+        "done_unclassified",
+        "done_complete",
+        "done_identical",
+        "done_crash_class",
+    ):
         return ("run", "") if two_sign else ("done", "")
     if code == "removing_now":
         return "done", ""
@@ -7827,8 +7938,9 @@ def _audit_code(a, removing: bool = False) -> str:
         untyped=len(a.untyped_tests),
         equivalents=equivalents_route(
             len(_audit_residual(a)[1]),
-            int(a.candidate_equivalent or 0),
-            len(a.identical_ids),
+            int(a.candidate_equivalent),
+            int(a.crash_class),
+            int(a.proven_equivalent),
             len(a.history_dependent_ids),
         ),
         write_refused=a.write_refused,
@@ -7865,30 +7977,24 @@ def _redundant_kept(a) -> tuple[tuple[str, str], ...]:
 
 
 def _audit_headline(a) -> str:
-    """`audit_headline_verdict`'s code for one audit report — the headline shape the page prints."""
-    return audit_headline_verdict(
-        a.complete,
-        a.complete_modulo_equivalent,
-        # A mutant identical to the original is equivalent by identity (D#142 item 2), not "unproven".
-        a.candidate_equivalent - len(getattr(a, "identical_ids", ()) or ()),
-        getattr(a, "crash_only_equivalent", 0),
-        a.total_mutants,
-    )
+    """`audit_headline_verdict`'s code for one audit report — the headline shape the page prints, from
+    the report's own class fields (B-classes): no count is re-derived here."""
+    return audit_headline_verdict(a.complete, a.candidate_equivalent, a.crash_class, a.total_mutants)
 
 
 def _audit_residual(a) -> tuple[str, tuple[str, ...]]:
-    """``(basis, ids)`` audit's closing equivalents row prints from (#71): the candidate-equivalent ids
-    that are not crash-only, and `residual_done_basis`'s code over them — the SAME basis and sentence
-    converge's DONE block renders, and `flag` is never offered for a crash-only mutant."""
-    crash_ids = set(getattr(a, "crash_only_ids", ()) or ())
-    history_ids = set(getattr(a, "history_dependent_ids", ()) or ())
-    identical_ids = set(getattr(a, "identical_ids", ()) or ())
-    candidates = tuple(i for i in a.candidate_equivalent_ids if i not in crash_ids and i not in identical_ids)
+    """``(basis, ids)`` audit's closing equivalents row prints from (#71): `residual_done_basis`'s code
+    over the classes — the SAME basis and sentence converge's DONE block renders — and the unresolved
+    candidates a `flag` may be offered for (the history-dependent ones excluded). Read from the report's
+    class fields (B-classes): the candidates never hold a crash-class or an identical mutant, so nothing
+    is filtered out here, and `flag` is never offered for the crash class."""
+    history_ids = set(a.history_dependent_ids)
+    candidates = tuple(a.candidate_equivalent_ids)
     return (
         residual_done_basis(
             len(candidates),
-            len(crash_ids),
-            str(getattr(a, "boundary_probe", "") or ""),
+            int(a.crash_class),
+            str(a.boundary_probe or ""),
             a.crash_only_undetected,
             a.takes_arguments is not False,
             len(history_ids),
@@ -7920,6 +8026,7 @@ def _audit_commands(
             "done_unclassified",
             "done_complete",
             "done_identical",
+            "done_crash_class",
         )
     ):
         return _converge_rerun(universe, fn), None
@@ -7956,6 +8063,10 @@ def _audit_decision(a, removing: bool = False, two_sign: bool = False) -> Decisi
     residual = (
         _audit_residual(a) if code in ("flag_equivalents", "done_identical", "supply_second_call") else None
     )
+    if code == "done_crash_class":
+        # The crash class's ids, under the key that says what they are (`residual_ids_key`): never
+        # `flaggable_ids` (entry 42, B-classes) — an execution distinguishes each, so no `flag` applies.
+        residual = (_audit_residual(a)[0], tuple(a.crash_only_ids))
     state: dict = {"headline": _audit_headline(a), "engine_ownership": a.engine_ownership}
     if code == "consult_named_tests" or _unconsulted_gap(a) != "none":
         # The tests the open lines wait on, by id: the record names what the block names (#107, #77).
@@ -8456,6 +8567,27 @@ def _audit_closing_action(a, kind: str, two_sign: bool = False) -> list[str]:
                 else []
             ),
         ]
+    if kind == "done_crash_class":
+        # B-classes: the crash class's own terminal (the founder, 2026-11-14), never `flag_equivalents`. It
+        # names the observed difference, owes no fix, and leaves the value question open: the same basis
+        # and sentence converge's DONE block renders, and no `flag` (an execution distinguishes each).
+        basis, _ids = _audit_residual(a)
+        crash_ids = tuple(a.crash_only_ids)
+        more = f"   ({len(crash_ids) - 3} more in the report)" if len(crash_ids) > 3 else ""
+        return [
+            "DONE:  every killable behaviour Detective found is pinned and every line covered.",
+            "",
+            _row(
+                "· Crash class",
+                f"{a.crash_class} survivor(s) an execution distinguishes by a crash — an observed",
+            ),
+            _row("", "difference whose value question stays open; nothing to `flag`, no fix owed."),
+            *(_row("", line) for line in residual_done_why(basis).split("\n")),
+            _row(
+                "· Modulo",
+                f"{', '.join(crash_ids[:3])}{more} — the certificate is value-complete modulo these.",
+            ),
+        ]
     if kind == "done_divergent":
         n_div = a.step_budget_divergent
         return [
@@ -8466,11 +8598,19 @@ def _audit_closing_action(a, kind: str, two_sign: bool = False) -> list[str]:
             _row("", "Deterministic divergence is NOT an equivalence gap — nothing to `flag`."),
         ]
     if kind == "done_unclassified":
+        # B-classes (0.16): when classification itself FAILED, every survivor is unclassified and the page
+        # says so, with the failure — "the search could not run" is otherwise a cause it never named.
+        failed = (
+            [_row("· Classification", f"failed ({a.classification_error}) — no search ran on any survivor.")]
+            if a.gap_evidence == "fallback"
+            else []
+        )
         return [
             "DONE:  no gaps found.",
             "",
             _row("· Unknown", f"{a.unclassified} survivor(s) could not be classified — the"),
             _row("", "search could not run on them. Not gaps, not equivalents."),
+            *failed,
         ]
     return ["DONE:  the suite is complete and minimal. Nothing to do."]
 
@@ -10982,6 +11122,12 @@ def _format_rewrite(r) -> str:
             lines.append(_row("", f"(+{len(r.differences) - 6} more — all in --json)"))
     if r.abstentions:
         lines.append(_row("· abstained", f"{len(r.abstentions)} input(s) could not be safely compared"))
+        # Named, not only counted (B-classes): a candidate-equivalent or a crash-class mutant withholds
+        # PRESERVED because no value of it is pinned, and the reader needs WHICH to pin or flag.
+        for item in r.abstentions[:6]:
+            lines.append(_row("", item))
+        if len(r.abstentions) > 6:
+            lines.append(_row("", f"(+{len(r.abstentions) - 6} more — all in --json)"))
     lines.append("")
     verdict_msg = {
         "PRESERVED": (
@@ -11528,7 +11674,9 @@ def _run_audit(args, file, function) -> int:
 
 
 # The DONE-headed endings. (`supply_second_call` already names its remedy, which is strict's too.)
-_AUDIT_DONE_ENDINGS = frozenset({"done_complete", "done_identical", "done_unclassified", "flag_equivalents"})
+_AUDIT_DONE_ENDINGS = frozenset(
+    {"done_complete", "done_identical", "done_unclassified", "flag_equivalents", "done_crash_class"}
+)
 
 
 def audit_page_ending(next_action: str, gate_exit: int, strict_refusal: bool = False) -> str:
@@ -11633,12 +11781,12 @@ def _audit_causes(a, strict: bool) -> list[str]:
     report and decides nothing; `audit.audit_exit_causes` decides."""
     from .audit import audit_exit_causes
 
-    crash = set(getattr(a, "crash_only_ids", ()) or ())
-    identical = set(getattr(a, "identical_ids", ()) or ())
-    history = set(getattr(a, "history_dependent_ids", ()) or ())
-    plain = [
-        i for i in a.candidate_equivalent_ids if i not in crash and i not in identical and i not in history
-    ]
+    # The classes from the report's own fields (B-classes): the candidates hold no crash-class or identical
+    # mutant, so only the stale returns (a subset of the candidates) are set apart here.
+    crash = tuple(a.crash_only_ids)
+    identical = tuple(a.identical_ids)
+    history = set(a.history_dependent_ids)
+    plain = [i for i in a.candidate_equivalent_ids if i not in history]
     return audit_exit_causes(
         strict,
         list(a.cut_reasons),
@@ -12324,26 +12472,49 @@ def flag_id_admission(mutant_id: str | None, two_sign: bool) -> str:
     return "look_up"
 
 
-def equivalent_flag_admission(fact: str, fence: bool) -> str:
-    """Whether `flag` may record an ``equivalent`` verdict for a mutant, given the execution on record
-    that distinguishes it (D#110, D#113, pure — pinned).
+# Every fact `equivalent_flag_admission` refuses, by name (B-classes). A fact NOT here and not ``none`` is
+# refused as unrecognised: the decision used to ADMIT any fact it did not know (entry 54), the opposite of
+# the house default, so a fact a later build adds (B-diverged's) would have been flaggable by omission.
+_FLAG_REFUSED_FACTS: tuple[str, ...] = (
+    "value_witness",
+    "suite_crash",
+    "search_crash",
+    "classification_failed",
+    "blocked",
+    "diverged",
+    "identical",
+)
 
-    ``fact`` is `equivalence.distinguishing_fact`'s code. An ``equivalent`` flag claims no execution
-    tells the mutant from the original, and a witnessed execution resolves that ambiguity against it
-    (KNOWABILITY §10: unsuccessful search never resolves it, a justified proof does, and a flag is a
-    judgement, not a proof). The old rule refused only a divergence or timeout, and so recorded a false
-    equivalence for a mutant a test already detects by crash. A ``--fence`` makes a DIFFERENT claim (an
+
+def equivalent_flag_admission(fact: str, fence: bool) -> str:
+    """Whether `flag` may record an ``equivalent`` verdict for a mutant, given what is on record about it
+    (D#110, D#113; B-classes, pure — pinned).
+
+    ``fact`` is `equivalence.distinguishing_fact`'s code, or the state that leaves the mutant with no such
+    fact (`_flag_distinction`). An ``equivalent`` flag claims no execution tells the mutant from the
+    original, and only a verdict that found NONE leaves room for that claim (KNOWABILITY §10: unsuccessful
+    search never resolves it, a justified proof does, and a flag is a judgement, not a proof). So only
+    ``none`` admits; every other fact is refused, NAMED. A ``--fence`` makes a DIFFERENT claim (an
     authored must-not the suite does not enforce), true of a crash-detected mutant whose value nothing
     pins, so it is never refused here.
 
-    * ``admit``                — record it: a fence, or nothing distinguishes the mutant.
-    * ``refuse_value_witness`` — an input makes it return a different value.
-    * ``refuse_suite_crash``   — a current test fails by crash under it.
-    * ``refuse_search_crash``  — the search's input makes it raise where the original returns.
+    * ``admit``                         — record it: a fence, or the search ran and nothing distinguishes it.
+    * ``refuse_value_witness``          — an input makes it return a different value.
+    * ``refuse_suite_crash``            — a current test fails by crash under it (the crash class).
+    * ``refuse_search_crash``           — the search's input makes it raise where the original returns.
+    * ``refuse_classification_failed``  — classification raised, so no verdict exists to say nothing
+                                          distinguishes it (a missing verdict ADMITTED before B-classes).
+    * ``refuse_blocked``                — the search could not run on it (unclassified): no verdict.
+    * ``refuse_diverged``               — the search's run exceeded the step bound the original fit under.
+    * ``refuse_identical``              — its source IS the original's: a PROVEN equivalence, not a
+                                          judgement to record.
+    * ``refuse_unrecognized``           — a fact this build does not know: refused, never admitted.
     """
-    if fence or fact not in ("value_witness", "suite_crash", "search_crash"):
+    if fence or fact == "none":
         return "admit"
-    return f"refuse_{fact}"
+    if fact in _FLAG_REFUSED_FACTS:
+        return f"refuse_{fact}"
+    return "refuse_unrecognized"
 
 
 _FLAG_REFUSAL_REMEDY: dict[str, str] = {
@@ -12359,15 +12530,46 @@ _FLAG_REFUSAL_REMEDY: dict[str, str] = {
         "It is a crash-only value gap, not an equivalent: the mutant raises where the original "
         "returns, so no current test need run it. Pin the value with a test at that input."
     ),
+    "refuse_classification_failed": (
+        "Re-run once the classification can run (the error above says why it could not); a flag needs a "
+        "verdict that found nothing distinguishing it."
+    ),
+    "refuse_blocked": (
+        "The search could not run on it, so it is unclassified, not a candidate: a hand-written test that "
+        "pins it, or a re-run the search can complete, decides it."
+    ),
+    "refuse_diverged": (
+        "Its value question is open under the step bound, which an equivalence claim cannot close: pin the "
+        "value with a test, or raise the effort budget so the search can finish."
+    ),
+    "refuse_identical": "It is already PROVEN equivalent by identity: there is nothing to judge or record.",
+    "refuse_unrecognized": "Report it: this build cannot say what the fact means, so it records nothing.",
+}
+
+# The exit cause and the `--json` reason each refusal is filed under (B-exit's table): a distinguishing
+# execution, a mutant that is not a candidate, or no verdict at all (an absence: the unwitnessed tier).
+_FLAG_REFUSAL_CAUSE: dict[str, tuple[str, str]] = {
+    "refuse_value_witness": ("flag_distinguished_mutant", "distinguished_mutant"),
+    "refuse_suite_crash": ("flag_distinguished_mutant", "distinguished_mutant"),
+    "refuse_search_crash": ("flag_distinguished_mutant", "distinguished_mutant"),
+    "refuse_diverged": ("flag_not_candidate", "not_equivalent_candidate"),
+    "refuse_identical": ("flag_not_candidate", "not_equivalent_candidate"),
+    "refuse_classification_failed": ("flag_unclassified_mutant", "unclassified_mutant"),
+    "refuse_blocked": ("flag_unclassified_mutant", "unclassified_mutant"),
+    "refuse_unrecognized": ("flag_unclassified_mutant", "unclassified_mutant"),
 }
 
 
 def _flag_distinction(file: str, function: str, args, result, rec: dict, two_sign: bool) -> tuple[str, str]:
-    """``(fact, clause)`` of the execution on record that distinguishes the mutant ``rec`` names, or
-    ``("none", "")`` (D#110). The search's verdict first (it knows the value witness, the search's
-    crash and the detecting test); where classification yields none for this id (it could not run, or
-    the mutant is unclassified) the profile's own record decides: a crash or exception kill is a test
-    that detects it. Absence of a verdict is not a verdict of equivalence."""
+    """``(fact, clause)`` of what is on record about the mutant ``rec`` names (D#110; B-classes): the
+    execution that distinguishes it, the state that leaves it without a verdict, or ``("none", "")``.
+
+    The search's verdict first (it knows the value witness, the search's crash, the detecting test, an
+    identical source and a step-bound stop). A classification that RAISED is ``classification_failed``,
+    and a mutant the search could not run on (unclassified) is ``blocked``: neither is a verdict that
+    nothing distinguishes it, and both ADMITTED before B-classes. Where a verdict finds nothing — or the
+    mutant's verdict is hidden by a flag already on record — the profile's own record decides: a crash
+    or exception kill is a test that detects it."""
     from .engine import _detecting_test, classify_survivors
     from .equivalence import distinction_clause, distinguishing_fact, verdict_distinction
 
@@ -12379,14 +12581,25 @@ def _flag_distinction(file: str, function: str, args, result, rec: dict, two_sig
             profile_result=result,
             two_sign=two_sign,
         )
-        verdict = next((v for v in report.verdicts if v.mutant_id == rec.get("mutant_id")), None)
-    # BLE001: classification is advisory here; the record's own kill reason still decides below
-    except Exception:  # noqa: BLE001
-        verdict = None
+    # BLE001: a classification failure is a named refusal below, never an admission
+    except Exception as exc:  # noqa: BLE001
+        return "classification_failed", f"the classification failed ({type(exc).__name__}: {exc})"
+    verdict = next((v for v in report.verdicts if v.mutant_id == rec.get("mutant_id")), None)
     if verdict is not None:
+        if verdict.identical:
+            return "identical", "its source equals the original's, so it is a proven equivalence"
+        if verdict.diverged or verdict.blocked:
+            fact = "diverged" if verdict.diverged else "blocked"
+            return fact, (
+                "the search's run of it exceeded the step bound the original fit under"
+                if verdict.diverged
+                else "the search could not run on it"
+            )
         fact, clause = verdict_distinction(verdict)
         if fact != "none":
             return fact, clause
+    elif rec.get("mutant_id") in dict(report.blocked_causes) or rec.get("mutant") in report.unclassified:
+        return "blocked", "the search could not run on it (it is unclassified)"
     if rec.get("killed_by") in ("crash", "exception"):
         from .engine import result_killers
 
@@ -12406,19 +12619,27 @@ def _flag_distinguished_refusal(
     code = equivalent_flag_admission(fact, bool(args.fence))
     if code == "admit":
         return None
+    cause, reason = _FLAG_REFUSAL_CAUSE[code]
+    # What the fact makes the mutant: distinguished (an execution tells it apart), proven, or unknown —
+    # each said as itself (B-classes), never "distinguished" of a mutant no verdict was reached for.
+    standing = {
+        "distinguished_mutant": "so it is distinguished, not equivalent",
+        "not_equivalent_candidate": "so it is not an equivalence candidate",
+        "unclassified_mutant": "so no verdict says nothing distinguishes it",
+    }[reason]
     msg = (
-        f"detective: cannot flag mutant '{args.mutant_id}' as equivalent — {clause}, so it is "
-        f"distinguished, not equivalent. {_FLAG_REFUSAL_REMEDY[code]} Nothing was recorded."
+        f"detective: cannot flag mutant '{args.mutant_id}' as equivalent — {clause or fact}, {standing}. "
+        f"{_FLAG_REFUSAL_REMEDY[code]} Nothing was recorded."
     )
     payload = {
         "verdict": "REFUSED",
-        "reason": "distinguished_mutant",
+        "reason": reason,
         "fact": fact,
         "target": args.target,
         "mutant_id": args.mutant_id,
         "detail": msg,
     }
-    return _flag_refusal(args, payload, msg, "flag_distinguished_mutant", store)
+    return _flag_refusal(args, payload, msg, cause, store)
 
 
 def _flag_refusal(args, payload: dict, msg: str, cause: str, store: str, stream: TextIO | None = None) -> int:

@@ -735,7 +735,7 @@ def structural_shape(node) -> dict:
     # variable and then indexed as a record. The record-worklist shape (helper_generic_clause's
     # ``[name, source, deps]`` triples) uses (b), which the chained-subscript test alone misses — so a
     # reached-but-undistinguished record survivor (an index-swap invisible on a name==source sample)
-    # would mis-read ``flat`` and mis-class as flag-eligible ``genuine_equivalent``. (b) closes that.
+    # would mis-read ``flat`` and mis-class as flag-eligible ``candidate_equivalent``. (b) closes that.
     _iter_targets: set[str] = set()
     for _n in ast.walk(node):
         if isinstance(_n, (ast.For, ast.AsyncFor)) and isinstance(_n.target, ast.Name):
@@ -1019,7 +1019,7 @@ def residual_disposition(
     """The KIND of residual a surviving mutant is, and thus its one next action (F2/#67 — pure, pinned).
 
     A candidate-equivalent (no distinguishing input found) is NOT one thing, and collapsing the kinds
-    into a flag-eligible ``genuine_equivalent`` is a false specification claim. Two negative-entropy
+    into one flag-eligible code is a false specification claim. Two negative-entropy
     signals the search ALREADY computes — and used to discard here — tell them apart (§6, the
     expressibility boundary; Def. 1.4's RIP: Reachability–Infection–Propagation):
 
@@ -1037,11 +1037,14 @@ def residual_disposition(
                             differential fixture, NEVER an ``--input``; NEVER flag (§6 door 3, serialize_rule)
       "structural_residual" a reaching literal exists but the search did not construct it — deep_structural
                             (nested/cross-referential, B0) OR simply unreached; ``--input``, NEVER flag
-      "genuine_equivalent"  REACHED ∧ expressible ∧ no input found — a true equivalence candidate; flag OK
+      "candidate_equivalent" REACHED ∧ expressible ∧ no input found — an UNRESOLVED candidate
+                            (KNOWABILITY §10), not a proven equivalence; flag OK. Named a candidate
+                            (B-classes): it was ``genuine_equivalent``, a name that claimed the proof
+                            no search supplies
 
     Order is the point: a killer outranks everything; crash-only is a value_residual with a known
     distinguishing input; inexpressibility (the domain-object door) outranks the structural gate because
-    no ``--input`` helps there; ``genuine_equivalent`` is minted ONLY when the mutation was actually
+    no ``--input`` helps there; ``candidate_equivalent`` is minted ONLY when the mutation was actually
     reached over expressible inputs — the RIP condition a flag-safe equivalence requires. Defaults are
     the flag-safe identity (reached, expressible), so a caller that supplies neither signal keeps the
     prior deep_structural/flat behaviour exactly.
@@ -1056,7 +1059,7 @@ def residual_disposition(
         return "structural_residual"
     if not reached:
         return "structural_residual"
-    return "genuine_equivalent"
+    return "candidate_equivalent"
 
 
 def structural_residual_handback(inputs_expressible: bool) -> str:
@@ -2006,8 +2009,8 @@ def find_witness(
     skipped: killing via the mutant's crash is a crash-kill, which the
     value-specification accounting does not credit — suggesting it would write a
     value-assertion the mutant never reaches and loop forever. If every
-    difference is of that crash-only kind, the mutant is value-equivalent
-    (crash-only-distinguishable) and None is returned.
+    difference is of that crash-only kind, the mutant is in the crash class (an observed
+    difference whose value question stays open) and None is returned.
 
     None does not prove equivalence — it means no value-killable input was found.
     """
@@ -2207,7 +2210,7 @@ def _search_witness_detail(
 
     ``crash_witness`` is set when NO value-witness exists but some input DID distinguish the mutant
     by newly raising. That is a real and reportable distinction: such a mutant is not "equivalent —
-    no input distinguishes it" (an input does), it is VALUE-equivalent and crash-only-distinguishable.
+    no input distinguishes it" (an input does): it is in the crash class, its value question open.
     The search used to reduce this to a bool, so the caller knew the class but not the input — and a
     renderer, unable to check whether any existing test actually reaches it, printed "your suite
     already detects them" for mutants no test touched. Carrying the input lets converge WRITE the
@@ -2450,8 +2453,9 @@ class MutantVerdict:
             return self.blocked_cause or "unclassified"
         # Not "equivalent-candidate": an execution DOES distinguish this one, by crash. Saying none
         # does is simply false, and it is what sent callers hunting for an input that
-        # cannot exist. `find_witness` names the real class; report ITS word, not a rounder one.
-        return "value-equivalent (crash-only-distinguishable)" if self.crash_only else "equivalent-candidate"
+        # cannot exist. The founder's term for the class is "crash class" (B-classes): an observed
+        # difference whose value question stays open, never named "equivalent".
+        return "crash class" if self.crash_only else "equivalent-candidate"
 
 
 # Types `--input` can actually carry. Deliberately mirrors `_INPUT_SAFE_NODES`/`INPUT_MODULES`
@@ -2763,20 +2767,23 @@ class SurvivorReport:
 
     @property
     def equivalent(self) -> tuple[MutantVerdict, ...]:
-        """Every non-killable verdict — the UNION of candidate-equivalent and crash-only. Kept for
-        back-compat; renderers that must not fuse the two consume the named partitions below (#36)."""
+        """Every non-killable, settled verdict: the UNION of the candidate-equivalents, the proven ones and
+        the crash class. NOT a count of anything (B-classes): KNOWABILITY §10 keeps observed kills, proven
+        equivalences and unresolved candidates apart, so a reader that counts consumes the named classes
+        below (`candidate_equivalent`, `proven_equivalent`, `crash_class`). Kept for the readers that
+        iterate the verdicts and filter them by their own flags."""
         return tuple(v for v in self.verdicts if not v.killable and not v.diverged and not v.blocked)
 
     @property
     def candidate_equivalent(self) -> tuple[MutantVerdict, ...]:
-        """Non-killable AND no distinguishing input found at all — the TRUE 'unproven-equivalent'
-        population (issue #36). Excludes crash-only, which a concrete input DOES distinguish; calling
-        those 'unproven-equivalent' is the false claim that sent readers hunting for an input that
-        already exists."""
+        """The UNRESOLVED candidate-equivalents (KNOWABILITY §10; B-classes): non-killable, no execution
+        distinguishes them, and they are not identical to the original. Excludes the crash class, which a
+        concrete execution DOES distinguish, and the proven equivalences (`proven_equivalent`), which are
+        not a condition on anything. Only these condition a certificate ("modulo N candidates")."""
         return tuple(
             v
             for v in self.verdicts
-            if not v.killable and not v.crash_only and not v.diverged and not v.blocked
+            if not v.killable and not v.crash_only and not v.diverged and not v.blocked and not v.identical
         )
 
     @property
@@ -2788,27 +2795,40 @@ class SurvivorReport:
         return tuple(v for v in self.candidate_equivalent if v.history in _HISTORY_DEPENDENT)
 
     @property
+    def proven_equivalent(self) -> tuple[MutantVerdict, ...]:
+        """The PROVEN equivalences (KNOWABILITY §10; B-classes): survivors whose mutant IS the original
+        (`mutant_identity` read ``identical``, D#142 item 2). A proof, so never a candidate, never a
+        "modulo" condition and never offered to `flag`: a class of its own in the partition."""
+        return tuple(
+            v for v in self.verdicts if not v.killable and not v.blocked and not v.diverged and v.identical
+        )
+
+    @property
     def identical_to_original(self) -> tuple[MutantVerdict, ...]:
-        """The survivors whose mutant IS the original (D#142 item 2): equivalent by identity, a subset of
-        ``candidate_equivalent`` (the total and the partition stay whole) with a state of its own."""
-        return tuple(v for v in self.candidate_equivalent if v.identical)
+        """The survivors whose mutant IS the original (D#142 item 2): ``proven_equivalent``, under the name
+        the pages that print "identical to the original" read it by."""
+        return self.proven_equivalent
 
     @property
     def plain_candidate_equivalent(self) -> tuple[MutantVerdict, ...]:
-        """``candidate_equivalent`` without the history-dependent and the identical ones: the survivors
-        whose remedy is an input reaching a mutated branch, or a `flag` once proven."""
-        return tuple(
-            v for v in self.candidate_equivalent if v.history not in _HISTORY_DEPENDENT and not v.identical
-        )
+        """``candidate_equivalent`` without the history-dependent ones: the survivors whose remedy is an
+        input reaching a mutated branch, or a `flag` once proven."""
+        return tuple(v for v in self.candidate_equivalent if v.history not in _HISTORY_DEPENDENT)
 
     @property
     def crash_only(self) -> tuple[MutantVerdict, ...]:
-        """Non-killable by VALUE but distinguished by a crash input (original returns, mutant raises)
-        — a value-specification residual with a known distinguishing input, NOT an equivalence
-        claim (issue #36). A different class from candidate-equivalent, and never fused with it."""
+        """The crash class (NEGATIVE_SPECIFICATION Def. 1.4; B-classes): non-killable by VALUE but
+        distinguished by a crash on record (the search's input, or a current test that fails by crash) —
+        an observed difference whose value question stays open. Never a candidate-equivalent, never named
+        equivalent, never offered to `flag`."""
         return tuple(
             v for v in self.verdicts if not v.killable and v.crash_only and not v.diverged and not v.blocked
         )
+
+    @property
+    def crash_class(self) -> tuple[MutantVerdict, ...]:
+        """``crash_only`` under the partition's name for it (B-classes)."""
+        return self.crash_only
 
     @property
     def contradicted_flags(self) -> tuple[MutantVerdict, ...]:

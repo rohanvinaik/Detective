@@ -10,6 +10,11 @@ THE DEFECTS (warrant audit, entry 2, 2026-11-13):
    each record's own `killed_by`, read through the one spelling `classify_survivors` uses
    (`SUITE_DETECTION_KILLS`).
 
+   SUPERSEDED by B-classes (0.16, the founder's partition 2026-11-14): a survivor no search ran on is never
+   a killable gap. The fallback now files every value survivor as UNCLASSIFIED and names the failure, so it
+   prints no `✗ real gaps` row at all, and the crash record is not called undetected because it is not
+   called anything it was not measured to be. The three tests of part 1 are restated in those terms.
+
 2. **The closing block's `· Writes` row predicted a converge that does not run.** It asked
    `environment_route` with audit's KILLABLE count, while converge asks it with `_converge_blocked` (any
    killable, unclassified or fenced survivor open). For a function that reads external state, with an
@@ -80,26 +85,21 @@ def _fallback_audit(monkeypatch, tmp_path, records):
 
 def test_the_fallback_counts_the_crash_each_record_names(monkeypatch, tmp_path):
     a = _fallback_audit(monkeypatch, tmp_path, [_SURVIVOR, _CRASHED])
-    assert len(a.killable_gaps) == 2
-    assert a.killable_crash_detected == 1, (
-        "the crash record says a test detects it; 0 is not what was measured"
-    )
-    row = real_gaps_text(len(a.killable_gaps), a.killable_crash_detected)
-    assert "1 no test kills; 1 a test kills only by a crash" in row, row
+    assert a.killable_gaps == () and a.unclassified == 2, "no search ran: unclassified, never killable"
+    assert a.killable_crash_detected == 0 and a.gap_evidence == "fallback"
+    assert a.classification_error == "RuntimeError: the witness search could not run"
 
 
 def test_the_fallback_never_calls_a_crash_killed_record_undetected(monkeypatch, tmp_path):
     a = _fallback_audit(monkeypatch, tmp_path, [_CRASHED])
-    assert "no test kills" not in real_gaps_text(len(a.killable_gaps), a.killable_crash_detected)
+    page = "\n".join(_audit_action(a)) if a.killable_gaps else ""
+    assert "no test kills" not in page and a.killable_gaps == ()
 
 
 def test_the_fallback_without_a_crash_record_still_says_no_test_kills(monkeypatch, tmp_path):
     a = _fallback_audit(monkeypatch, tmp_path, [_SURVIVOR])
-    assert a.killable_crash_detected == 0
-    assert (
-        real_gaps_text(len(a.killable_gaps), a.killable_crash_detected)
-        == "1 killable mutant(s) no test kills"
-    )
+    assert a.killable_crash_detected == 0 and a.unclassified == 1
+    assert real_gaps_text(1, 0) == "1 killable mutant(s) no test kills", "the row's own wording is unchanged"
 
 
 # ── 2. the `· Writes` row asks converge's question with converge's fact ───────────────────────────────────

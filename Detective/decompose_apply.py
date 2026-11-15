@@ -741,7 +741,11 @@ def decompose_exit(
 
 
 def preservation_admissible(
-    functionally_complete: bool, stale: bool, candidate_equivalents: int, floor_failing: bool = False
+    functionally_complete: bool,
+    stale: bool,
+    candidate_equivalents: int,
+    floor_failing: bool = False,
+    crash_class: int = 0,
 ) -> bool:
     """Whether a converge proof may authorize ``decompose --apply`` (issue #41).
 
@@ -758,8 +762,20 @@ def preservation_admissible(
     Nor over a failing floor (#114): a test that is the function's business fails on current code, so
     every mutant may be "killed" by the passing tests while the code still contradicts its intent. A
     green trial then proves only that the rewrite preserved behaviour the failing test says is wrong.
+
+    Nor over the crash class (B-classes; NEGATIVE_SPECIFICATION Def. 1.4): a crash shows only that the
+    mutant executed differently, never what it computes, so no value of a crash-class mutant is pinned
+    and the certificate is value-complete only modulo it — exactly the candidates' standing. A PROVEN
+    equivalence (identical to the original) is not counted in either: it is a proof, not a condition.
+    (B-classes, pure — pinned.)
     """
-    return functionally_complete and not stale and not floor_failing and candidate_equivalents == 0
+    return (
+        functionally_complete
+        and not stale
+        and not floor_failing
+        and candidate_equivalents == 0
+        and crash_class == 0
+    )
 
 
 def apply_decomposition(
@@ -925,15 +941,20 @@ def _apply_decomposition_impl(
     proof_suite: str | tuple[str, ...] | None = None
     # Candidate-equivalents are finite-search "no witness found", NOT proven equivalence — they
     # are the behaviours the proof suite did not pin, so they cannot authorize an auto-rewrite
-    # (issue #41). Counted here so both the gate and the refusal message name them.
-    _cand_equiv = len(conv.survivor_report.equivalent) if (conv and conv.survivor_report) else 0
+    # (issue #41). The crash class neither (B-classes): a crash pins no value. Each is counted from its
+    # own partition, by id, so both the gate and the refusal message name them; a mutant identical to
+    # the original is a proven equivalence and blocks nothing.
+    _report = conv.survivor_report if conv is not None else None
+    _cand_ids = tuple(v.mutant_id for v in _report.candidate_equivalent) if _report is not None else ()
+    _crash_ids = tuple(v.mutant_id for v in _report.crash_class) if _report is not None else ()
     # A stale converge (target edited under the run, issue #17) is not a proof of anything, and a
     # proof carrying candidate-equivalents proves preservation only of the pinned behaviours (#41).
     if conv is not None and preservation_admissible(
         conv.functionally_complete,
         conv.stale_target,
-        _cand_equiv,
+        len(_cand_ids),
         floor_failing=bool(conv.floor_failing_tests),
+        crash_class=len(_crash_ids),
     ):
         if conv.written_path:
             proof_suite = conv.written_path
@@ -965,30 +986,25 @@ def _apply_decomposition_impl(
                 f"a test that reaches this function fails on current code ({conv.floor_failing_tests[0]}) — "
                 "decide whether the TEST or the CODE is wrong; extractions will be proposed only"
             )
-        elif _cand_equiv:
-            # The GATE is right to count the union — a crash-only survivor is not value-pinned
-            # either, so the proof suite did not pin that behaviour and preservation is not proven
-            # for it. But the MESSAGE must not call them all "unproven" (#36): an input DOES
-            # distinguish a crash-only mutant, and `detective flag` is the wrong advice for one.
-            # `conv is not None` is implied by `_cand_equiv` being non-zero — but only via an
-            # invariant established forty lines up, which a reader has to reconstruct and a later
-            # edit can silently break. State it here (ty: unresolved-attribute).
-            _crash = len(conv.survivor_report.crash_only) if conv and conv.survivor_report else 0
-            _unpinned = _cand_equiv - _crash
-            _named = " and ".join(
-                bit
-                for bit in (
-                    f"{_unpinned} candidate-equivalent" if _unpinned else "",
-                    f"{_crash} crash-only" if _crash else "",
+        elif _cand_ids or _crash_ids:
+            # Two classes, two remedies (#36, B-classes): a candidate may be `flag`ged once proven or killed
+            # by a distinguishing input; a crash-class mutant is DISTINGUISHED (a crash on record), so
+            # `flag` is never the advice for one — a test that asserts its value is. Each named by id.
+            if _cand_ids:
+                say(
+                    f"{len(_cand_ids)} candidate-equivalent survivor(s) block automatic application "
+                    f"({', '.join(_cand_ids[:6])}{' …' if len(_cand_ids) > 6 else ''}) — a green trial would "
+                    "prove only the pinned behaviours, not these. `detective flag` each that is truly "
+                    "equivalent, or supply a distinguishing input"
                 )
-                if bit
-            )
-            say(
-                f"{_named} survivor(s) block automatic application — "
-                "a green trial would prove only the pinned behaviours, not these. "
-                "`detective flag` each that is truly equivalent, or supply a stronger proof; "
-                "extractions will be proposed only"
-            )
+            if _crash_ids:
+                say(
+                    f"{len(_crash_ids)} crash-class survivor(s) block automatic application "
+                    f"({', '.join(_crash_ids[:6])}{' …' if len(_crash_ids) > 6 else ''}) — a crash shows "
+                    "they execute differently, not what they compute, so no value of theirs is pinned. "
+                    "Pin each value with a test that asserts it"
+                )
+            say("extractions will be proposed only")
         else:
             say("no proof suite — nothing can be proven; extractions will be proposed only")
     else:

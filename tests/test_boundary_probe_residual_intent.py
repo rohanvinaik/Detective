@@ -401,12 +401,15 @@ def test_a_crash_only_mutant_is_never_offered_to_flag():
 def test_audit_closes_with_the_same_basis_and_never_flags_a_crash_only_mutant():
     from Detective.cli import _audit_closing_action
 
+    # B-classes: the crash class is its own term, never among the candidates' ids.
     audit = types.SimpleNamespace(
         function="m.py::f",
-        candidate_equivalent=2,
-        candidate_equivalent_ids=("CRASH_x", "VALUE_y"),
+        candidate_equivalent=1,
+        candidate_equivalent_ids=("VALUE_y",),
+        crash_class=1,
         crash_only_ids=("CRASH_x",),
         crash_only_undetected=0,  # a SuiteAudit's fields (D#140): the suite detects the crash-only one
+        history_dependent_ids=(),
         takes_arguments=True,
         boundary_probe="skip_effects",
     )

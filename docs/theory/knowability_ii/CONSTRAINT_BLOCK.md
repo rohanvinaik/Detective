@@ -16,7 +16,7 @@ the block is broken, not the reader.
 1. **A survivor is a state, not a verdict** *(§5; CD §3 — two states whose remedies differ never share a
    sign)*. The codes are `killer_ready · dead_site · reachable_if · local_equivalent · masked ·
    pseudo_tested_oracle · open_at_bound · inconsistent_premises` beside today's `value_residual ·
-   fixture_residual · structural_residual · genuine_equivalent`. `dof_zero` is never printed: it becomes a
+   fixture_residual · structural_residual · candidate_equivalent`. `dof_zero` is never printed: it becomes a
    test.
 
 2. **The literal level routes to code, never to a flag** *(§5 rule 1)*. `dead_site`, `masked`, and a

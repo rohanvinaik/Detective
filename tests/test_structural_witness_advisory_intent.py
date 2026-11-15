@@ -135,7 +135,7 @@ def test_a_worklist_over_records_bound_to_a_variable_is_deep_structural():
     # The record is pulled into `it` (a comprehension target) and indexed `it[0]` — NOT a chained
     # `x[i][j]`, so the old chained-subscript-only test read this `flat`, and its reached-but-
     # undistinguished survivors (an index-swap invisible on a name==source sample) mis-classed as
-    # flag-eligible `genuine_equivalent`. The element-variable-subscript branch (#67) flips it to
+    # flag-eligible `candidate_equivalent`. The element-variable-subscript branch (#67) flips it to
     # deep_structural, so those survivors route to `structural_residual` (do NOT flag) instead.
     assert (
         structural_input_difficulty(**structural_shape(_func(_RECORD_WORKLIST_VIA_VAR, "close")))

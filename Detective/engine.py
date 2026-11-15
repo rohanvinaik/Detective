@@ -675,17 +675,23 @@ def basis_action(admits_certificate: bool, has_open_obligations: bool) -> str:
     return "gap" if has_open_obligations else "complete"
 
 
-def has_open_obligations(surviving_mutants: int, candidate_equivalents: int, uncovered_lines: int) -> bool:
-    """Whether any PROOF obligation is still open (§1.2/§1.3, #D2 — pure, pinned).
+def has_open_obligations(value_survivors: int, settled_survivors: int, uncovered_lines: int) -> bool:
+    """Whether any PROOF obligation is still open (§1.2/§1.3, #D2; B-classes, pure — pinned).
 
-    A candidate-equivalent mutant is NOT an open obligation — it is the undischargeable residue U_t
-    ("modulo N unproven-equivalent"), resolved by ``detective flag``, never by grinding the suite. So
-    a surviving mutant counts as open ONLY if it is killable (survivors minus candidate-equivalents);
-    an uncovered executable line always counts. This is what keeps ``basis_action`` from reporting a
-    ``gap`` that is really an undecidable equivalence, or a ``complete`` that still has a killable hole.
+    Both mutant counts are ONE population: the value survivors (Wesker's ``value_survivor_records`` —
+    true survivors PLUS crash kills, the records ``classify_survivors`` classifies) and the members of that
+    SAME population classification settled without a gap: the crash class, the candidate-equivalents,
+    the proven equivalences and the manually flagged. None of those is an open obligation — a candidate
+    is the undischargeable residue U_t ("modulo N candidates", resolved by ``detective flag``, never by
+    grinding the suite), the crash class is an observed difference whose value question stays open (it
+    owes no fix), and a proof owes nothing. Whatever remains — killable, unclassified, a fence, a
+    divergence — is open; an uncovered executable line always is.
+
+    It subtracted across populations until B-classes: Wesker's ``total_survived`` (crash kills
+    excluded) minus Detective's equivalent set (crash kills included), so a crash-killed mutant was
+    subtracted from a count it was never in.
     """
-    killable_survivors = surviving_mutants - candidate_equivalents
-    return killable_survivors > 0 or uncovered_lines > 0
+    return value_survivors - settled_survivors > 0 or uncovered_lines > 0
 
 
 @dataclasses.dataclass(frozen=True)
@@ -760,7 +766,7 @@ def function_basis(
     validity: MeasurementValidity,
     project_root: str = ".",
     func_node: ast.AST | None = None,
-    candidate_equivalent: int = 0,
+    settled_survivors: int = 0,
     kill_matrix: dict[str, list[str]] | None = None,
     kill_attribution: str = "not_measured",
 ) -> FunctionBasis:
@@ -782,9 +788,11 @@ def function_basis(
       the flag); the value-kill proof the action rests on is exact.
 
     A_t (arcs) is intentionally left empty: arc tracing is opt-in and off on a normal run, so an arc
-    obligation would read vacuously complete. The equivalent count is CALLER-SUPPLIED — 0 at
-    ``profile()`` time, where no ``SurvivorReport`` exists and a killable-looking survivor is an OPEN
-    obligation; converge supplies a real count once classification has run. ``admitted`` /
+    obligation would read vacuously complete. The settled count (``settled_survivors``: the crash
+    class, candidate, proven and manually flagged survivors, B-classes) is CALLER-SUPPLIED — 0 at
+    ``profile()`` time, where no ``SurvivorReport`` exists and every value survivor (a crash kill
+    included: unclassified, it may be killable) is an OPEN obligation; audit and converge supply the real
+    count once classification has run, over the same value-survivor population. ``admitted`` /
     ``unresolved`` / ``excluded`` are D3/D5, empty here by design. Each admitted test's
     ``mutation_dims`` is filled only from ``kill_matrix`` when the caller passes the FULL per-test
     relation with ``kill_attribution="full_matrix"`` (#145); the result's own ``kill_matrix`` is a
@@ -864,9 +872,12 @@ def function_basis(
         for _tid in sorted(set(proof_coverage) | set(_kills))
     )
 
+    # One population (B-classes): Wesker's value-survivor RECORDS — true survivors plus crash kills, the
+    # very records `classify_survivors` classifies — against the members of them the caller's
+    # classification settled.
     open_obligations = has_open_obligations(
-        int(getattr(result, "total_survived", 0) or 0),
-        candidate_equivalent,
+        len(getattr(result, "value_survivor_records", ()) or ()),
+        settled_survivors,
         len(missing),
     )
     return FunctionBasis(
@@ -935,8 +946,9 @@ def _attach_function_basis(result: ProfilingResult, root: str, node: ast.AST) ->
 
     The attach precedent is Detective-side state riding on the Wesker result without threading it
     through 13 callers: ``result.test_routing = _routing_counts`` (below) and ``hit.served_from_cache
-    = True``. ``candidate_equivalent`` is 0 here — ``profile()`` has no ``SurvivorReport``, so a
-    killable-looking survivor is an OPEN obligation and the profile-time action is honestly ``gap``.
+    = True``. ``settled_survivors`` is 0 here — ``profile()`` has no ``SurvivorReport``, so every value
+    survivor, a crash kill included (B-classes), is an OPEN obligation and the profile-time action is
+    honestly ``gap``.
     The REAL classified count comes from ``audit_suite`` (the ONLY consumer that runs
     ``classify_survivors`` and rebuilds the basis); ``converge`` does not yet rebuild or consume it, so
     this profile-time object stays advisory and MAY read ``gap`` where the classified result is

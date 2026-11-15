@@ -14,7 +14,7 @@ tell the kinds apart (§6, the expressibility boundary; Def. 1.4's Reachability�
     never a flag.
 
 The signals are SIGN-AGNOSTIC: they gate any candidate-equivalent — a positive mutant OR a μ⁻ ``OUTPUT``
-perturbation — because both are ``residual_disposition``'s subject. ``genuine_equivalent`` (flag-safe) is
+perturbation — because both are ``residual_disposition``'s subject. ``candidate_equivalent`` (flag-safe) is
 now minted ONLY when the mutation was REACHED over EXPRESSIBLE inputs.
 """
 
@@ -126,7 +126,7 @@ def test_unreached_candidate_equivalent_is_marked_and_never_flag_safe(tmp_path, 
     unreached = [v for v in rep.candidate_equivalent if not v.reached]
     assert unreached, "expected an unreached candidate-equivalent behind the len>5 branch"
     # Its inputs ARE expressible (a short list exercises pick), so WITHOUT reachability every survivor
-    # would be flat + expressible ⇒ genuine_equivalent ⇒ flag-eligible. Reachability is the negative-
+    # would be flat + expressible ⇒ candidate_equivalent ⇒ flag-eligible. Reachability is the negative-
     # entropy that routes it to structural_residual instead — killable with a reaching input, NEVER a flag.
     assert rep.inputs_expressible is True
     for v in unreached:

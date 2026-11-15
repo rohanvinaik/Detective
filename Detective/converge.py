@@ -100,6 +100,7 @@ from .synthesis.writer import (
 )
 from .validity import (
     MeasurementValidity,
+    denominator_standing,
     floor_cause_standing,
     measurement_cut_kind,
     normalize_validity,
@@ -680,9 +681,31 @@ class ConvergeResult:
     function_digest: str = ""
 
     @property
-    def mutation_score(self) -> float:
-        """Fraction of mutants killed (0.0–1.0)."""
-        return self.killed / self.total_mutants if self.total_mutants else 1.0
+    def mutation_score(self) -> float | None:
+        """Fraction of mutants killed (0.0–1.0), or None when nothing was scored (B-classes): the empty
+        denominator is `validity.denominator_standing`'s ``none_scored``, never a rate (it read 1.0)."""
+        if denominator_standing(self.total_mutants) == "none_scored":
+            return None
+        return self.killed / self.total_mutants
+
+    @property
+    def certificate_modulo(self) -> dict[str, list[str]] | None:
+        """The ids this result's certificate is CONDITIONAL on (KNOWABILITY §10; B-classes), or None when
+        no classification ran (unrecorded, never empty): ``candidate_equivalent`` — the unresolved
+        candidates, "conditional on their equivalence" — and ``crash_class`` — mutants an execution
+        distinguishes by a crash, whose value question stays open (NEGATIVE_SPECIFICATION Def. 1.4).
+        Neither is value-pinned, so a reader of the certificate (decompose, verify-rewrite, removal)
+        must not treat them as pinned. A proven equivalence (identical to the original) is never in it:
+        it is a proof, not a condition. With no value survivor and no report the set is known empty."""
+        rep = self.survivor_report
+        if rep is None:
+            # No value survivor at all leaves nothing to condition on: recorded, none. Survivors that no
+            # classification read stay unrecorded — an unknown set is never written as an empty one.
+            return {"candidate_equivalent": [], "crash_class": []} if self.final_survivors == 0 else None
+        return {
+            "candidate_equivalent": [v.mutant_id for v in rep.candidate_equivalent],
+            "crash_class": [v.mutant_id for v in rep.crash_class],
+        }
 
     @property
     def verified(self) -> bool:
@@ -1980,6 +2003,8 @@ def converge(
         write_dir=write_dir or DEFAULT_WRITE_DIR,  # beside the suite — versioned with it, never purged
         # `validity_cut_reasons`, not the flattened field: the same source `standing` consumed.
         cut_reasons=certificate_cut_reasons(result.standing, result.validity_cut_reasons),
+        # The set the certificate is conditional on (B-classes): candidates and the crash class, by id.
+        modulo=result.certificate_modulo,
     )
     return result
 
@@ -2018,9 +2043,10 @@ def zero_survivor_standing(scored: int, unscored: int) -> str:
 
       "all_killed"     every mutant was scored, and every scored mutant was killed
       "some_unscored"  every scored mutant was killed; ``unscored`` reached no verdict
-      "none_scored"    no mutant reached a verdict: nothing was killed
+      "none_scored"    no mutant reached a verdict: nothing was killed. The empty denominator's one
+                       spelling, read from `validity.denominator_standing` (B-classes), never re-decided
     """
-    if scored <= 0:
+    if denominator_standing(scored) == "none_scored":
         return "none_scored"
     if unscored > 0:
         return "some_unscored"
@@ -3177,17 +3203,21 @@ def _converge_impl(
     # The argument-order budget's disclosure, read off the FINAL profile's census (policy 7).
     _swap_withheld, _swap_generated, _swap_seen = _swap_census_counts(final_result)
     # Rebuild the FunctionBasis with the REAL classified count (review — converge governs its own
-    # basis, not profile()'s equivalent=0 advisory object). U_t = every VALUE-undischargeable survivor
-    # (candidate-equivalent + crash-only + manual-equivalent, the `.equivalent` union + manual), so the
-    # basis's mutant-axis open set = killable + unclassified — the SAME set `functionally_complete`
-    # gates on (1949: `not killable and not unclassified`). `action` then unifies that with the LINE
-    # axis, so `action == "complete"` ⟺ gateable ∧ `functionally_complete` ∧ `line_complete`: it is
-    # STRICTER than `functionally_complete` alone (mutant-only), never weaker — an all-killed run with
-    # an open line is `gap` here. Reuses `_validity` — the ONE normalized validity computed above — so
-    # the basis's action and the certificate rest on the same answer. 0 equivalents when classification
-    # did not run.
-    _modulo = (
-        len(survivor_report.equivalent) + len(survivor_report.manual_equivalent)
+    # basis, not profile()'s settled=0 advisory object). The settled survivors are every member of the
+    # value-survivor population classification closed without a gap: the crash class, the candidate-
+    # equivalents, the proven equivalences and the manually flagged (B-classes), each from the report's
+    # named partition, never the `.equivalent` union. So the basis's mutant-axis open set = killable +
+    # unclassified + fence + divergent — the SAME set `functionally_complete` gates on. `action` then
+    # unifies that with the LINE axis, so `action == "complete"` ⟺ gateable ∧ `functionally_complete`
+    # ∧ `line_complete`: it is STRICTER than `functionally_complete` alone (mutant-only), never weaker —
+    # an all-killed run with an open line is `gap` here. Reuses `_validity` — the ONE normalized validity
+    # computed above — so the basis's action and the certificate rest on the same answer. 0 settled when
+    # classification did not run.
+    _settled = (
+        len(survivor_report.crash_class)
+        + len(survivor_report.candidate_equivalent)
+        + len(survivor_report.proven_equivalent)
+        + len(survivor_report.manual_equivalent)
         if survivor_report is not None
         else 0
     )
@@ -3196,7 +3226,7 @@ def _converge_impl(
         _validity,
         project_root,
         node,
-        candidate_equivalent=_modulo,
+        settled_survivors=_settled,
         kill_matrix=_relation.matrix,
         kill_attribution=_relation.standing,
     )

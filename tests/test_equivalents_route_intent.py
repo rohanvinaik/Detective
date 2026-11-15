@@ -25,6 +25,7 @@ from Detective.cli import (
     _audit_decision,
     _converge_action,
     _converge_decision,
+    _decision_payload,
     audit_next_action,
     audit_step,
     equivalents_route,
@@ -32,22 +33,26 @@ from Detective.cli import (
 
 
 @pytest.mark.parametrize(
-    ("flaggable", "candidates", "identical", "history", "route"),
+    ("flaggable", "candidates", "crash", "identical", "history", "route"),
     [
-        (0, 0, 0, 0, "none"),
-        (1, 3, 1, 1, "flag"),
-        (2, 2, 0, 0, "flag"),
-        (0, 1, 1, 0, "identical_only"),
-        (0, 3, 3, 0, "identical_only"),
-        (0, 1, 0, 1, "history_only"),
-        (0, 2, 1, 1, "history_only"),
-        (0, 2, 0, 1, "unflaggable"),  # a stale and something else that is not flaggable (crash-only)
-        (0, 1, 0, 0, "unflaggable"),
-        (0, 3, 1, 0, "unflaggable"),
+        # B-classes: the three classes arrive as separate counts — `candidates` the unresolved candidates
+        # (stale returns among them), `crash` the crash class, `identical` the proven equivalences — so
+        # the rows of the old table are restated with each mutant in its own class.
+        (0, 0, 0, 0, 0, "none"),
+        (1, 2, 0, 1, 1, "flag"),
+        (2, 2, 0, 0, 0, "flag"),
+        (0, 0, 0, 1, 0, "identical_only"),
+        (0, 0, 0, 3, 0, "identical_only"),
+        (0, 1, 0, 0, 1, "history_only"),
+        (0, 1, 0, 1, 1, "history_only"),
+        (0, 1, 1, 0, 1, "history_only"),  # a stale beside the crash class: the stale's remedy leads
+        (0, 0, 1, 0, 0, "crash_class"),  # the crash class alone: its own terminal, never `unflaggable`
+        (0, 1, 0, 0, 0, "unflaggable"),
+        (0, 2, 0, 1, 0, "unflaggable"),
     ],
 )
-def test_equivalents_route_reads_the_classes(flaggable, candidates, identical, history, route):
-    assert equivalents_route(flaggable, candidates, identical, history) == route
+def test_equivalents_route_reads_the_classes(flaggable, candidates, crash, identical, history, route):
+    assert equivalents_route(flaggable, candidates, crash, identical, history) == route
 
 
 def _ladder(**kw) -> str:
@@ -111,9 +116,11 @@ def _audit(**fields) -> SuiteAudit:
 
 
 def test_a_residual_of_identical_mutants_is_done_and_says_there_is_nothing_to_flag():
-    audit = _audit(candidate_equivalent=1, candidate_equivalent_ids=("SWAP_a",), identical_ids=("SWAP_a",))
+    # B-classes: an identical mutant is a PROVEN equivalence, never among the candidates.
+    audit = _audit(proven_equivalent=1, identical_ids=("SWAP_a",))
     decision = _audit_decision(audit)
     assert decision.code == "done_identical" and decision.kind == "done"
+    assert _decision_payload(decision)["residual"]["flaggable_ids"] == []
     page = "\n".join(_audit_action(audit, decision=decision))
     assert page.startswith("DONE:") and "nothing to prove, nothing to flag" in page
     assert "detective flag" not in page and "no VALUE assertion pins" not in page
@@ -139,8 +146,9 @@ def test_a_residual_of_stale_survivors_hands_back_the_two_call_remedy_with_its_c
 
 def test_a_mixed_residual_offers_flag_only_for_the_genuinely_flaggable_id():
     audit = _audit(
-        candidate_equivalent=3,
-        candidate_equivalent_ids=("SWAP_i", "OUTPUT_h", "VALUE_f"),
+        candidate_equivalent=2,
+        candidate_equivalent_ids=("OUTPUT_h", "VALUE_f"),
+        proven_equivalent=1,
         identical_ids=("SWAP_i",),
         history_dependent_ids=("OUTPUT_h",),
     )
@@ -242,8 +250,12 @@ def test_an_identical_mutant_only_residual_end_to_end(tmp_path):
         )
 
     assert run("regime", "--migrate", "--project-root", str(root)).returncode == 0
+    # Wesker #53 (B-classes, Wesker half): the identity-SWAP is never generated, so no identical mutant
+    # remains to route — the residual is empty and the ladder closes plainly, offering nothing to `flag`.
+    # The `done_identical` ending itself is pinned in-process above
+    # (`test_a_residual_of_identical_mutants_is_done_and_says_there_is_nothing_to_flag`).
     report = json.loads(run("audit", "swp.py::f", "--json").stdout)
-    assert report["identical_ids"] and report["decision"]["code"] == "done_identical"
-    assert report["decision"]["residual"]["flaggable_ids"] == []
+    assert report["identical_ids"] == [] and report["proven_equivalent"] == 0, report
+    assert report["decision"]["code"] not in ("done_identical", "flag_equivalents"), report["decision"]
     page = run("audit", "swp.py::f").stdout
-    assert "nothing to prove, nothing to flag" in page and "detective flag" not in page
+    assert "detective flag" not in page and "· identical" not in page and "unproven" not in page, page

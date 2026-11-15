@@ -267,7 +267,7 @@ def test_candidate_equivalent_caveat_truth_table():
     # Expressible: deep_structural OR an unreached survivor → structural (a reaching --input exists).
     assert candidate_equivalent_caveat("deep_structural", True, True, False) == "structural"
     assert candidate_equivalent_caveat("flat", True, True, True) == "structural"
-    # Expressible, flat, all reached → genuine_equivalent; a flag is appropriate → none.
+    # Expressible, flat, all reached → candidate_equivalent; a flag is appropriate → none.
     assert candidate_equivalent_caveat("flat", True, True, False) == "none"
 
 
@@ -291,7 +291,7 @@ def test_terse_surfaces_the_structural_caveat_on_a_flag_eligible_survivor():
 
 
 def test_terse_omits_the_caveat_on_a_flat_reached_expressible_target():
-    # Flat + reached + expressible (the _equiv default) ⇒ genuine_equivalent; a flag IS appropriate,
+    # Flat + reached + expressible (the _equiv default) ⇒ candidate_equivalent; a flag IS appropriate,
     # so NO caveat fires — the flag-safe case the new signals must not over-warn on.
     rep = SurvivorReport((_equiv(),), ())
     out = _format_converge_terse(
@@ -375,4 +375,4 @@ def test_terse_omits_the_caveat_for_a_crash_only_only_residual_on_deep_structura
         "",
     )
     assert "deep-structure" not in out
-    assert "crash-only-equiv" in out  # the crash-only row itself is still shown
+    assert "· crash class" in out  # the crash-class row itself is still shown (B-classes: its label)

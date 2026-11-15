@@ -67,9 +67,28 @@ BY_DESIGN: dict[str, str] = {
     ),
     "cli.residual_ids_key @ cli._decision_payload": (
         "The code IS the output here: it is used as the JSON key the residual's ids are written under "
-        "(`divergent_ids` for a step-budget divergence, `flaggable_ids` for every other basis; D#142), "
-        "so each code yields a different record and neither is sent down the other's path. The site "
-        "reads as a collapse only because a subscript key is not a comparison."
+        "(`divergent_ids` for a step-budget divergence, `crash_class_ids` for a crash-class basis "
+        "(B-classes), `flaggable_ids` for every other basis; D#142), so each code yields a different "
+        "record and none is sent down another's path. The site reads as a collapse only because a "
+        "subscript key is not a comparison."
+    ),
+    "cli.residual_ids_key @ cli._settled_residual": (
+        "B-classes: this site asks one question, whether the residual's ids are the crash class's. The "
+        "basis it reads is `residual_done_basis`'s, which is never `step_budget_divergent` (that residual "
+        "is built by `_converge_decision` from the divergent verdicts), so `divergent_ids` cannot reach "
+        "here; `flaggable_ids` is the only other code, and it keeps the flaggable ids it always carried."
+    ),
+    "cli.residual_ids_key @ cli._converge_decision": (
+        "B-classes: this site asks only whether a `flag` command could be printed for the residual's first "
+        "id, to name it withheld when the universe cannot reproduce it. Only `flaggable_ids` are ever "
+        "offered to `flag`; a crash-class or divergent residual's ids are named, never flagged, so both "
+        "mean the same thing here: no flag command to withhold."
+    ),
+    "cli.residual_ids_key @ cli._converge_action": (
+        "B-classes: the DONE block offers `flag` only over `flaggable_ids`; a crash-class residual's ids "
+        "(an execution distinguishes each) and a divergent residual's (never reaching this DONE block, "
+        "which renders a settled residual) are both 'offer no flag', which is all this site decides. The "
+        "residual's sentence itself is `residual_done_why(basis)`, read per basis."
     ),
     "engine.rescue_disposition @ engine.classify_survivors": (
         "`nothing` and `no_input` both mean neither the --input ask nor the capture rescue runs, which is "
@@ -186,7 +205,8 @@ BY_DESIGN: dict[str, str] = {
     "equivalence.residual_disposition @ cli.candidate_equivalent_caveat": (
         "Cannot arise here. The call passes is_killable=False and is_crash_only=False, so `killer_ready` "
         "and `value_residual` are unreachable. Of the three that remain, `fixture_residual` and "
-        "`structural_residual` are named, and the fall-through `none` stands for `genuine_equivalent` alone."
+        "`structural_residual` are named, and the fall-through `none` stands for `candidate_equivalent` "
+        "alone."
     ),
     "engine.search_pool_admission @ engine._admit_search_pool": (
         "Both admit codes put the test in the pool. `defer_shaped`, the one code with a different "

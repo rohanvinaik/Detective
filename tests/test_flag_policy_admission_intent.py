@@ -59,6 +59,23 @@ def _run(argv, monkeypatch, tmp_path):
     # `flag` measures through `audit.audit_profile` (#127), the one measurement audit shares.
     monkeypatch.setattr(audit, "profile", measured)
     monkeypatch.setattr(equivalents, "add_flag", lambda *a, **kw: None)
+    # B-classes: a flag needs a verdict that found nothing distinguishing the mutant — a classification
+    # that cannot run (this stub has no source on disk) is refused, named, never admitted. The stub's one
+    # survivor is a candidate-equivalent: the search ran and found no distinguishing input.
+    from Detective import engine
+    from Detective.equivalence import MutantVerdict, SurvivorReport
+
+    candidate = MutantVerdict(
+        mutant_id="STATE_bde50f1f",
+        category="STATE",
+        diff_summary="return None -> pass",
+        killable=False,
+        witness=None,
+        searched=1,
+    )
+    monkeypatch.setattr(
+        engine, "classify_survivors", lambda *a, **k: SurvivorReport(verdicts=(candidate,), unclassified=())
+    )
     args = cli._build_parser().parse_args([*argv, "--project-root", str(tmp_path)])
     code = cli._run_flag(args, "m.py", "scale")
     return SimpleNamespace(code=code, profiled=profiled, json=_json, shlex=shlex, cli=cli)

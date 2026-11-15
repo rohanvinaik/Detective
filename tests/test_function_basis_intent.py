@@ -30,6 +30,9 @@ def _result(**kw):
         total_survived=0,
     )
     base.update(kw)
+    # The value-survivor records (B-classes): the population `has_open_obligations` reads, as Wesker's
+    # `ProfilingResult.value_survivor_records` derives it — the survivors (and crash kills, none here).
+    base.setdefault("value_survivor_records", list(base["survivor_records"]))
     return SimpleNamespace(**base)
 
 
@@ -118,7 +121,7 @@ def test_a_candidate_equivalent_survivor_is_not_a_gap():
             survivor_records=[{"mutant_id": "m1"}, {"mutant_id": "m2"}],
         ),
         _GATEABLE,
-        candidate_equivalent=2,
+        settled_survivors=2,
     )
     assert got.action == "complete"
 
