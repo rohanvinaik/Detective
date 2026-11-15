@@ -172,6 +172,11 @@ It must hold inside the recycled isolated worker (`d5337ac`, entry 170).
     from `/proc`). A capped run says it was capped, in both modes;
   - 0.11: the instrument's own thread is started outside the capped window;
   - 0.25: the mutant count does not depend on worker recycling (today, 7 vs 5 on the same function).
+- **From the read-only survey of every cross-repo code (2026-11-14):**
+  - containment is an emitted fact. Wesker never sets `all_contained` today, so every measurement carries
+    `absent:all_contained`, and an uncontained worker is unreachable from a real run;
+  - baseline determinism is checked, or named `unchecked` on the verdict. Detective never requests the check today,
+    so a nondeterministic baseline is unreachable.
 ### S3. One identity-and-universe record
 
 The record holds:
@@ -498,6 +503,25 @@ value question open.**
 - **Acceptance from grounding (2026-11-14; fixtures in `LEDGER.md`):**
   - 0.19: `"exception"` is gone from `SUITE_DETECTION_KILLS`, and `cli.py:12053`'s second spelling reads the one
     constant.
+- **From the read-only survey of every cross-repo code (2026-11-14):**
+  - **the guard is by import, not by hand copy.** Wesker exports each code set Detective reads: reach, not-entered
+    causes, admissibility, lock dispositions, holder scan, `kill_relation_standing`, session diagnostics, monitoring
+    failure codes. Detective's tables (`NOT_ENTERED_CAUSE_REASONS`, `UNSCORED_DISPOSITION_REASONS`,
+    `HOOK_REPAIRABLE_REASONS`, `_HAZARD_TO_CUT_REASON`, `LOCK_DISPOSITIONS`, `_REACH_CAUSES`) are checked against
+    them. Today one guard imports, and the rest compare hand copies;
+  - **each emitted code has its own sentence or a named collapse.** Today these have none: the 8 `refuse_*`
+    admissibility codes, the sub-causes behind `incomplete_observation`, `MonitoringObservationFailed` codes (printed
+    raw), `kill_relation_standing`'s `run_cut` / `scan_incomplete` / `row_missing` (collapsed into one), and the item
+    statuses sharing one removal sentence;
+  - **dead branches go:** `exception` in `SUITE_DETECTION_KILLS` and its second spelling (`cli.py` ~12046); the five
+    values `_run_flag` tests that the profiling path never carries; `cut` in `_KNOWN_UNSCORED`;
+  - **one derivation of the universe:** Wesker's profiling path sends `universe_size` 0, so `scope.py` reads scored
+    mutants only and audit's `kill_pct` divides by scored. One owner, with the unscored mutants counted;
+  - **`nested_measurement` reads the same in both repositories** (today it is harness in Wesker, run-level in
+    Detective);
+  - **the Form B mode is a field, not a string parsed back out of `dimension`** (with B-history's `sub_mode`);
+  - **the verdict carries every observed blocked cause.** Today a cause that is never dominant on any mutant is named
+    nowhere.
 
 ### P2: Identity and universe (S3)
 
@@ -711,6 +735,9 @@ value question open.**
 - **Decision:** `result_kept` enters validity as a named, ungateable reason (with the exception and its origin), unless
   the crash is established as outside the measurement.
 - **Acceptance:** the badge refuses a `result_kept` report, naming the exception.
+- **From the read-only survey of every cross-repo code (2026-11-14):**
+  - Wesker's `pytest_crashed_after_result` (a result returned after a crash) reaches Detective's validity. Today
+    Detective never reads it, because only a `None` session reads the diagnostic.
 
 ### P5: Engine mechanics
 
@@ -763,6 +790,9 @@ value question open.**
   - the module side closes by import-resolved, qualified reference;
   - it uses observed reach from an exact prior trace where one exists.
 - **Acceptance:** a pure function with generic callee names routes its own tests, not thousands (re-measured).
+  Measured while building B-exit (2026-11-14): converge on `converge.certificate_standing` routed 584 tests and was
+  CUT, and on `cli._final_banner_status` routed 433 and timed out. Both are now pinned by hand truth tables; after
+  B-route, both converge within the default budget.
 
 **B-consult: named-but-unconsulted tests are traced.**
 - **Warrant:** R 2026-09-05, as B-route: tests "directly applicable to a function" are the ones to consult, so a named
@@ -834,6 +864,10 @@ value question open.**
 - **Acceptance from grounding (2026-11-14; fixtures in `LEDGER.md`):**
   - 0.28: the import-capture fixture re-measures when the variable changes, and no removal is ever proposed from a
     served verdict whose basis was not revalidated.
+- **From the read-only survey of every cross-repo code (2026-11-14):**
+  - a replayed trace row is never admissible as proof. Today the cache restamps `provenance="replayed"` and keeps the
+    stored `admissible` reason, where Wesker derives `refuse_replayed`, and the two modules' comments contradict each
+    other on whether a hit may prove.
 
 **B-merge: a shard merge is the unsharded measurement, or nothing.**
 - **Warrant:**

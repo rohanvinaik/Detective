@@ -79,10 +79,15 @@ the new acceptance cases are in `design.md` §6. Each row ends one of two ways:
   The residue (5) is reads of facts Detective stashes on Wesker's `ProfilingResult`, which no type declares
   (`not_consulted_dynamic` ×4, `routing_error` ×1). It completes with 2.1, where the S3 record declares the
   profile's own facts, and 7.1, where a cache hit's routing evidence is part of the revalidated basis.
-- [ ] 1.2 B-exit: the per-cause table and its registration, first, so later items register into it. Deps: 0.2, 0.18.
+- [x] 1.2 B-exit: the per-cause table and its registration, first, so later items register into it. Deps: 0.2, 0.18.
+  **2026-11-14, `bca61d5`:**
+  - `Detective/exits.py` owns the table and the pinned `exit_code`; every verb derives its exit from it.
+  - Rows held for their owning task: 1.4 (the step-budget stop), 3.2 (the wall), 4.2 and 4.5 (the shared-state
+    and write attributions, held at 3), 4.3 (the refused survivor) and 4.6 (the memory cut).
 - [ ] 1.3 B-classes. The rename of `genuine_equivalent` changes the one line of Knowability II's constraint block
   that names it, in the same commit. Deps: 0.4, 1.2, 0.14, 0.16.
-- [ ] 1.4 B-diverged. Deps: 1.2, 1.3, 0.27.
+- [ ] 1.4 B-diverged. Deps: 1.2, 1.3, 0.27. Registers its held row in `exits.py`: converge's `ungateable_step_budget_exceeded` becomes the crash
+  class (exit 0, named).
 - [ ] 1.5 B-history. Deps: 1.3.
 - [ ] 1.6 B-pairing (both repositories). Deps: 1.3, 0.19.
 
@@ -98,18 +103,22 @@ the new acceptance cases are in `design.md` §6. Each row ends one of two ways:
 
 - [ ] 3.1 S1, the owned execution observation, with its stated boundary and the setup basis (Wesker). Deps: 0.5, 0.12,
   0.20, 0.28, 0.29, P2.
-- [ ] 3.2 B-effort. Deps: 3.1.
+- [ ] 3.2 B-effort. Deps: 3.1. Registers its held row in `exits.py`: the wall causes (`mutant_wall_undetermined`, `classifier_wall_undetermined`), at
+  3 while machine-relative.
 - [ ] 3.3 B-golden. Deps: 3.1, 0.23.
 
 ## 4. P4: Owned process (S2)
 
 - [ ] 4.1 S2, the owned-process primitive: authored state and containment, each enforced, inside the recycled worker
   too (Wesker). Deps: P2, P3, 0.30.
-- [ ] 4.2 B-control. Deps: 4.1, 0.7, 0.8, 0.22.
-- [ ] 4.3 B-sandbox. Deps: 4.1.
+- [ ] 4.2 B-control. Deps: 4.1, 0.7, 0.8, 0.22. Registers its held row in `exits.py`: `original_also_fails_shared_state`, held at 3 until its
+  attribution is measured.
+- [ ] 4.3 B-sandbox. Deps: 4.1. Registers its held row in `exits.py`: `refused_survivor` (1) becomes its classified states.
 - [ ] 4.4 B-instrument. Deps: 4.1, 0.11.
-- [ ] 4.5 B-write. Deps: 4.3, 0.9.
-- [ ] 4.6 B-memory. Deps: 4.1, 0.10, 0.11.
+- [ ] 4.5 B-write. Deps: 4.3, 0.9. Registers its held row in `exits.py`: `write_outside_authority`, held at 3, becomes 2 only where the test's own
+  write is observed.
+- [ ] 4.6 B-memory. Deps: 4.1, 0.10, 0.11. Registers its held row in `exits.py`: `memory_cut` / `ungateable_memory_cut` split into
+  `memory_cap_below_need` (2) and `memory_cap_exceeded` (0).
 - [ ] 4.7 B-crash. Deps: 1.2.
 
 ## 5. P5: Engine mechanics
