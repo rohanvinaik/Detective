@@ -74,18 +74,26 @@ the new acceptance cases are in `design.md` §6. Each row ends one of two ways:
 
 ## 1. P1: Signs (S4)
 
-- [ ] 1.1 B-faults. Deps: 0.2, 0.25. **2026-11-14:** 71 of 76 converted (66 direct, 5 three-valued), plus a
+- [x] 1.1 B-faults: P1's part. Deps: 0.2, 0.25. **2026-11-14, `59f3cf1`:** 71 of 76 converted (66 direct, 5 three-valued), plus a
   real defect fixed: converge read `shape_hazards` off a type that never declares it, so its rows never rendered.
   The residue (5) is reads of facts Detective stashes on Wesker's `ProfilingResult`, which no type declares
   (`not_consulted_dynamic` ×4, `routing_error` ×1). It completes with 2.1, where the S3 record declares the
-  profile's own facts, and 7.1, where a cache hit's routing evidence is part of the revalidated basis.
+  profile's own facts, and 7.1, where a cache hit's routing evidence is part of the revalidated basis. That
+  residue is CARRIED: it is part of 2.1's and 7.1's acceptance (`FAULT_OPEN` empty), not a P1 dependency, so P2 does
+  not wait on itself.
 - [x] 1.2 B-exit: the per-cause table and its registration, first, so later items register into it. Deps: 0.2, 0.18.
   **2026-11-14, `bca61d5`:**
   - `Detective/exits.py` owns the table and the pinned `exit_code`; every verb derives its exit from it.
   - Rows held for their owning task: 1.4 (the step-budget stop), 3.2 (the wall), 4.2 and 4.5 (the shared-state
     and write attributions, held at 3), 4.3 (the refused survivor) and 4.6 (the memory cut).
-- [ ] 1.3 B-classes. The rename of `genuine_equivalent` changes the one line of Knowability II's constraint block
-  that names it, in the same commit. Deps: 0.4, 1.2, 0.14, 0.16.
+- [x] 1.3 B-classes. The rename of `genuine_equivalent` changes the one line of Knowability II's constraint block
+  that names it, in the same commit. Deps: 0.4, 1.2, 0.14, 0.16. **2026-11-15:** Wesker `c9dcca9` and Detective
+  `79776a2`; policy 9 → 10 (#53). The cross-repo suite gives 5613 passed against the new Wesker.
+  **Residue, carried to its owner:**
+  - fence admission over an identical or unclassified mutant (unruled; 1.6, B-pairing's admission table);
+  - MC/DC counting any nonzero pytest exit, collection errors included, as a kill (B-classes, Wesker metrics);
+  - `zero_survivor_standing`'s cut certificate, to regenerate on a quiet machine;
+  - the cli/converge decisions pinned by truth table because converge over-routes (6.1, B-route).
 - [ ] 1.4 B-diverged. Deps: 1.2, 1.3, 0.27. Registers its held row in `exits.py`: converge's `ungateable_step_budget_exceeded` becomes the crash
   class (exit 0, named).
 - [ ] 1.5 B-history. Deps: 1.3.
@@ -94,7 +102,8 @@ the new acceptance cases are in `design.md` §6. Each row ends one of two ways:
 ## 2. P2: Identity and universe (S3)
 
 - [ ] 2.1 The S3 record (both repositories). It also declares the facts Detective records about a profile
-  (`not_consulted_dynamic`, `routing_error`), so B-faults' last 5 reads go direct. Deps: P1.
+  (`not_consulted_dynamic`, `routing_error`), so B-faults' last 5 reads go direct. That is carried from 1.1, and is
+  part of this task's acceptance. Deps: P1.
 - [ ] 2.2 B-identity. Deps: 2.1.
 - [ ] 2.3 B-universe. Deps: 2.1.
 - [ ] 2.4 B-load. Deps: 2.2, 0.21.
@@ -137,7 +146,8 @@ the new acceptance cases are in `design.md` §6. Each row ends one of two ways:
 
 ## 7. P7: Cross-run
 
-- [ ] 7.1 B-cache. Deps: 2.1, 3.1, 4.2, 6.1, 0.28.
+- [ ] 7.1 B-cache. Deps: 2.1, 3.1, 4.2, 6.1, 0.28. Carries B-faults' cache-hit read (`routing_error`): its acceptance
+  includes `FAULT_OPEN` empty.
 - [ ] 7.2 B-merge. Deps: 2.1.
 
 ## 8. Conditional

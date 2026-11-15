@@ -609,7 +609,11 @@ value question open.**
 - **Acceptance:**
   - a helper loop's mutant that exceeds the bound is decided by count, with its value question open;
   - a 300,000-iteration original converges with its mutants bounded relative to it;
-  - the same target reads the same verdict on a slow and a fast machine.
+  - the same target reads the same verdict on a slow and a fast machine;
+  - Wesker's `test_one_cut_item_does_not_erase_another_complete_positive_cell` gives a test a 0.02 s wall-clock trace
+    budget, sleeps 0.1 s inside one C call, and asserts the cut. It failed on CI's macOS 3.13 runner for Wesker
+    `be7ec95` (a docs-only commit) and passed on the other five cells. Under B-effort the per-test trace bound is
+    effort-based, so the test's verdict no longer depends on the runner.
 - **Acceptance from grounding (2026-11-14; fixtures in `LEDGER.md`):**
   - 0.27: the reader's lever exists: a larger effort budget, given as an option and recorded in the universe. With
     it, the LCG mutants are value-killed in both modes, and the verdict names the budget used.
