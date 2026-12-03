@@ -122,6 +122,28 @@ def test_a_regime_conflict_still_blocks_regardless(tmp_path, capsys, monkeypatch
     assert "regime_conflict" in out
 
 
+def test_a_reader_failure_degrades_only_that_read_and_a_regime_conflict_still_blocks(
+    tmp_path, capsys, monkeypatch
+) -> None:
+    import Detective.pins as pins
+    import Detective.regime as regime
+
+    root = _project(tmp_path)
+
+    def _deep(*_a, **_k):
+        raise RecursionError("deeply nested")
+
+    class _Conflicted:
+        conflicts = ("shadowed-target",)
+
+    monkeypatch.setattr(pins, "function_digest", _deep)
+    assert target_recorded_cut_reasons(str(root), str(root / "src/pkg/b.py")) == ()
+    monkeypatch.setattr(regime, "resolve_regime", lambda *_a, **_k: _Conflicted())
+    code, out = _run(capsys, "plan", "src/pkg/b.py", "--project-root", str(root))
+    assert code == 2
+    assert "regime_conflict" in out
+
+
 # ---------------------------------------------------------------- the pure decision
 
 

@@ -585,7 +585,7 @@ def target_recorded_cut_reasons(root: str, target_file: str, write_dir: str = ""
 
     Reads the target by AST only — §1's fence: it is never imported. Func keys are built exactly as
     converge builds them (``relpath(file, root)::qualname``), digests as converge does
-    (`pins.function_digest`). No target file, or one that cannot be parsed, reads nothing.
+    (`pins.function_digest`). No target file, or one that cannot be read or parsed (any error), reads nothing.
     """
     if not target_file:
         return ()
@@ -601,7 +601,9 @@ def target_recorded_cut_reasons(root: str, target_file: str, write_dir: str = ""
         digests: dict[str, str] = {}
         for qualname, node in walk_functions(tree):
             digests.setdefault(f"{rel}::{qualname}", function_digest(node))
-    except (OSError, SyntaxError, ValueError):
+    # BLE001: any failure of this one read (e.g. RecursionError) is "no recorded fault";
+    # BLE001: it must not reach the signpost's blanket catch and silence a regime conflict
+    except Exception:  # noqa: BLE001
         return ()
     return own_recorded_cut_reasons(_ledger_entries(root, write_dir), digests)
 
