@@ -267,8 +267,16 @@ the founder ruled: "D1 should only block for the target's own functions".
 The defect it answers (#148): the signpost read `recorded_cut_reasons(root)` with no function key,
 the union of every certificate in the repo, so one function's past `collection_incomplete`, recorded
 by any run under any interpreter, refused `plan` / `survey` / `extract` / `parsimony` / `censor` on
-every file. Not yet ruled: whether a record whose `function_digest` no longer matches the current
-definition still counts, and what a signposted verb with no target file reads.
+every file.
+
+The founder's answers on the three adjacent cases, 2026-12-02:
+
+- A record for a function no longer defined in the target (renamed or deleted) — "No: only
+  functions present now". Own functions are those the target file defines today.
+- A record whose `function_digest` no longer matches the current definition — "No: current digest
+  only". Editing the function retires the record.
+- A signposted verb run with no target file — "Nothing: no block". No recorded cut reason blocks;
+  regime conflicts and missing imports are unaffected.
 
 ---
 
