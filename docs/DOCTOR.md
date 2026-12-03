@@ -259,6 +259,17 @@ consume *this*, not get `measurement_block_route` bolted on and rewired later.
 - **The signpost is the one escape** — it satisfies the un-spiral-able rule rather than adding a
   second thing to try.
 
+### Which recorded faults a signpost may read (founder ruling, 2026-12-02, #148)
+
+Asked whether a recorded cut reason should block a static verb repo-wide or only for the target,
+the founder ruled: "D1 should only block for the target's own functions".
+
+The defect it answers (#148): the signpost read `recorded_cut_reasons(root)` with no function key,
+the union of every certificate in the repo, so one function's past `collection_incomplete`, recorded
+by any run under any interpreter, refused `plan` / `survey` / `extract` / `parsimony` / `censor` on
+every file. Not yet ruled: whether a record whose `function_digest` no longer matches the current
+definition still counts, and what a signposted verb with no target file reads.
+
 ---
 
 ## 5. Relationship to `regime`
