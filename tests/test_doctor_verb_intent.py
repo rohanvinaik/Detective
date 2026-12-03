@@ -38,6 +38,14 @@ def _run(capsys, *args) -> tuple[int, str]:
     return code, capsys.readouterr().out
 
 
+def _digest_of(file) -> str:
+    import ast
+
+    from Detective.pins import function_digest
+
+    return function_digest(ast.parse(file.read_text()).body[0])
+
+
 def _ledger(root, entries: dict) -> None:
     """Write a certificate ledger where the real reader looks — beside the suite, not under
     `.detective/`, which is where §14.1 deliberately moved it so a synth and its certificate travel
@@ -180,7 +188,17 @@ def test_a_recorded_failure_is_found_under_the_ledgers_own_key_form(repo, capsys
     caught by driving the real command at it — "validate end-to-end through the real command, not by
     calling the internal function directly", which is the project's own recorded rule.
     """
-    _ledger(repo, {"m.py::add": {"standing": "ungateable", "cut_reasons": ["target_load_failed"]}})
+    # (#151) a record counts only at the function's current digest, so the fixture carries it
+    _ledger(
+        repo,
+        {
+            "m.py::add": {
+                "standing": "ungateable",
+                "function_digest": _digest_of(repo / "m.py"),
+                "cut_reasons": ["target_load_failed"],
+            }
+        },
+    )
     code, out = _run(capsys, "m.py::add", "--project-root", str(repo), "--green")
     assert code == 2
     assert "stale_load_failure" in out

@@ -13724,7 +13724,9 @@ def _doctor_green(root: str, target_file: str, func_key: str) -> tuple[str, dict
     facts["elsewhere"] = (
         _doc.found_elsewhere(facts["missing"], _doc.candidate_interpreters(root)) if facts["missing"] else {}
     )
-    recorded = _doc.recorded_cut_reasons(root, func_key)
+    # (#151) The signpost's rule: the target file's own present functions at their current digest;
+    # no target reads none.
+    recorded = _doc.target_recorded_cut_reasons(root, target_file)
     facts["recorded"] = recorded
     code = _doc.setup_disposition(
         facts["regime_conflict"],

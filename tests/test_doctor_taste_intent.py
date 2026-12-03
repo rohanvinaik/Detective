@@ -11,12 +11,14 @@ into the vocabulary is the whole point; a yellow row that reads like a defect ha
 
 from __future__ import annotations
 
+import ast
 import json
 
 import pytest
 
 from Detective.cli import _TASTE_CODES, main
 from Detective.doctor import taste_disposition
+from Detective.pins import function_digest
 from Detective.survey import survey_disposition
 
 # A heavy import that is NOT installed here — so this fixture legitimately produces a GREEN finding
@@ -211,7 +213,10 @@ def test_a_recorded_green_fault_also_triggers_the_ordered_remediation(repo, caps
     (repo / "t.py").write_text(_CAPPED)
     d = repo / "tests" / "detective"
     d.mkdir(parents=True, exist_ok=True)
-    (d / "certificates.json").write_text(json.dumps({"t.py::f": {"cut_reasons": ["target_load_failed"]}}))
+    # (#151) a record counts only at the function's current digest, so the fixture carries it
+    digest = function_digest(ast.parse(_CAPPED).body[1])
+    row = {"function_digest": digest, "cut_reasons": ["target_load_failed"]}
+    (d / "certificates.json").write_text(json.dumps({"t.py::f": row}))
     code, out = _run(capsys, "t.py::f", "--project-root", str(repo))
     assert code == 2
     assert "stale_load_failure" in out
