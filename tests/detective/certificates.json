@@ -468,6 +468,25 @@
     "refusal": "",
     "standing": "complete"
   },
+  "Detective/doctor.py::own_recorded_cut_reasons": {
+    "cut_reasons": [],
+    "function_digest": "d0a7f7055f4a53ed",
+    "modulo": {
+      "candidate_equivalent": [
+        "STATE_fa261b1f"
+      ],
+      "crash_class": [
+        "LOGICAL_56b2119b",
+        "SWAP_4253be4a",
+        "SWAP_e37b7071",
+        "SWAP_0010fd53",
+        "TYPE_0af68526",
+        "TYPE_0e969676"
+      ]
+    },
+    "refusal": "",
+    "standing": "complete"
+  },
   "Detective/doctor.py::process_disposition": {
     "cut_reasons": [],
     "function_digest": "e61f1b00012ac05e",

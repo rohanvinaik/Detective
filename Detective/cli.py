@@ -14162,8 +14162,8 @@ def _signpost_rows(verb: str, root: str, target_file: str = "") -> list[str]:
     """
     try:
         from .doctor import COMMAND_HERB, command_setup_fault, missing_here, signpost_disposition
-        from .doctor import recorded_cut_reasons as _recorded
         from .doctor import target_imports as _imports
+        from .doctor import target_recorded_cut_reasons as _recorded
         from .regime import resolve_regime
         from .validity import CUT_REASONS
 
@@ -14173,7 +14173,8 @@ def _signpost_rows(verb: str, root: str, target_file: str = "") -> list[str]:
         except Exception:  # noqa: BLE001
             conflicts = ()
         missing = missing_here(_imports(target_file)) if target_file else ()
-        recorded = _recorded(root)
+        # (#148) Only the target's own present functions' recorded faults; no target reads none.
+        recorded = _recorded(root, target_file)
         fault = command_setup_fault(
             conflicts[0] if conflicts else "",
             "target_load_failed" in recorded,

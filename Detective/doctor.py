@@ -511,6 +511,20 @@ def found_elsewhere(names: tuple[str, ...], interpreters: tuple[str, ...]) -> di
     return out
 
 
+def _ledger_entries(root: str, write_dir: str = "") -> dict:
+    """The ledger's ``{func_key: record}`` map, or ``{}`` when it cannot be read (never raises)."""
+    from .certificates import CERTIFICATES_FILENAME, DEFAULT_WRITE_DIR
+
+    target_dir = write_dir or DEFAULT_WRITE_DIR
+    base = target_dir if os.path.isabs(target_dir) else os.path.join(os.path.abspath(root), target_dir)
+    try:
+        with open(os.path.join(base, CERTIFICATES_FILENAME), encoding="utf-8") as fh:
+            entries = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    return entries if isinstance(entries, dict) else {}
+
+
 def recorded_cut_reasons(root: str, func_key: str = "", write_dir: str = "") -> tuple[str, ...]:
     """Cut reasons a PRIOR run recorded, read from the certificate ledger (never raises).
 
@@ -525,16 +539,8 @@ def recorded_cut_reasons(root: str, func_key: str = "", write_dir: str = "") -> 
     key and contributes nothing — absent is not empty (§MI), and this reader must not turn one into
     the other.
     """
-    from .certificates import CERTIFICATES_FILENAME, DEFAULT_WRITE_DIR
-
-    target_dir = write_dir or DEFAULT_WRITE_DIR
-    base = target_dir if os.path.isabs(target_dir) else os.path.join(os.path.abspath(root), target_dir)
-    try:
-        with open(os.path.join(base, CERTIFICATES_FILENAME), encoding="utf-8") as fh:
-            entries = json.load(fh)
-    except (OSError, ValueError):
-        return ()
-    if not isinstance(entries, dict):
+    entries = _ledger_entries(root, write_dir)
+    if not entries:
         return ()
     rows = [entries.get(func_key)] if func_key else list(entries.values())
     out: list[str] = []
@@ -545,6 +551,59 @@ def recorded_cut_reasons(root: str, func_key: str = "", write_dir: str = "") -> 
             if isinstance(reason, str) and reason not in out:
                 out.append(reason)
     return tuple(out)
+
+
+def own_recorded_cut_reasons(entries: dict, current_digests: dict) -> tuple[str, ...]:
+    """Cut reasons recorded for the target's OWN functions as they are NOW (#148, pure — pinned).
+
+    Split out of the signpost because the decision is a function of two literal maps, while the
+    signpost holds the ledger file and the target's AST. Without the split the three founder rulings
+    of 2026-12-02 (`docs/DOCTOR.md` §4) had no pinnable form: a record counts only when its key is a
+    function the target file defines today ("No: only functions present now") AND its recorded
+    ``function_digest`` equals that function's current digest ("No: current digest only"). Everything
+    else in the ledger, however alarming, is another function's history and blocks nothing.
+
+    ``entries`` is the ledger's ``{func_key: record}``; ``current_digests`` is ``{func_key: digest}``
+    for the target's present functions (empty when there is no target: nothing is read). A record with
+    no ``cut_reasons`` key contributes nothing — absent is not empty (§MI), as in `recorded_cut_reasons`.
+    """
+    if not isinstance(entries, dict) or not isinstance(current_digests, dict):
+        return ()
+    out: list[str] = []
+    for key, digest in current_digests.items():
+        row = entries.get(key)
+        if not isinstance(row, dict) or not isinstance(digest, str) or row.get("function_digest") != digest:
+            continue
+        for reason in row.get("cut_reasons", ()) or ():
+            if isinstance(reason, str) and reason not in out:
+                out.append(reason)
+    return tuple(out)
+
+
+def target_recorded_cut_reasons(root: str, target_file: str, write_dir: str = "") -> tuple[str, ...]:
+    """Cut reasons the ledger holds for ``target_file``'s present functions (never raises; the accessor).
+
+    Reads the target by AST only — §1's fence: it is never imported. Func keys are built exactly as
+    converge builds them (``relpath(file, root)::qualname``), digests as converge does
+    (`pins.function_digest`). No target file, or one that cannot be parsed, reads nothing.
+    """
+    if not target_file:
+        return ()
+    try:
+        from Wesker.ci import walk_functions
+
+        from .pins import function_digest
+
+        absroot = os.path.abspath(root)
+        rel = os.path.relpath(target_file, absroot)
+        with open(target_file, encoding="utf-8") as fh:
+            tree = ast.parse(fh.read(), filename=target_file)
+        digests: dict[str, str] = {}
+        for qualname, node in walk_functions(tree):
+            digests.setdefault(f"{rel}::{qualname}", function_digest(node))
+    except (OSError, SyntaxError, ValueError):
+        return ()
+    return own_recorded_cut_reasons(_ledger_entries(root, write_dir), digests)
 
 
 def same_recorded_state(a: dict | None, b: dict | None) -> bool:

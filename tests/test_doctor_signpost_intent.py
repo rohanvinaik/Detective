@@ -11,12 +11,14 @@ its premise might be broken.
 
 from __future__ import annotations
 
+import ast
 import json
 
 import pytest
 
 from Detective.cli import main
 from Detective.doctor import COMMAND_HERB, command_setup_fault
+from Detective.pins import function_digest
 
 # The fixture's broken environment has to be broken BY CONSTRUCTION. This file previously used
 # `import jax`, which quietly made its premise "jax is not installed in whichever interpreter runs
@@ -139,7 +141,14 @@ def test_a_RECORDED_fault_fires_the_signpost_too(repo, capsys) -> None:
     d = repo / "tests" / "detective"
     d.mkdir(parents=True, exist_ok=True)
     (d / "certificates.json").write_text(
-        json.dumps({"clean.py::add": {"cut_reasons": ["target_load_failed"]}})
+        json.dumps(
+            {
+                "clean.py::add": {
+                    "function_digest": function_digest(ast.parse(_CLEAN).body[0]),
+                    "cut_reasons": ["target_load_failed"],
+                }
+            }
+        )
     )
     _, out = _run(capsys, "survey", "clean.py", "--project-root", str(repo))
     assert "SETUP FAULT" in out
