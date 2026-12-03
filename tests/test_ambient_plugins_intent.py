@@ -211,7 +211,7 @@ def test_regime_json_carries_the_list_and_the_exit_code_is_untouched(
 
 
 def test_doctor_discloses_beside_green_and_changes_neither_its_code_nor_its_exit(world) -> None:
-    code, facts = cli._doctor_green(str(world), "", "")
+    code, facts = cli._doctor_green(str(world), "")
     assert code == "clean"
     page = "\n".join(cli._render_doctor_green(code, facts))
     assert "GREEN — setup" in page and "fakeslow" in page and "⚠ undeclared" in page

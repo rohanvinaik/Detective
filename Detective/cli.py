@@ -13696,7 +13696,7 @@ def _run_purge(args) -> int:
     return 0
 
 
-def _doctor_green(root: str, target_file: str, func_key: str) -> tuple[str, dict]:
+def _doctor_green(root: str, target_file: str) -> tuple[str, dict]:
     """Gather GREEN and name its disposition. Returns (code, facts) — never raises.
 
     Ordered so the CHEAP consumption happens first and the subprocess probe is paid for only when
@@ -14034,7 +14034,7 @@ def _run_doctor(args) -> int:
     """
     root = os.path.abspath(getattr(args, "project_root", ".") or ".")
     raw = getattr(args, "target", None) or ""
-    func_key, target_file, function = _doctor_target(raw, root)
+    _, target_file, function = _doctor_target(raw, root)
     asked = tuple(h for h in ("green", "red", "yellow") if getattr(args, h, False)) or (
         "green",
         "red",
@@ -14049,7 +14049,7 @@ def _run_doctor(args) -> int:
     green_code = "clean"
     green_facts: dict = {}
     if "green" in asked:
-        green_code, green_facts = _doctor_green(root, target_file, func_key)
+        green_code, green_facts = _doctor_green(root, target_file)
         lines += _render_doctor_green(green_code, green_facts)
         lines.append("")
     green_live = green_code != "clean"
