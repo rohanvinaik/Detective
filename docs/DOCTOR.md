@@ -286,6 +286,9 @@ two adjacent cases, same date:
   file, like plan". Doctor reads every present function of the target's file, as `plan` does.
 - `doctor` with no target — "None, like the signpost". No recorded fault is read.
 
+With doctor moved to the signpost's reader, `recorded_cut_reasons` (the whole-ledger reader) has no
+production caller. Asked whether to delete it, the founder ruled, 2026-12-03: "keep".
+
 ---
 
 ## 5. Relationship to `regime`
