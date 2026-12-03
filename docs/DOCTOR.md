@@ -278,6 +278,14 @@ The founder's answers on the three adjacent cases, 2026-12-02:
 - A signposted verb run with no target file — "Nothing: no block". No recorded cut reason blocks;
   regime conflicts and missing imports are unaffected.
 
+Asked (#151) whether `doctor` should follow the same rule as the signpost (the target's own present
+functions, at their current digest), the founder ruled, 2026-12-03: "Yes, doctor should". On the
+two adjacent cases, same date:
+
+- `doctor file.py::func`, with a current record on a sibling function in the same file — "Yes: whole
+  file, like plan". Doctor reads every present function of the target's file, as `plan` does.
+- `doctor` with no target — "None, like the signpost". No recorded fault is read.
+
 ---
 
 ## 5. Relationship to `regime`
