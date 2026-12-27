@@ -4041,6 +4041,7 @@ def classify_survivors(
                 identical=_is_identical_mutant(mutant),
                 takes_arguments=_takes_arguments,
                 constant_return=_constant_return,
+                dimension=rec.get("dimension") or "",
                 suite_detected=rec.get("killed_by") in SUITE_DETECTION_KILLS,
                 deadline=_cls_abs_deadline,
             )

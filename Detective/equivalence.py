@@ -2437,6 +2437,11 @@ class MutantVerdict:
     # be copied wants another input, a refused write wants a test that stubs it), so the cause is the
     # fact a page must name; ``blocked`` alone said only "could not run".
     blocked_cause: str = ""
+    # The Wesker behavioral dimension this mutant pins (e.g. ``OUTPUT:return_none:<n>``, ``VALUE:int``), from the
+    # kill/survivor record. Surfaced per survivor so a consumer reads the operator sign (the μ⁻ fence kind) off
+    # the typed record instead of re-parsing ``diff_summary``. Appended LAST and additive-defaulted: positional
+    # construction is unaffected and a verdict built without it reads as "".
+    dimension: str = ""
 
     @property
     def label(self) -> str:
@@ -2935,6 +2940,7 @@ def _history_verdict(
     deadline: float | None,
     takes_arguments: bool,
     constant_return: bool,
+    dimension: str = "",
 ) -> MutantVerdict:
     """The verdict of a stale mutant (D#140 item 1): object handling around `history_standing`. A pair is
     searched only where the function is not known to return one value, and a wall that ran out before
@@ -2961,6 +2967,7 @@ def _history_verdict(
         blocked=cut,
         history=standing,
         history_pair=pair if standing == "second_call_pair" else None,
+        dimension=dimension,
     )
 
 
@@ -2978,6 +2985,7 @@ def classify_survivor(
     takes_arguments: bool = True,
     constant_return: bool = False,
     identical: bool = False,
+    dimension: str = "",
 ) -> MutantVerdict:
     """Killable (with a witness) if any input distinguishes the mutant, else an
     equivalent-candidate documented with how many inputs were tried.
@@ -3004,6 +3012,7 @@ def classify_survivor(
             witness=None,
             searched=0,
             identical=True,
+            dimension=dimension,
         )
     if form_b == "return_stale":
         return _history_verdict(
@@ -3016,6 +3025,7 @@ def classify_survivor(
             deadline,
             takes_arguments,
             constant_return,
+            dimension,
         )
     search = _search_witness_detail(original, mutant, candidate_inputs, deadline=deadline)
     witness, crash_witness, blocked = search.witness, search.crash_witness, search.blocked
@@ -3026,6 +3036,7 @@ def classify_survivor(
         mutant_id=mutant_id,
         category=category,
         diff_summary=diff_summary,
+        dimension=dimension,
         killable=witness is not None,
         witness=witness,
         searched=len(candidate_inputs),
