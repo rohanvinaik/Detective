@@ -29,12 +29,14 @@ import os
 import subprocess
 import sys
 from dataclasses import asdict
+from types import SimpleNamespace
 
 import pytest
 from Wesker.engine import ProfilingResult
 
 from Detective.engine import classify_survivors, profile
 from Detective.equivalence import (
+    BLOCKED_DEADLINE,
     classify_survivor,
     entry_statement_line,
     form_b_mode,
@@ -316,3 +318,110 @@ def test_a_value_survivor_carries_its_sign_through_the_main_verdict_path(tmp_pat
         assert (v.polarity, v.operator, v.mode) == (rec["polarity"], rec["operator"], rec["mode"]), v
     none_verdict = next(v for v in mu_minus if v.mode == "return_none")
     assert (none_verdict.polarity, none_verdict.operator) == ("negative", "none"), none_verdict
+
+
+# ── the unclassified sign carrier (Slice 1, the Task D amendment) ───────────────────────────────
+
+
+def _project_with(tmp_path, module, test):
+    (tmp_path / "pyproject.toml").write_text('[tool.pytest.ini_options]\ntestpaths = ["tests"]\n')
+    (tmp_path / "m.py").write_text(module)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_m.py").write_text(test)
+    return str(tmp_path)
+
+
+def _unpinned_project(tmp_path):
+    return _project_with(tmp_path, _UNPINNED_MODULE, _UNPINNED_TEST)
+
+
+def _record_sign(rec):
+    return {
+        "mutant_id": rec["mutant_id"],
+        "polarity": rec["polarity"],
+        "operator": rec["operator"],
+        "mode": rec["mode"],
+    }
+
+
+def test_an_unclassified_mu_minus_survivor_carries_its_sign_in_step_with_unclassified(tmp_path, monkeypatch):
+    """A zero wall leaves every survivor unclassified at the cutoff. Each one carries its record's sign: one
+    entry per member of `unclassified`, in its order. The prose `unclassified`, `blocked_causes` and
+    `write_refused_records` are the same as the same payload gives with the sign keys stripped, which carries
+    empty signs: the sign changes nothing but the carrier."""
+    root = _unpinned_project(tmp_path)
+    result = profile("m.py", "f", root, use_cache=False, two_sign=True)
+    records = list(result.value_survivor_records)
+    report = classify_survivors("m.py", "f", root, profile_result=result, two_sign=True, deadline_s=0.0)
+    assert report.unclassified == tuple(rec.get("mutant", rec.get("mutant_id", "?")) for rec in records)
+    assert report.unclassified_signs == tuple(_record_sign(rec) for rec in records)
+    outputs = [rec for rec in records if rec["polarity"] == "negative"]
+    assert outputs and all(rec["operator"] and rec["mode"] for rec in outputs), outputs
+    assert report.blocked_causes == tuple((rec["mutant_id"], BLOCKED_DEADLINE) for rec in records)
+    assert report.write_refused == () and report.write_refused_records == ()
+    stripped = [
+        {k: v for k, v in rec.items() if k not in ("polarity", "operator", "mode")} for rec in records
+    ]
+    monkeypatch.setattr(ProfilingResult, "value_survivor_records", property(lambda self: stripped))
+    bare = classify_survivors("m.py", "f", root, profile_result=result, two_sign=True, deadline_s=0.0)
+    assert (bare.unclassified, bare.blocked_causes, bare.write_refused_records) == (
+        report.unclassified,
+        report.blocked_causes,
+        report.write_refused_records,
+    )
+    assert bare.unclassified_signs == tuple(
+        {"mutant_id": rec["mutant_id"], "polarity": "", "operator": "", "mode": ""} for rec in records
+    )
+
+
+def test_an_unbuildable_mu_minus_survivor_carries_its_sign_through_the_route(tmp_path, monkeypatch):
+    """A μ⁻ survivor whose mutant cannot be rebuilt is unclassified at the route, not at the
+    cutoff. Its sign sits at its place in `unclassified`, and it names no blocked cause: the search
+    never ran on it."""
+    root = _unpinned_project(tmp_path)
+    result = profile("m.py", "f", root, use_cache=False, two_sign=True)
+    records = list(result.value_survivor_records)
+    real = next(rec for rec in records if rec["polarity"] == "negative")
+    fake = "OUTPUT_unbuildable_probe"
+    crafted = {**real, "mutant_id": fake, "mutant": fake}
+    records = [crafted if rec is real else rec for rec in records]
+    monkeypatch.setattr(ProfilingResult, "value_survivor_records", property(lambda self: records))
+    report = classify_survivors("m.py", "f", root, profile_result=result, two_sign=True)
+    assert fake in report.unclassified, report.unclassified
+    assert len(report.unclassified_signs) == len(report.unclassified)
+    i = report.unclassified.index(fake)
+    assert report.unclassified_signs[i] == _record_sign(crafted), report.unclassified_signs[i]
+    assert fake not in [cause[0] for cause in report.blocked_causes]
+
+
+_ALWAYS_RAISES_MODULE = 'def f(x):\n    raise ValueError("no input works")\n'
+_ALWAYS_RAISES_TEST = (
+    "import pytest\nfrom m import f\n\n\ndef test_f():\n    with pytest.raises(ValueError):\n        f(1)\n"
+)
+
+
+@pytest.mark.parametrize("path", ["blocked", "load_failed", "refused", "nothing_exercised"])
+def test_every_early_return_carries_the_sign_of_each_unclassified_survivor(tmp_path, monkeypatch, path):
+    """An early return builds `unclassified` from the survivors without a classify pass, and carries
+    the same carrier: one sign per unclassified survivor, in its order, read off the record. Each path
+    is reached by its own condition: the validity standing is blocked, the original will not load, its
+    execution is refused, or no input exercises it."""
+    if path == "nothing_exercised":
+        root = _project_with(tmp_path, _ALWAYS_RAISES_MODULE, _ALWAYS_RAISES_TEST)
+    else:
+        root = _unpinned_project(tmp_path)
+    if path == "blocked":
+        monkeypatch.setattr("Detective.validity.classification_standing", lambda reasons: "blocked")
+    elif path == "load_failed":
+        monkeypatch.setattr("Detective.engine._load_original", lambda *a, **k: None)
+    elif path == "refused":
+        monkeypatch.setattr(
+            "Detective.engine.resolve_execution",
+            lambda *a, **k: SimpleNamespace(refusal="refused", underlying=None, make_receiver=None),
+        )
+    result = profile("m.py", "f", root, use_cache=False, two_sign=True)
+    records = list(result.value_survivor_records)
+    report = classify_survivors("m.py", "f", root, profile_result=result, two_sign=True)
+    assert report.unclassified, path
+    assert len(report.unclassified_signs) == len(report.unclassified), path
+    assert report.unclassified_signs == tuple(_record_sign(rec) for rec in records), path

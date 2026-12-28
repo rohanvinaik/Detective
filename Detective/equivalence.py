@@ -2705,6 +2705,12 @@ class SurvivorReport:
     # (Detective#80): one of `BLOCKED_CAUSES`. A member without a row here is unclassified for a reason
     # the search does not name (an unbuildable mutant), which a page must not dress as one of them.
     blocked_causes: tuple[tuple[str, str], ...] = ()
+    # The μ⁻ sign of each member of ``unclassified``, in the same order (Slice 1, the unclassified sign
+    # carrier): ``{mutant_id, polarity, operator, mode}`` read off that survivor's record, "" where the record
+    # carried no sign (unknown, never guessed). Gathered like ``blocked_causes``, so a consumer reads an
+    # unclassified survivor's sign from the report and never decodes its prose. A report built by an early
+    # return, before any classify pass ran, carries ``()``.
+    unclassified_signs: tuple[dict, ...] = ()
     # The tests the capture harvest's loop budget could not bound (Detective#80): each loops past the probe
     # cap inside the target, so it ran again under the wall alone and the harvest was taken from that run.
     # A fact about the measurement, not a cut.

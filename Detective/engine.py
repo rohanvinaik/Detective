@@ -3652,13 +3652,29 @@ def classify_survivors(
         # is an authored MUST-NOT (Def. 12.1 `invalid`), NEVER collapsed into "equivalent" (Q8).
         return flag_verdict(flags, func_key, rec.get("diff_summary", "")) if flags else ""
 
-    def _split(recs: list[dict]) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
-        """(still unclassified, flagged-equivalent diffs, flagged-fence diffs) — the NO-VERDICT
-        partition (execution could not run at all), routed by the flag alone. contract_disposition
-        with buildable=killable=blocked=False decides, so a fence is never suppressed as equivalent."""
+    def _sign_of(rec: dict) -> dict[str, str]:
+        """The μ⁻ sign one survivor record carries, as one entry of an unclassified carrier (Slice 1,
+        the unclassified sign carrier). Read off the record; "" where the record carried none
+        (unknown, never guessed)."""
+        return {
+            "mutant_id": rec.get("mutant_id") or "",
+            "polarity": rec.get("polarity") or "",
+            "operator": rec.get("operator") or "",
+            "mode": rec.get("mode") or "",
+        }
+
+    def _split(
+        recs: list[dict],
+    ) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...], tuple[dict, ...]]:
+        """(still unclassified, flagged-equivalent diffs, flagged-fence diffs, the signs of the still
+        unclassified) — the NO-VERDICT partition (execution could not run at all), routed by the flag
+        alone. contract_disposition with buildable=killable=blocked=False decides, so a fence is never
+        suppressed as equivalent. The signs are one per still-unclassified record, in its order, so they
+        stay parallel to the first tuple."""
         _u: list[str] = []
         _e: list[str] = []
         _f: list[str] = []
+        _us: list[dict] = []
         for r in recs:
             disp = contract_disposition(False, False, False, _fv(r))
             if disp == "equivalent":
@@ -3667,7 +3683,8 @@ def classify_survivors(
                 _f.append(r.get("diff_summary", ""))
             else:  # "unclassified" — no flag speaks for it
                 _u.append(r.get("mutant", r.get("mutant_id", "?")))
-        return tuple(_u), tuple(_e), tuple(_f)
+                _us.append(_sign_of(r))
+        return tuple(_u), tuple(_e), tuple(_f), tuple(_us)
 
     # Count survivors against the SAME test set the caller's headline profile used (#65). audit_suite
     # computes ONE profile for its `total`/`value_killed` counts and passes it here as
@@ -3714,6 +3731,7 @@ def classify_survivors(
             (),
             tuple(r.get("mutant_id", "?") for r in survivors),
             note="; ".join(cut_reason_sentence(reason) for reason in validity.cut_reasons),
+            unclassified_signs=tuple(_sign_of(r) for r in survivors),
             measurement_valid=False,
         )
     # Every report below carries the standing: under per-mutant reasons a valid-looking report would
@@ -3724,7 +3742,7 @@ def classify_survivors(
 
     original = _load_original(full, qualname or function)
     if original is None:
-        unclassified_descs, manual_eq, fence_eq = _split(survivors)
+        unclassified_descs, manual_eq, fence_eq, unclassified_signs = _split(survivors)
         # NAME why the load failed (a missing dep, a broken sibling) so the next action can route to
         # "run under the venv that has it", not the `regime --migrate` a bare "could not be loaded"
         # invites — migrate cannot fix an import. `reason is None` means the module DID import and
@@ -3744,6 +3762,7 @@ def classify_survivors(
             manual_equivalent=manual_eq,
             authored_fence=fence_eq,
             load_failed=reason is not None,
+            unclassified_signs=unclassified_signs,
             measurement_valid=_certifiable,
         )
 
@@ -3755,7 +3774,7 @@ def classify_survivors(
     # arguments is a NAMED refusal here, not a silent all-survive.
     exb = resolve_execution(node, qualname or function, original, factory=receiver_factory)
     if exb.refusal is not None:
-        unclassified_descs, manual_eq, fence_eq = _split(survivors)
+        unclassified_descs, manual_eq, fence_eq, unclassified_signs = _split(survivors)
         note = exb.refusal if unclassified_descs else None
         return SurvivorReport(
             (),
@@ -3763,6 +3782,7 @@ def classify_survivors(
             note=note,
             manual_equivalent=manual_eq,
             authored_fence=fence_eq,
+            unclassified_signs=unclassified_signs,
             measurement_valid=_certifiable,
         )
     original_call = wrap_callable(exb.underlying, exb.make_receiver)
@@ -3892,7 +3912,7 @@ def classify_survivors(
     # inputs don't fit this function — any "equivalent" verdict would be spurious.
     if exercising is None:
         # Execution can't run here — but a manual flag stands regardless.
-        unclassified_descs, manual_eq, fence_eq = _split(survivors)
+        unclassified_descs, manual_eq, fence_eq, unclassified_signs = _split(survivors)
         note = (
             _unreachable_inputs_note(node, qualname or function, inferred_types, effects)
             if unclassified_descs
@@ -3908,6 +3928,7 @@ def classify_survivors(
             deferred_shaped=_deferred_shaped_capture,
             not_consulted=_harvest_not_consulted,
             routing_error=_harvest_routing_error,
+            unclassified_signs=unclassified_signs,
             measurement_valid=_harvest_contained and _certifiable,
         )
 
@@ -3964,6 +3985,11 @@ def classify_survivors(
     # Why each unclassified survivor's search could not run, by the same id (Detective#80):
     # `(mutant_id, cause)`, a `BLOCKED_CAUSES` code.
     _blocked_cause_ids: dict[str, tuple[str, str]] = {}
+    # The μ⁻ sign of each unclassified survivor, by the same id, read off its record (Slice 1, the
+    # unclassified sign carrier). Gathered beside `_blocked_cause_ids` in every pool and narrowed to the
+    # FINAL unclassified list at the build, so it stays one entry per unclassified survivor, in its order,
+    # however many pools a retry ran. A plain list would keep the entries of pools a retry discarded.
+    _unclassified_signs: dict[str, dict[str, str]] = {}
 
     def _classify_pool(
         pool: list[tuple],
@@ -3993,6 +4019,7 @@ def classify_survivors(
                 _fence.append(rec.get("diff_summary", ""))
             else:  # "unclassified" — no verdict to trust and no flag speaks for it
                 _unclassified.append(rec.get("mutant", rec.get("mutant_id", "?")))
+                _unclassified_signs[_unclassified[-1]] = _sign_of(rec)
                 if verdict is not None and verdict.blocked_cause:
                     _blocked_cause_ids[_unclassified[-1]] = (
                         str(rec.get("mutant_id", "") or ""),
@@ -4017,6 +4044,7 @@ def classify_survivors(
                     str(rec.get("mutant_id", "") or ""),
                     BLOCKED_DEADLINE,
                 )
+                _unclassified_signs[_unclassified[-1]] = _sign_of(rec)
                 continue
             mutant = by_id.get(rec.get("mutant_id", ""))
             # Compile the mutant from the UNBOUND original (its `__globals__` seeds the mutant's
@@ -4399,6 +4427,7 @@ def classify_survivors(
         write_refused=tuple(u for u in unclassified if u in _write_refused_ids),
         write_refused_records=tuple(_write_refused_ids[u] for u in unclassified if u in _write_refused_ids),
         blocked_causes=tuple(_blocked_cause_ids[u] for u in unclassified if u in _blocked_cause_ids),
+        unclassified_signs=tuple(_unclassified_signs[u] for u in unclassified),
         unarmed_harvest=_harvest_unarmed,
         manual_equivalent=tuple(manual_equivalent),
         authored_fence=tuple(fence),

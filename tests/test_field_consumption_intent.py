@@ -215,7 +215,11 @@ def test_the_number_of_reflected_only_fields_is_deliberate(sweep) -> None:
     # mints (Slice 1 / Task W) onto each survivor verdict, unchanged. Detective consumes them nowhere, so
     # they are reflected-only; `--json` reports them for Uroboros, which reads the sign off the verdict
     # instead of decoding ``dimension`` or parsing ``diff_summary``.
-    assert len(reflected) == 40, f"{len(reflected)} reflected-only fields: {sorted(reflected)}"
+    # 41: `equivalence.SurvivorReport.unclassified_signs` carries the μ⁻ sign of each unclassified survivor,
+    # in the order of `unclassified` (the unclassified sign carrier, Slice 1). Detective consumes it nowhere:
+    # it changes no verdict and no page. `--json` reports it, so Uroboros reads an unclassified survivor's
+    # sign from the report rather than decoding its prose.
+    assert len(reflected) == 41, f"{len(reflected)} reflected-only fields: {sorted(reflected)}"
 
 
 # ---------------------------------------------------------------- the registries cannot rot
