@@ -105,11 +105,10 @@ def test_converge_names_the_unchanged_mutant_and_never_offers_it_to_flag(project
 
 
 def test_the_record_counts_it_under_its_own_state(project):
-    """W#53: no verdict is an identical one (every mutant is killed here, so there may be no survivor
-    report at all), and the record's proven and candidate classes are both empty."""
+    """W#53: the record's proven and candidate classes are both empty. The identical verdict is the verdict's
+    own field, which the declared --json survivor_report does not carry (Slice 2, Task D); it is asserted in
+    memory by test_converge_renders_an_identical_survivor_as_proven_and_never_offers_it_to_flag (below)."""
     record = json.loads(_detective(project, "converge", "swp.py::f", "--json").stdout)
-    rep = record["survivor_report"]
-    assert rep is None or not any(v["identical"] for v in rep["verdicts"]), rep
     state = record["decision"]["state"]
     assert state["proven_equivalent"] == [] and state["candidate_equivalent"] == [], state
 

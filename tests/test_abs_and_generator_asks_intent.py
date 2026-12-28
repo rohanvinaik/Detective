@@ -103,8 +103,10 @@ def project(tmp_path):
 
 def test_a_killable_abs_is_killed_by_a_mirrored_input_not_offered_to_flag(project):
     record = json.loads(_detective(project, "converge", "stats.py::mean", "--two-sign", "--json").stdout)
-    survivors = [v["diff_summary"] for v in record["survivor_report"]["verdicts"]]
-    assert not any("abs(" in diff for diff in survivors), survivors
+    # The return-site abs mutant carries its catalog operator "abs" on the declared verdict (Slice 2, Task D);
+    # `mean` has no abs( of its own, so that mutant is the only one a diff could show it in.
+    abs_verdicts = [v for v in record["survivor_report"]["verdicts"] if v["operator"] == "abs"]
+    assert not abs_verdicts, abs_verdicts
 
 
 def test_a_generator_whose_witness_input_the_suite_already_calls_is_not_asked_for_that_input(project):

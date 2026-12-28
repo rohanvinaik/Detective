@@ -622,10 +622,8 @@ def test_113_converge_and_the_decision_record_read_the_same_partition(attach):
     assert not (detected & set(state["candidate_equivalent"]))
     flaggable = set((payload["decision"].get("residual") or {}).get("flaggable_ids", []))
     assert flaggable == set(state["candidate_equivalent"])
-    for verdict in payload["survivor_report"]["verdicts"]:
-        if verdict["mutant_id"] in detected and not verdict["killable"]:
-            assert verdict["crash_only"] is True and verdict["suite_detected"] is True
-            assert verdict["detecting_test"].startswith(("tests/", "legacy:tests/"))
+    # The per-verdict crash fields are not in the declared --json contract (Slice 2, Task D): the decision
+    # state above and the page's "detected by crash" line carry the fact.
     _cli(attach, "converge", "expr.py::attach")  # the written report is the page's full form
     report = (attach / ".detective" / "reports" / "converge_attach.txt").read_text()
     assert "detected by crash: the test" in report

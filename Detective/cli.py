@@ -6118,6 +6118,43 @@ def _decision_payload(d: Decision) -> dict:
     }
 
 
+def witness_fact(w) -> dict:
+    """The distinguishing fact a survivor's witness carries across the seam (Slice 2, Task D1): the input, the
+    two outcomes, and the receiver-state pins. The live pin-soundness payloads (``original_value``,
+    ``mutant_value``) stay in Detective and are never emitted."""
+    return {
+        "args": list(w.args),
+        "original": w.original,
+        "mutant": w.mutant,
+        "state_pins": None if w.state_pins is None else [[attr, value] for attr, value in w.state_pins],
+    }
+
+
+def _survivor_report_payload(report) -> dict | None:
+    """The declared ``survivor_report`` contract a ``--json`` payload carries (Slice 2, Task D2; template:
+    ``_decision_payload``). One entry per measured mutant carries its sign and its distinguishing fact (or
+    null); the unclassified ids and their aligned signs pass through unchanged. No other SurvivorReport field
+    crosses: those stay Detective-internal. ``None`` (JSON null) when the run produced no survivor report: no
+    survivors, a failing floor, or a classification that raised."""
+    if report is None:
+        return None
+    return {
+        "verdicts": [
+            {
+                "mutant_id": v.mutant_id,
+                "polarity": v.polarity,
+                "operator": v.operator,
+                "mode": v.mode,
+                "killable": v.killable,
+                "witness": None if v.witness is None else witness_fact(v.witness),
+            }
+            for v in report.verdicts
+        ],
+        "unclassified": list(report.unclassified),
+        "unclassified_signs": [dict(sign) for sign in report.unclassified_signs],
+    }
+
+
 def _witness_input(witness) -> str | None:
     """The exact ``--input`` payload iff Detective's own parser accepts it (#58)."""
     rendered = f"({_witness_args(witness)})"
@@ -12130,7 +12167,15 @@ def _run_converge(args, file, function) -> int:
     # the gaps — a witnessed gap 1 outranks a cut, an unwitnessed one does not. One derivation, both channels.
     causes = _converge_causes(result)
     if args.json:
-        return _emit_causes({**asdict(result), "decision": _decision_payload(decision)}, causes)
+        # The declared survivor_report contract (Slice 2, Task D) replaces the reflected key.
+        return _emit_causes(
+            {
+                **asdict(result),
+                "survivor_report": _survivor_report_payload(result.survivor_report),
+                "decision": _decision_payload(decision),
+            },
+            causes,
+        )
     # The full report always goes to a readable file; the terminal stays minimal
     # (a banner + the one quick action) unless --full is asked for. The FILE is always
     # verbose — it is the archive `flag` reads mutant ids out of, and a file has no

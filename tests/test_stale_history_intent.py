@@ -220,7 +220,7 @@ def project(tmp_path):
 
 def _history_mutants(root, function):
     record = json.loads(_detective(root, "converge", function, "--two-sign", "--json").stdout)
-    return [v for v in record["survivor_report"]["verdicts"] if v["history"]], record
+    return [v for v in record["survivor_report"]["verdicts"] if v["mode"] == "return_stale"], record
 
 
 def test_converge_writes_one_two_call_test_that_kills_the_stale_mutant(project):
@@ -242,9 +242,10 @@ def test_a_stale_that_needs_a_second_call_is_its_own_row_and_never_offered_to_fl
     assert "history-dependent — retained, NOT a candidate for `flag`" in report, report
     assert "supply two inputs whose results differ" in report, report
     assert "candidate-equivalent — retained, UNPROVEN" not in report, report
+    # The history standing and the reach are the page's and the report's to state (asserted above); the
+    # declared --json verdict carries the sign and the killable flag (Slice 2, Task D), not those fields.
     stale, record = _history_mutants(project, "greeting.py::greet")
-    assert [v["history"] for v in stale] == ["needs_second_call"]
-    assert stale[0]["killable"] is False and stale[0]["reached"] is True
+    assert len(stale) == 1 and stale[0]["killable"] is False
     # The sign Wesker minted on this record reaches the verdict and its --json unchanged (Slice 1 / Task D).
     sign = (stale[0]["polarity"], stale[0]["operator"], stale[0]["mode"])
     assert sign == ("negative", "stale", "return_stale"), sign

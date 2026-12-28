@@ -219,7 +219,14 @@ def test_the_number_of_reflected_only_fields_is_deliberate(sweep) -> None:
     # in the order of `unclassified` (the unclassified sign carrier, Slice 1). Detective consumes it nowhere:
     # it changes no verdict and no page. `--json` reports it, so Uroboros reads an unclassified survivor's
     # sign from the report rather than decoding its prose.
-    assert len(reflected) == 41, f"{len(reflected)} reflected-only fields: {sorted(reflected)}"
+    # 37 (Slice 2, foundational core): cli._survivor_report_payload reads
+    # MutantVerdict.polarity/.operator/.mode and SurvivorReport.unclassified_signs by name, so those four
+    # leave the reflected set; they are emitted through the override of the survivor_report key at the
+    # converge emission. The static sweep still counts the rest of survivor_report's fields as reflected,
+    # because asdict(result) still runs and the override is a runtime replace; declaring the whole converge
+    # payload and re-rooting the sweep to verify it is DEFERRED to slice 6 (the sigma-core cleanup) -- see
+    # ~/tools/Uroboros/docs/slices/02-cassette-contract.md and docs/THESIS_REFACTOR.md.
+    assert len(reflected) == 37, f"{len(reflected)} reflected-only fields: {sorted(reflected)}"
 
 
 # ---------------------------------------------------------------- the registries cannot rot
