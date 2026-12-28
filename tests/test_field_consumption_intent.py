@@ -207,11 +207,15 @@ def test_the_number_of_reflected_only_fields_is_deliberate(sweep) -> None:
     # 36 since D#80: `equivalence.SurvivorReport.unarmed_harvest` names the tests whose loop count ran past
     # the probe cap, so the harvest took them under the wall alone. It changes no verdict and no page, so
     # nothing reads it; `--json` reports it for a reader who asks which tests the count could not bound.
-    # 37: `equivalence.MutantVerdict.dimension` carries the mutant's Wesker dimension (e.g. ``OUTPUT:return_none``)
-    # onto each survivor verdict. Detective consumes it nowhere — it changes no verdict and no page; `--json`
-    # reports it for a reader (Uroboros's μ⁻ triage) that reads the operator sign off the verdict rather than
-    # re-parsing ``diff_summary``.
-    assert len(reflected) == 37, f"{len(reflected)} reflected-only fields: {sorted(reflected)}"
+    # 37: `equivalence.MutantVerdict.dimension` carries the mutant's Wesker dimension (e.g.
+    # ``OUTPUT:return_none``) onto each survivor verdict. Detective consumes it nowhere — it changes no
+    # verdict and no page; `--json` reports it for a reader (Uroboros's μ⁻ triage) that reads the operator
+    # sign off the verdict rather than re-parsing ``diff_summary``.
+    # 40: `equivalence.MutantVerdict.polarity`, `.operator` and `.mode` carry the sign the Wesker record
+    # mints (Slice 1 / Task W) onto each survivor verdict, unchanged. Detective consumes them nowhere, so
+    # they are reflected-only; `--json` reports them for Uroboros, which reads the sign off the verdict
+    # instead of decoding ``dimension`` or parsing ``diff_summary``.
+    assert len(reflected) == 40, f"{len(reflected)} reflected-only fields: {sorted(reflected)}"
 
 
 # ---------------------------------------------------------------- the registries cannot rot

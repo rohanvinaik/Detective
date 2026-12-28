@@ -189,7 +189,9 @@ def key_question(key: str, prefix: str) -> str:
     )
 
 
-ROUTING_REVISION = "2"
+# 3: kill records carry the μ⁻ sign (polarity, operator, mode), Slice 1 / Task W. A row cached
+# before it has no such field and must not replay as if it had one, so every pre-sign row is a miss.
+ROUTING_REVISION = "3"
 
 
 def engine_fingerprint() -> str:

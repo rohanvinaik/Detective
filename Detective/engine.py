@@ -4037,11 +4037,14 @@ def classify_survivors(
                 original_call,
                 mutant_fn,
                 pool,
-                form_b=form_b_mode(rec.get("dimension") or ""),
+                form_b=form_b_mode(rec.get("mode") or ""),
                 identical=_is_identical_mutant(mutant),
                 takes_arguments=_takes_arguments,
                 constant_return=_constant_return,
                 dimension=rec.get("dimension") or "",
+                polarity=rec.get("polarity") or "",
+                operator=rec.get("operator") or "",
+                mode=rec.get("mode") or "",
                 suite_detected=rec.get("killed_by") in SUITE_DETECTION_KILLS,
                 deadline=_cls_abs_deadline,
             )
@@ -4234,7 +4237,7 @@ def classify_survivors(
     # executes: its reach is the function's ENTRY (D#140 item 1), the first statement a call runs.
     _entry_line = entry_statement_line(node)
     _id_line = {
-        r.get("mutant_id"): (_entry_line if form_b_mode(r.get("dimension") or "") else r.get("mutated_line"))
+        r.get("mutant_id"): (_entry_line if form_b_mode(r.get("mode") or "") else r.get("mutated_line"))
         for r in survivors
     }
 

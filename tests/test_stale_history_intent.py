@@ -14,8 +14,8 @@ call once per input, so under ``--two-sign`` every surviving stale printed:
   wrote it, the stale survived, and the page asked for the same input again.
 
 THE RULING:
-- ``form_b_mode`` reads the mode from the structured dimension (``OUTPUT:<mode>:<line>``), never the
-  diff's prose.
+- ``form_b_mode`` reads the mode from the record's ``mode`` field, which Wesker mints, never from the
+  dimension string or the diff's prose.
 - ``history_standing`` names four states: "" / single_valued (flag is honest) / second_call_pair (converge
   writes ONE two-call test) / needs_second_call (supply two inputs with different results; no flag).
 - A Form B mutant's reach is its function's ENTRY, not its def line.
@@ -28,9 +28,12 @@ import json
 import os
 import subprocess
 import sys
+from dataclasses import asdict
 
 import pytest
+from Wesker.engine import ProfilingResult
 
+from Detective.engine import classify_survivors, profile
 from Detective.equivalence import (
     classify_survivor,
     entry_statement_line,
@@ -44,21 +47,18 @@ from Detective.equivalence import (
 
 
 @pytest.mark.parametrize(
-    ("dimension", "mode"),
+    ("mode", "expected"),
     [
-        ("OUTPUT:return_stale:12", "return_stale"),
-        ("OUTPUT:raise_swallow:3", "raise_swallow"),
-        ("OUTPUT:yield_empty:7", "yield_empty"),
-        ("OUTPUT:return_none", ""),  # Form A: a return-site rewrite, no line
-        ("OUTPUT:return_stale", ""),  # no def line: not Wesker's Form B dimension
-        ("OUTPUT:return_stale:x", ""),
-        ("ARITHMETIC:Add", ""),
-        ("", ""),
-        (None, ""),
+        ("return_stale", "return_stale"),
+        ("raise_swallow", "raise_swallow"),
+        ("yield_empty", "yield_empty"),
+        ("return_none", ""),  # Form A: a return-site rewrite is no Form B mode
+        ("", ""),  # a μ⁺ mutant carries no mode
+        ("OUTPUT:return_stale:12", ""),  # the old dimension string is not parsed any more
     ],
 )
-def test_the_mode_is_read_from_the_structured_dimension(dimension, mode):
-    assert form_b_mode(dimension) == mode
+def test_the_mode_is_read_from_the_record_field(mode, expected):
+    assert form_b_mode(mode) == expected
 
 
 @pytest.mark.parametrize(
@@ -243,6 +243,9 @@ def test_a_stale_that_needs_a_second_call_is_its_own_row_and_never_offered_to_fl
     stale, record = _history_mutants(project, "greeting.py::greet")
     assert [v["history"] for v in stale] == ["needs_second_call"]
     assert stale[0]["killable"] is False and stale[0]["reached"] is True
+    # The sign Wesker minted on this record reaches the verdict and its --json unchanged (Slice 1 / Task D).
+    sign = (stale[0]["polarity"], stale[0]["operator"], stale[0]["mode"])
+    assert sign == ("negative", "stale", "return_stale"), sign
 
 
 def test_two_supplied_inputs_with_different_results_kill_it(project):
@@ -256,3 +259,60 @@ def test_two_supplied_inputs_with_different_results_kill_it(project):
 def test_a_constant_function_keeps_the_flag_and_no_second_call_is_asked(project):
     page = _detective(project, "converge", "versioning.py::version", "--two-sign").stdout
     assert "history-dep" not in page and "second call" not in page, page
+
+
+# ── the sign crosses the classifier unchanged (Slice 1 / Task D) ────────────────────────────────
+
+_STALE_MODULE = 'def f(name):\n    return "hello " + name\n'
+_STALE_TEST = 'from m import f\n\n\ndef test_f():\n    assert f("bob") == "hello bob"\n'
+
+
+def test_the_sign_on_a_wesker_record_reaches_the_verdict_and_its_json(tmp_path, monkeypatch):
+    """Polarity, operator and mode pass through `classify_survivors` onto the verdict and its `asdict`
+    (the `--json` form) unchanged. The crafted operator names no catalog row, so no derivation from the
+    mode could have produced it: the three fields are read off the record and nothing else."""
+    (tmp_path / "pyproject.toml").write_text('[tool.pytest.ini_options]\ntestpaths = ["tests"]\n')
+    (tmp_path / "m.py").write_text(_STALE_MODULE)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_m.py").write_text(_STALE_TEST)
+    root = str(tmp_path)
+    result = profile("m.py", "f", root, use_cache=False, two_sign=True)
+    records = list(result.value_survivor_records)
+    real = next(rec for rec in records if rec.get("mode") == "return_stale")
+    crafted = {**real, "polarity": "negative", "operator": "crafted", "mode": "return_stale"}
+    records = [crafted if rec is real else rec for rec in records]
+    monkeypatch.setattr(ProfilingResult, "value_survivor_records", property(lambda self: records))
+    report = classify_survivors("m.py", "f", root, profile_result=result, two_sign=True)
+    verdict = next(v for v in report.verdicts if v.mutant_id == crafted["mutant_id"])
+    assert (verdict.polarity, verdict.operator, verdict.mode) == ("negative", "crafted", "return_stale")
+    as_json = asdict(verdict)
+    assert (as_json["polarity"], as_json["operator"], as_json["mode"]) == (
+        "negative",
+        "crafted",
+        "return_stale",
+    )
+
+
+_UNPINNED_MODULE = "def f(x):\n    return x * 2\n"
+_UNPINNED_TEST = "from m import f\n\n\ndef test_f():\n    f(3)\n"
+
+
+def test_a_value_survivor_carries_its_sign_through_the_main_verdict_path(tmp_path):
+    """A μ⁻ value survivor (a return-site mutant, not a stale one) takes `classify_survivor`'s main return.
+    Each of its verdicts carries the sign its record minted, unchanged, and `return_none` reads ``negative``
+    with its catalog key ``none``."""
+    (tmp_path / "pyproject.toml").write_text('[tool.pytest.ini_options]\ntestpaths = ["tests"]\n')
+    (tmp_path / "m.py").write_text(_UNPINNED_MODULE)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_m.py").write_text(_UNPINNED_TEST)
+    root = str(tmp_path)
+    result = profile("m.py", "f", root, use_cache=False, two_sign=True)
+    report = classify_survivors("m.py", "f", root, profile_result=result, two_sign=True)
+    minted = {rec["mutant_id"]: rec for rec in result.value_survivor_records}
+    mu_minus = [v for v in report.verdicts if minted.get(v.mutant_id, {}).get("polarity") == "negative"]
+    assert any(v.mode == "return_none" for v in mu_minus), [v.mode for v in mu_minus]
+    for v in mu_minus:
+        rec = minted[v.mutant_id]
+        assert (v.polarity, v.operator, v.mode) == (rec["polarity"], rec["operator"], rec["mode"]), v
+    none_verdict = next(v for v in mu_minus if v.mode == "return_none")
+    assert (none_verdict.polarity, none_verdict.operator) == ("negative", "none"), none_verdict

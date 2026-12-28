@@ -2437,11 +2437,20 @@ class MutantVerdict:
     # be copied wants another input, a refused write wants a test that stubs it), so the cause is the
     # fact a page must name; ``blocked`` alone said only "could not run".
     blocked_cause: str = ""
-    # The Wesker behavioral dimension this mutant pins (e.g. ``OUTPUT:return_none:<n>``, ``VALUE:int``), from the
-    # kill/survivor record. Surfaced per survivor so a consumer reads the operator sign (the μ⁻ fence kind) off
-    # the typed record instead of re-parsing ``diff_summary``. Appended LAST and additive-defaulted: positional
-    # construction is unaffected and a verdict built without it reads as "".
+    # The Wesker behavioral dimension this mutant pins (e.g. ``OUTPUT:return_none:<n>``,
+    # ``VALUE:int``), from the kill/survivor record. Surfaced per survivor so a consumer reads
+    # the operator sign (the μ⁻ fence kind) off the typed record instead of re-parsing
+    # ``diff_summary``. Appended LAST and additive-defaulted: positional construction is
+    # unaffected and a verdict built without it reads as "".
     dimension: str = ""
+    # The sign the Wesker record carries (Slice 1 / Task W), passed through and derived nowhere here.
+    # ``polarity`` is "positive" for a μ⁺ mutant and "negative" for a μ⁻ one; ``operator`` is the
+    # μ⁻ catalog key ("" for μ⁺); ``mode`` is the raw μ⁻ sub-mode ("" for μ⁺). Appended LAST and
+    # additive-defaulted: a verdict built without them reads as "", which is no sign carried,
+    # never a guessed value.
+    polarity: str = ""
+    operator: str = ""
+    mode: str = ""
 
     @property
     def label(self) -> str:
@@ -2500,21 +2509,16 @@ def is_expressible(value: Any) -> bool:
     return False
 
 
-def form_b_mode(dimension: str) -> str:
-    """The μ⁻ Form B mode a mutant's ``dimension`` names, or ``""`` (D#140 item 1, pure — pinned).
+def form_b_mode(mode: str) -> str:
+    """The μ⁻ Form B mode a mutant carries, or ``""`` (D#140 item 1, pure — pinned).
 
     A Form B mutant is the target's own definition wrapped at runtime, so its diff is a decorator's
-    source and says nothing a renderer should parse. What identifies it is the structured dimension
-    Wesker mints for it, ``OUTPUT:<mode>:<def line>`` (``Wesker.engine._generate_output_wrappers``).
-    This is the narrowest reliable field that reaches Detective today; a dedicated ``sub_mode`` field on
-    Wesker's mutant record would replace the parse (see D#140's report). A Form A dimension carries a
-    return-site rewrite's name (``OUTPUT:return_none``) with no line, and a mode of the wrong family is
-    no Form B mode: both read ``""``.
+    source and says nothing a renderer should parse. Wesker mints the mode on the mutant's record
+    (``mode``, with ``operator`` and ``polarity``, Slice 1 / Task W), so this reads the field and
+    parses nothing: a mode in the Form B set (``_FORM_B_MODES``: the call modes and the yield modes
+    Wesker generates as Form B wrappers) is the Form B mode, and any other mode, including the empty
+    mode of a μ⁺ mutant, reads ``""``.
     """
-    parts = dimension.split(":") if isinstance(dimension, str) else []
-    if len(parts) < 3 or parts[0] != "OUTPUT" or not parts[-1].isdigit():
-        return ""
-    mode = parts[1]
     return mode if mode in _FORM_B_MODES else ""
 
 
@@ -2941,6 +2945,9 @@ def _history_verdict(
     takes_arguments: bool,
     constant_return: bool,
     dimension: str = "",
+    polarity: str = "",
+    operator: str = "",
+    mode: str = "",
 ) -> MutantVerdict:
     """The verdict of a stale mutant (D#140 item 1): object handling around `history_standing`. A pair is
     searched only where the function is not known to return one value, and a wall that ran out before
@@ -2968,6 +2975,9 @@ def _history_verdict(
         history=standing,
         history_pair=pair if standing == "second_call_pair" else None,
         dimension=dimension,
+        polarity=polarity,
+        operator=operator,
+        mode=mode,
     )
 
 
@@ -2986,6 +2996,9 @@ def classify_survivor(
     constant_return: bool = False,
     identical: bool = False,
     dimension: str = "",
+    polarity: str = "",
+    operator: str = "",
+    mode: str = "",
 ) -> MutantVerdict:
     """Killable (with a witness) if any input distinguishes the mutant, else an
     equivalent-candidate documented with how many inputs were tried.
@@ -3013,6 +3026,9 @@ def classify_survivor(
             searched=0,
             identical=True,
             dimension=dimension,
+            polarity=polarity,
+            operator=operator,
+            mode=mode,
         )
     if form_b == "return_stale":
         return _history_verdict(
@@ -3026,6 +3042,9 @@ def classify_survivor(
             takes_arguments,
             constant_return,
             dimension,
+            polarity=polarity,
+            operator=operator,
+            mode=mode,
         )
     search = _search_witness_detail(original, mutant, candidate_inputs, deadline=deadline)
     witness, crash_witness, blocked = search.witness, search.crash_witness, search.blocked
@@ -3037,6 +3056,9 @@ def classify_survivor(
         category=category,
         diff_summary=diff_summary,
         dimension=dimension,
+        polarity=polarity,
+        operator=operator,
+        mode=mode,
         killable=witness is not None,
         witness=witness,
         searched=len(candidate_inputs),
