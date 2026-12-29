@@ -23,38 +23,7 @@ axis of completeness, folded in by the caller.)
 
 from __future__ import annotations
 
-
-def coverage_by_test(kill_matrix: dict[str, list[str]]) -> dict[str, set[str]]:
-    """Invert ``mutant -> [killing tests]`` into ``test -> {mutants it kills}``."""
-    by_test: dict[str, set[str]] = {}
-    for mutant, tests in kill_matrix.items():
-        for test in tests:
-            by_test.setdefault(test, set()).add(mutant)
-    return by_test
-
-
-def minimal_cover(kill_matrix: dict[str, list[str]]) -> set[str]:
-    """Greedy set-cover: a small set of tests that kills every killed mutant.
-
-    Each step takes the test killing the most still-uncovered mutants; TIES BREAK TO THE
-    LEXICOGRAPHICALLY SMALLEST TEST ID (#145). The choice is therefore a function of the relation and
-    the test ids alone, never of the order the tests ran or the order the matrix lists them: when
-    several covers are equally good, the one kept is the one whose ids sort first, and of two tests
-    with identical kill sets the smaller id is kept. A mutant killed by exactly one test forces that
-    test in (it is the only cover) — which holds of a FULL matrix only; under first-killer credit
-    every killed mutant looks singly killed.
-    """
-    by_test = coverage_by_test(kill_matrix)
-    uncovered = set(kill_matrix.keys())
-    chosen: set[str] = set()
-    while uncovered:
-        best = min(by_test, key=lambda t: (-len(by_test[t] & uncovered), t))
-        gain = by_test[best] & uncovered
-        if not gain:
-            break  # no remaining test covers anything left (shouldn't happen)
-        chosen.add(best)
-        uncovered -= gain
-    return chosen
+import itertools
 
 
 def known_killers(credit: dict[str, list[str]], relation: dict[str, list[str]]) -> dict[str, list[str]]:
@@ -144,15 +113,6 @@ def cover_standing(main_admits: bool, engine_standing: str, disagreeing_mutants:
     return "full_matrix"
 
 
-def redundant_tests(kill_matrix: dict[str, list[str]]) -> set[str]:
-    """Tests that kill nothing the minimal cover does not — redundant for kills.
-
-    Note: redundant *for kills* only. A test here may still cover a unique line,
-    so this is the candidate set to PROPOSE for removal, not to delete outright.
-    """
-    return set(coverage_by_test(kill_matrix)) - minimal_cover(kill_matrix)
-
-
 def _obligations_by_test(
     kill_matrix: dict[str, list[str]], line_coverage: dict[str, list[int]]
 ) -> dict[str, set]:
@@ -194,6 +154,51 @@ def minimal_cover_2axis(kill_matrix: dict[str, list[str]], line_coverage: dict[s
         chosen.add(best)
         uncovered -= gain
     return chosen
+
+
+def exact_minimal_cover_2axis(
+    kill_matrix: dict[str, list[str]],
+    line_coverage: dict[str, list[int]],
+    subsumed_ids: frozenset[str],
+    budget: int = 20_000,
+) -> tuple[set[str], str]:
+    """The exact minimum two-axis cover over the honest obligation universe (slice 3, Task D1).
+
+    The obligations are `minimal_cover_2axis`'s, with one change (§13): a kill obligation
+    ``('m', mutant)`` is excluded when the mutant's id is in ``subsumed_ids``. A kill_matrix key
+    is ``"mutant_id: desc"``, so the id is ``key.split(": ", 1)[0]``. Line obligations are unchanged.
+
+    The search follows Uroboros's ``receiver_specification._cover``, re-implemented here. ``upper``
+    is the greedy two-axis cover over those obligations, a sound upper bound. ``lower`` is the
+    counting bound ``ceil(obligations / largest single-test gain)``. Test subsets are enumerated in
+    increasing cardinality from ``lower`` up to ``len(upper) - 1``, over the sorted test ids, and
+    every subset examined is counted:
+
+      ``"exact"``    a cover of the first feasible cardinality is found, or every cardinality
+                     below ``len(upper)`` is exhausted within ``budget``. The returned cover is
+                     the minimum; it may be ``upper`` itself.
+      ``"bounded"``  the budget is spent before the minimum is proven. The returned cover is
+                     ``upper``, a sound upper bound and not the minimum.
+
+    Hand-tested, not converged: it returns a collection, so it is not a string-coded pure decision
+    (ruling K5).
+    """
+    honest = {key: tests for key, tests in kill_matrix.items() if key.split(": ", 1)[0] not in subsumed_ids}
+    upper = minimal_cover_2axis(honest, line_coverage)
+    by_test = _obligations_by_test(honest, line_coverage)
+    target: set = set().union(*by_test.values()) if by_test else set()
+    largest = max((len(obligations) for obligations in by_test.values()), default=0)
+    lower = (len(target) + largest - 1) // largest if largest else 0
+    candidates = sorted(by_test)
+    checked = 0
+    for size in range(lower, len(upper)):
+        for combination in itertools.combinations(candidates, size):
+            if checked >= budget:
+                return set(upper), "bounded"
+            checked += 1
+            if set().union(*(by_test[test] for test in combination)) == target:
+                return set(combination), "exact"
+    return set(upper), "exact"
 
 
 def redundant_2axis(kill_matrix: dict[str, list[str]], line_coverage: dict[str, list[int]]) -> set[str]:

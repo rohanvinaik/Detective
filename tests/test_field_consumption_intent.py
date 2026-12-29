@@ -226,7 +226,12 @@ def test_the_number_of_reflected_only_fields_is_deliberate(sweep) -> None:
     # because asdict(result) still runs and the override is a runtime replace; declaring the whole converge
     # payload and re-rooting the sweep to verify it is DEFERRED to slice 6 (the sigma-core cleanup) -- see
     # ~/tools/Uroboros/docs/slices/02-cassette-contract.md and docs/THESIS_REFACTOR.md.
-    assert len(reflected) == 37, f"{len(reflected)} reflected-only fields: {sorted(reflected)}"
+    # 38 (Slice 3, Task D): `converge.ConvergeResult.cover_exactness` carries whether the σ(R) cover
+    # `minimal_test_count` reports is the exact minimum ("exact") or a budget-bounded upper bound ("bounded").
+    # It is reflected-only here, exactly like its ConvergeResult siblings `minimal_test_count`/`cover_standing`;
+    # `--json` reports it for Uroboros's σ path (uroboros/harness/sigma.py), which reads it to label a bounded
+    # cover rather than present it as an exact σ(R).
+    assert len(reflected) == 38, f"{len(reflected)} reflected-only fields: {sorted(reflected)}"
 
 
 # ---------------------------------------------------------------- the registries cannot rot

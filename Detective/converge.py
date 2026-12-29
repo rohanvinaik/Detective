@@ -71,7 +71,7 @@ from .equivalence import (
     structural_shape,
 )
 from .line_flags import classify_missing_lines
-from .minimize import minimal_cover_2axis, missing_lines, redundant_2axis, strip_foreign_evidence
+from .minimize import exact_minimal_cover_2axis, missing_lines, redundant_2axis, strip_foreign_evidence
 from .process_state import declared_roots, restores_process_state
 from .purity import environment_reads, is_pure, uncovered_env_reads, world_effects
 from .suite_edit import nodeid_function_name
@@ -472,12 +472,17 @@ class ConvergeResult:
     redundant_tests: tuple[str, ...] = ()  # redundant for BOTH kills and lines -> deletion PROPOSALS
     # ``(test id, origin)`` for each (U5, #89): intent (hand-written) / characterization (generated).
     redundant_origins: tuple[tuple[str, str], ...] = ()
-    # Size of the two-axis minimal cover, or None when no cover is established (`cover_standing` is not
-    # `full_matrix`) — "not measured", never 0 (#145).
+    # Size of the two-axis cover over the honest universe: the exact minimum when `cover_exactness` is
+    # "exact", the greedy upper bound when it is "bounded" (see `cover_exactness`). None when no cover is
+    # established (`cover_standing` is not `full_matrix`) — "not measured", never 0 (#145).
     minimal_test_count: int | None = 0
     # `minimize.cover_standing`: whether `redundant_tests` / `minimal_test_count` are claims at all. Any
     # code but `full_matrix` names why the per-test kill relation is unavailable and no set is claimed.
     cover_standing: str = "full_matrix"
+    # How `minimal_test_count` was established (`minimize.exact_minimal_cover_2axis`, slice 3 Task D): "exact"
+    # when the search proved the minimum within its budget; "bounded" when it is the greedy upper bound, sound
+    # but unproven; "" when no cover was attempted (`cover_standing` is not `full_matrix`).
+    cover_exactness: str = ""
     universe_size: int = 0  # operator mutants the measured policy admits — the completeness denominator
     # What `universe_size` is (D#134, `universe_standing`): "measured_census" (a comprehensive run: the
     # mutants scored plus the ones that reached no verdict), "estimate" (a sampled run: the static count
@@ -3125,9 +3130,18 @@ def _converge_impl(
     from .audit import kill_relation_of
 
     _relation = kill_relation_of(final_result, _validity.admits_certificate)
+    cover_exactness = ""
     if _relation.standing == "full_matrix":
         redundant = redundant_2axis(_relation.matrix, proof_coverage)
-        minimal: set[str] | None = minimal_cover_2axis(_relation.matrix, proof_coverage)
+        # The minimum cover over the HONEST universe (slice 3 Task D, §13): Wesker's statically subsumed
+        # mutant ids are not obligations. A missing or empty `static_subsumed` (an older engine) reads as
+        # the empty set.
+        _exact_cover, cover_exactness = exact_minimal_cover_2axis(
+            _relation.matrix,
+            proof_coverage,
+            frozenset(getattr(final_result, "static_subsumed", None) or {}),
+        )
+        minimal: set[str] | None = _exact_cover
     else:
         redundant, minimal = set(), None
     # #38: the certificate's verification axis. COMPLETE requires a GREEN run of the exact target
@@ -3263,6 +3277,7 @@ def _converge_impl(
         redundant_origins=origins_of_tests(os.path.abspath(project_root), sorted(redundant)),
         minimal_test_count=None if minimal is None else len(minimal),
         cover_standing=_relation.standing,
+        cover_exactness=cover_exactness,
         universe_size=universe_size,
         universe_basis=universe_basis,
         fast=fast,

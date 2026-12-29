@@ -55,3 +55,14 @@ the honest universe (excluding Wesker's `static_subsumed`), in place at the `min
 The Hamilton model is the core converge/measure path (~35 nodes), not every symbol. The trace cache, the isolated
 worker boundary, SARIF/emission, and the `audit`/`diagnose`/`certify` verbs beyond their shared `function_basis` are
 noted where they branch off but not modelled in full.
+
+## Update — slice 3 Task D (landed in this commit)
+
+This map above traced the pre-Task-D gap. Task D closes it: `minimize.exact_minimal_cover_2axis` now computes
+`minimal_test_count` as the EXACT minimum two-axis cover over the honest universe (Wesker's `static_subsumed`
+excluded, via the `"id: desc"` bridge), with a crossed `cover_exactness` (`exact`|`bounded`) standing. The dead
+1-axis trio (`minimal_cover`, `redundant_tests`, `coverage_by_test`) is removed — the model's three tagged orphan
+nodes for them (`detective_dataflow.py`) now document code that no longer exists. `sigma_proxy_teaching_set` /
+`load_bearing_tests` remain as a Detective↔LintGate scope-map conformance field (σ nowhere); their retirement is
+deferred to a LintGate-scope slice (Rohan, 2026-12-29). The Δσ selection over teacher questions (binding (b)) is a
+later slice — the survivor→answer detection relation it would cover does not exist yet.

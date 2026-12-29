@@ -378,7 +378,7 @@ All in `Detective/`; frozen dataclasses unless noted.
 | `equivalence.py` | classify a survivor killable / equivalent-candidate BY EXECUTION; `--input` parsing; `SourceExpr` | `find_witness`, `classify_survivor`, `parse_input_expression`, `synth_ast_input` |
 | `equivalents.py` | persist and read equivalence and fence flags | `add_flag`, `load_flags`, `flag_key` |
 | `line_flags.py` | manual line-unreachability flags — the human oracle for the line ledger | `add_line_flag`, `flag_statuses`, `clean_orphaned_flags` |
-| `minimize.py` | minimal complete suites — two-axis set cover (kills ∪ lines) | `minimal_cover_2axis`, `redundant_2axis`, `missing_lines` |
+| `minimize.py` | minimal complete suites — two-axis set cover (kills ∪ lines); the EXACT minimum is σ(R) over the honest universe | `exact_minimal_cover_2axis` (σ(R)), `minimal_cover_2axis` (greedy, for `redundant_2axis`), `redundant_2axis`, `missing_lines` |
 | `suite_edit.py` | apply confirmed test deletions | `apply_removals` |
 | `pins.py` | generated properties remembered across runs, keyed by function digest | `function_digest`, `load`, `save` |
 | `samples.py` | remember the Zone-2 inputs a person supplied | `load`, `remember`, `merge` |
