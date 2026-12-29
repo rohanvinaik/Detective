@@ -76,11 +76,36 @@ def test_banner_complete_clean():
     assert b.endswith(" · policy unversioned")
 
 
-def test_banner_complete_modulo_unproven_equivalent():
+def test_banner_unknown_for_unproven_equivalent():
+    # A candidate-equivalent-only run is UNKNOWN, never "✓ COMPLETE … modulo" (slice 4 Task D4).
     rep = SurvivorReport((_equiv(),), ())
-    b = _final_banner(_cr(final_survivors=1, killed=9, survivor_report=rep))
-    assert "✓ COMPLETE (operator universe · modulo 1 unproven-equivalent)" in b
+    b = _final_banner(_cr(final_survivors=1, killed=9, survivor_report=rep, completion_state="unknown"))
+    assert "? UNKNOWN (operator universe · 1 candidate-equivalent unproven)" in b
+    assert "✓ COMPLETE" not in b
     assert "9/10 killed" in b
+
+
+def test_banner_unknown_names_crash_only_as_modulo():
+    # Ruling (c)/(iii): the unknown names every candidate-equivalent survivor. Only crash-only is the
+    # modulo class.
+    rep = SurvivorReport((_equiv(), _crash_only()), ())
+    b = _final_banner(_cr(final_survivors=2, killed=8, survivor_report=rep, completion_state="unknown"))
+    assert (
+        "? UNKNOWN (operator universe · 1 candidate-equivalent unproven) · modulo 1 crash-only value gap" in b
+    )
+    assert "✓ COMPLETE" not in b
+
+
+def test_banner_unknown_counts_history_dependent_inside_the_unknown():
+    # Ruling (c): a history-dependent survivor is a candidate-equivalent, so it is counted inside the unknown,
+    # and it is not a modulo class.
+    hist = MutantVerdict(
+        "H1", "OUTPUT", "- x\n+ x+2", killable=False, witness=None, searched=5, history="needs_second_call"
+    )
+    rep = SurvivorReport((hist,), ())
+    b = _final_banner(_cr(final_survivors=1, killed=9, survivor_report=rep, completion_state="unknown"))
+    assert "? UNKNOWN (operator universe · 1 candidate-equivalent unproven)" in b
+    assert "· modulo" not in b
 
 
 def test_banner_incomplete_names_killable_residuals():

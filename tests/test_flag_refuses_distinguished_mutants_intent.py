@@ -446,7 +446,10 @@ def interval(tmp_path_factory):
     """#110's own fixture, converged once: the synthesized test crash-kills the `int(...)`-dropping mutant."""
     project = _project(tmp_path_factory.mktemp("interval"), "p", INTERVAL, INTERVAL_TEST, "m")
     run = _cli(project, "converge", "m.py::interval")
-    assert "COMPLETE" in run.stdout, run.stdout + run.stderr
+    assert (
+        "? UNKNOWN (operator universe · 8 candidate-equivalent unproven) · modulo 2 crash-only value gaps"
+        in run.stdout
+    ), run.stdout + run.stderr
     return project
 
 

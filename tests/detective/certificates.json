@@ -391,6 +391,16 @@
     "refusal": "",
     "standing": "ungateable"
   },
+  "Detective/converge.py::completion_state": {
+    "cut_reasons": [],
+    "function_digest": "6b15258ea0017e56",
+    "modulo": {
+      "candidate_equivalent": [],
+      "crash_class": []
+    },
+    "refusal": "",
+    "standing": "complete"
+  },
   "Detective/converge.py::regression_recovery": {
     "function_digest": "7e75a398531f11cd",
     "refusal": "",

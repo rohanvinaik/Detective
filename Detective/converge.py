@@ -441,6 +441,11 @@ class ConvergeResult:
     # (`equivalence.BLOCKED_CAUSES`, Detective#80): the remedies differ, so the page names each.
     blocked_causes: tuple[tuple[str, str], ...] = ()
     functionally_complete: bool = False  # every KILLABLE mutant killed (equivalents may remain)
+    # The three-valued verdict read from `functionally_complete` (slice 4 Task D, `completion_state`):
+    # "incomplete" when it is False, "unknown" when a candidate-equivalent survivor remains (UNPROVEN,
+    # never complete), else "complete". Report-only: the gate reads `standing`, not this field. "" when
+    # it was not computed (an older or directly-built result).
+    completion_state: str = ""
     # Second completeness axis + minimality (from Wesker's baseline line-coverage pass).
     line_complete: bool = True  # every executable target line covered by some test
     missing_lines: tuple[int, ...] = ()  # executable lines no test covers (the gap)
@@ -2068,6 +2073,27 @@ def _zero_survivor_line(n: int, result: Any) -> str:
     }[zero_survivor_standing(result.total_mutants, unscored)]
 
 
+def completion_state(functionally_complete: bool, candidate_equivalent: bool) -> str:
+    """The three-valued verdict, refined from ``functionally_complete`` (slice 4 Task D; pure — pinned).
+
+    ``functionally_complete`` already holds every gap that blocks completeness (a killable, unclassified,
+    authored-fence or step-budget-divergent survivor) and every forced refusal (a budget cut, a failing floor,
+    a verification or reproducibility refusal, a non-gateable measurement). Reading from it, and never
+    re-deriving its conjunction, keeps this verdict cut-aware. Each named code is one state of what is known:
+
+      "incomplete"  not functionally_complete: a gap is open, or a refusal forces it
+      "unknown"     functionally_complete and candidate_equivalent: UNPROVEN, no input distinguished them
+      "complete"    functionally_complete and no candidate_equivalent survivor remains
+
+    A crash-only survivor does not block ``functionally_complete``, so it is not an input here either.
+    """
+    if not functionally_complete:
+        return "incomplete"
+    if candidate_equivalent:
+        return "unknown"
+    return "complete"
+
+
 def _converge_impl(
     file: str,
     function: str,
@@ -2950,6 +2976,10 @@ def _converge_impl(
     # human declared this survival a must-not, and the suite does not enforce it — an
     # unpinned negative DOF is a gap, never silently COMPLETE. Step budget divergence
     # likewise blocks completeness (#80).
+    # slice 4 Task D (D3): `completion_state` is the honest three-valued verdict over this boolean. It is read
+    # from the FINAL value of `functionally_complete` below. Its "unknown" (a candidate-equivalent survivor,
+    # UNPROVEN) resolves via slice 5's audit. This boolean, `standing` and `action` keep their "modulo
+    # candidate-equivalent" meaning; they are not un-collapsed here.
     functionally_complete = final == 0 or (
         survivor_report is not None
         and not survivor_report.killable
@@ -3244,6 +3274,12 @@ def _converge_impl(
         kill_matrix=_relation.matrix,
         kill_attribution=_relation.standing,
     )
+    # slice 4 Task D: the three-valued verdict, read from the FINAL `functionally_complete` above.
+    # Every refusal forced into that boolean (a cut, a failing floor, a verification or reproducibility
+    # refusal, a non-gateable measurement) is already in it. Only the candidate-equivalent member of the
+    # partition is read beside it.
+    _candidate_equivalent = bool(survivor_report is not None and survivor_report.candidate_equivalent)
+    _completion = completion_state(functionally_complete, _candidate_equivalent)
     return ConvergeResult(
         function=func_key,
         # A cut run has not "converged" anything either — it stopped short, so the
@@ -3263,6 +3299,7 @@ def _converge_impl(
         write_refused_survivors=_named_write_refused(survivor_report, final_result),
         blocked_causes=tuple(survivor_report.blocked_causes) if survivor_report is not None else (),
         functionally_complete=functionally_complete,
+        completion_state=_completion,
         line_complete=not missing,
         missing_lines=tuple(missing),
         missing_line_standings=missing_standings,

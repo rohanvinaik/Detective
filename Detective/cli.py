@@ -2119,6 +2119,18 @@ def _completeness_verdict(result, *, flag_offered: bool = True) -> str:
     # (a crash), so it is not "candidate-equivalent / no input distinguishes it" (B-classes).
     candidate = len(rep.candidate_equivalent) if rep is not None else 0
     crash_only = len(rep.crash_only) if rep is not None else 0
+    # slice 4 Task D (D4): the unknown is reported, never as ✓. It is read from the computed
+    # `completion_state`, not re-derived from the partition. An incomplete run diverted above, so this is
+    # a line-complete run whose every killable mutant is killed, with candidate-equivalent survivors left.
+    if result.completion_state == "unknown":
+        # slice 4 Task D (D4, ruling (c)/(iii)): the unknown is every candidate-equivalent survivor,
+        # history-dependent ones included. The residual clauses below carry the crash-only and
+        # history-dependent disclosures, so no modulo suffix is added on this surface.
+        return (
+            f"? UNKNOWN — every killable mutant killed and line-complete, but {candidate} "
+            "candidate-equivalent survivor(s) unproven (no distinguishing input found) — "
+            + "; ".join(_residual_verdict_clauses(rep, candidate, crash_only, flag_offered))
+        )
     if candidate == 0 and crash_only == 0:
         # A manual flag is a recorded, defeasible judgement, never a proof (B-classes): "oracle-proven"
         # claimed one. A proven equivalence (identical to the original) is named, never a condition.
@@ -2370,7 +2382,18 @@ def _final_banner_status(result) -> str:
     # §10: a certificate is conditional only on its UNRESOLVED candidates, and on the crash class whose value
     # is open). It is named beside the standing as what it is, a proof.
     proven = f" · {identical} identical to the original (proven equivalent)" if identical else ""
-    if result.complete and cand == 0 and crash_only == 0 and history == 0:
+    # slice 4 Task D (D4, ruling (c)/(iii)): a run whose computed `completion_state` is "unknown" reads
+    # UNKNOWN, never "✓ COMPLETE … modulo". The unknown count is every candidate-equivalent survivor,
+    # history-dependent ones included. Only crash-only is the modulo class, and this line marks it because
+    # it carries no clauses.
+    if result.complete and getattr(result, "completion_state", "") == "unknown":
+        unknown_count = cand + history
+        suffix = ""
+        if crash_only:
+            suffix = f" · modulo {crash_only} crash-only value gap{'s' if crash_only != 1 else ''}"
+        head = f"? UNKNOWN (operator universe · {unknown_count} candidate-equivalent unproven{proven})"
+        status = head + suffix
+    elif result.complete and cand == 0 and crash_only == 0 and history == 0:
         status = f"✓ COMPLETE (operator universe{proven})"
     elif result.complete:
         modulo = []
