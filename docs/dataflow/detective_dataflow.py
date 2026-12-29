@@ -3,7 +3,7 @@
 READ-ONLY MODEL. Nothing here executes Detective: each function body is a placeholder (``...``-style
 stand-in) and exists only so the DAG is derived from signatures. A node's NAME is the value it
 produces; its PARAMETERS are the values it consumes. Names that match the real Detective symbols are
-cited in each docstring as ``file:line`` (line numbers read at HEAD on 2026-12-28; they drift).
+cited in each docstring as ``file:line`` (line numbers read at HEAD ``bd3c5d8`` on 2026-12-29; they drift).
 
 Tags (``@tag``):
   seam     "crosses"   the value is reachable in ``converge --json`` (``asdict(ConvergeResult)`` plus the
@@ -60,6 +60,15 @@ def kill_relation_raw(profiling_result: Any) -> dict:
 @tag(seam="internal", role="measure")
 def kill_relation_engine_standing(profiling_result: Any) -> str:
     """``kill_relation_standing`` as the engine names it ("complete"/partial/"absent"/...)."""
+    raise NotImplementedError
+
+
+@tag(seam="internal", role="measure")
+def static_subsumed(profiling_result: Any) -> frozenset:
+    """Wesker's ``static_subsumed`` mutant ids (``getattr(final_result, "static_subsumed", None) or {}``;
+    an older engine reads as empty). A mutant statically subsumed by another is not a kill OBLIGATION. The
+    HONEST universe = the kill matrix minus these (key ``"id: desc"`` -> id = ``key.split(": ", 1)[0]``).
+    Read at converge.py:3179, 3187, 2749 and audit.py:1269, 1486 (slice 3 + completion, daefd0b)."""
     raise NotImplementedError
 
 
@@ -137,30 +146,73 @@ def line_complete(missing_lines: tuple) -> bool:
 @tag(seam="crosses", role="derive")
 def functionally_complete(survivor_report: Any, profiling_result: Any, validity: Any) -> bool:
     """converge.py:2948. TRUE when no survivor is killable/unclassified/fenced; candidate-equivalent
-    survivors do NOT block it (an unproven 'no distinguishing input found' counts as done)."""
-    raise NotImplementedError
-
-
-@tag(seam="crosses", role="derive")
-def redundant_tests(kill_relation: Any, proof_coverage: dict) -> tuple:
-    """``minimize.redundant_2axis`` = all tests minus ``minimal_cover_2axis`` (minimize.py:198;
-    converge.py:3128). Empty when kill_relation.standing != "full_matrix". CROSSES as
-    ``ConvergeResult.redundant_tests`` (converge.py:3262). Consumer in Uroboros: none found."""
+    survivors do NOT block it (an unproven 'no distinguishing input found' counts as done). The FINAL value
+    (converge.py:3132) also folds in ``validity.admits_certificate``."""
     raise NotImplementedError
 
 
 @tag(seam="internal", role="derive")
-def minimal_cover(kill_relation: Any, proof_coverage: dict) -> set:
-    """``minimize.minimal_cover_2axis`` (minimize.py:173; converge.py:3129, audit.py:1266). GREEDY set
-    cover, largest immediate gain, ties to smallest test id. Its own docstring: 'It is NOT the smallest
-    such set'. The SET stays in-process; only its LENGTH crosses."""
+def candidate_equivalent_present(survivor_report: Any) -> bool:
+    """``bool(survivor_report is not None and survivor_report.candidate_equivalent)`` (converge.py:3296)."""
     raise NotImplementedError
 
 
 @tag(seam="crosses", role="derive")
-def minimal_test_count(minimal_cover: set) -> int:
-    """``len(minimal_cover_2axis(...))`` or None (converge.py:3264). A GREEDY cardinality, not a
-    minimum. CROSSES. Uroboros reads it as σ (uroboros/harness/sigma.py:189, 325)."""
+def completion_state(functionally_complete: bool, candidate_equivalent_present: bool) -> str:
+    """``converge.completion_state`` (converge.py:2076; pure, pinned; slice 4 Task D). ``incomplete`` /
+    ``unknown`` / ``complete``, read FROM ``functionally_complete`` (never re-derived). CROSSES as
+    ``ConvergeResult.completion_state`` (converge.py:3317). REPORT-ONLY: its sole in-Detective consumer is
+    ``banner_headline`` (cli.py:2125 ``_completeness_verdict``, cli.py:2389 ``_final_banner_status``), both
+    guarded by ``result.complete``. ``complete`` / ``standing`` / ``basis_action`` / admission do NOT read it.
+    ``unknown`` renders as the calm residue-first ``◦`` banner (bd3c5d8)."""
+    raise NotImplementedError
+
+
+@tag(seam="other", role="emit")
+def banner_headline(converge_result: Any, completion_state: str) -> str:
+    """The terminal consumer of ``completion_state``: ``cli._completeness_verdict`` (cli.py:2087, via
+    ``_format_converge`` cli.py:2829) and ``cli._final_banner_status`` (cli.py:2258, via ``_final_banner``
+    cli.py:2232). Text only; no gate, no exit code, no admission reads this."""
+    raise NotImplementedError
+
+
+@tag(seam="crosses", role="derive")
+def redundant_tests(kill_relation: Any, proof_coverage: dict, static_subsumed: frozenset) -> tuple:
+    """``minimize.redundant_2axis(matrix, lines, subsumed_ids=...)`` (minimize.py:204; converge.py:3176,
+    2746; audit.py:1273). Daefd0b: every test with an obligation in the FULL matrix, minus the GREEDY
+    two-axis cover (``minimal_cover_2axis``) taken over the HONEST matrix (``static_subsumed`` excluded), so
+    a test whose only kills are subsumed mutants is redundant. Empty when kill_relation.standing !=
+    "full_matrix". CROSSES as ``ConvergeResult.redundant_tests`` (converge.py:3328). It is the complement of
+    the GREEDY cover, while ``minimal_test_count`` is the EXACT cover: they can still disagree (a logged
+    slice-6 item). Consumer in Uroboros: none found."""
+    raise NotImplementedError
+
+
+@tag(seam="internal", role="derive")
+def exact_cover(kill_relation: Any, proof_coverage: dict, static_subsumed: frozenset) -> tuple:
+    """``minimize.exact_minimal_cover_2axis(matrix, lines, subsumed_ids, budget=20_000)`` -> ``(cover, exactness)``
+    (minimize.py:159; converge.py:3184). The EXACT minimum two-axis cover over the honest universe (slice 3
+    Task D). Its upper bound is the greedy ``minimal_cover_2axis`` over the honest matrix. ``exactness`` is
+    ``"exact"`` or ``"bounded"`` (budget spent: the cover returned is the greedy upper bound). The cover SET stays
+    in-process; only its length and the exactness cross. ``minimal_cover_2axis`` (minimize.py:133, GREEDY, "NOT
+    the smallest such set") now backs only this upper bound, ``redundant_2axis``, ``needed_candidates`` and
+    audit (audit.py:1273). Not run when kill_relation.standing != "full_matrix"."""
+    raise NotImplementedError
+
+
+@tag(seam="crosses", role="derive")
+def minimal_test_count(exact_cover: tuple) -> int:
+    """``None if minimal is None else len(minimal)`` (converge.py:3330): the EXACT minimum (or the greedy upper
+    bound when bounded) cover size. CROSSES. Uroboros reads it as sigma-hat (harness/sigma.py), gated on
+    ``cover_standing == "full_matrix"`` AND ``cover_exactness == "exact"`` (sigma.py:296-341)."""
+    raise NotImplementedError
+
+
+@tag(seam="crosses", role="derive")
+def cover_exactness(exact_cover: tuple) -> str:
+    """``ConvergeResult.cover_exactness`` (converge.py:490, set at 3333): ``"exact"`` | ``"bounded"`` | ``""``
+    (no full-matrix cover). CROSSES. Uroboros reads it at sigma.py:196, 305-314, 341: ``bounded``/absent is
+    ``bounded_cover``, not sigma."""
     raise NotImplementedError
 
 
@@ -193,10 +245,12 @@ def converge_result(
     missing_lines: tuple,
     redundant_tests: tuple,
     minimal_test_count: int,
+    cover_exactness: str,
+    completion_state: str,
     cover_standing: str,
     function_basis: Any,
 ) -> Any:
-    """``converge.ConvergeResult`` (converge.py:416; built converge.py:3231). ``cli._run_converge`` emits
+    """``converge.ConvergeResult`` (converge.py:416; built converge.py:~3300). ``cli._run_converge`` emits
     ``asdict(result)`` (cli.py:12172)."""
     raise NotImplementedError
 
@@ -264,32 +318,11 @@ def load_bearing_tests(scope_map: Any) -> tuple:
     raise NotImplementedError
 
 
-@tag(seam="internal", role="orphan", orphan="true")
-def coverage_by_test(kill_relation: Any) -> dict:
-    """``minimize.coverage_by_test`` (minimize.py:27). Production callers: ``minimal_cover`` and
-    ``redundant_tests`` (1-axis), both unused in production. Live consumers: tests only."""
-    raise NotImplementedError
-
-
-@tag(seam="internal", role="orphan", orphan="true")
-def minimal_cover_1axis(coverage_by_test: dict) -> set:
-    """``minimize.minimal_cover`` (minimize.py:36; GREEDY). Zero production callers (Serena: references
-    are ``redundant_tests`` in minimize.py and tests/test_minimize_native.py only). Superseded by
-    ``minimal_cover_2axis``. A spec that assumed this was the live exact minimum named a dead greedy."""
-    raise NotImplementedError
-
-
-@tag(seam="internal", role="orphan", orphan="true")
-def redundant_tests_1axis(coverage_by_test: dict, minimal_cover_1axis: set) -> set:
-    """``minimize.redundant_tests`` (minimize.py:146). Zero production callers."""
-    raise NotImplementedError
-
-
 @tag(seam="internal", role="derive")
-def needed_candidates(kill_relation: Any, proof_coverage: dict, redundant_tests: tuple) -> set:
-    """``minimize.needed_candidates`` (minimize.py:208; greedy over the candidates only). Called from
-    audit.py:1478 (``_removal_needs``), i.e. the ``audit``/suite-edit verb, not converge. Not part of the
-    converge seam."""
+def needed_candidates(kill_relation: Any, proof_coverage: dict, redundant_tests: tuple, static_subsumed: frozenset) -> set:
+    """``minimize.needed_candidates`` (minimize.py:222; greedy over the candidates only). Called from
+    audit.py:1491 (``_removal_needs``) over the HONEST matrix (audit.py:1486-1488, daefd0b), i.e. the
+    ``audit``/suite-edit verb, not converge. Not part of the converge seam."""
     raise NotImplementedError
 
 
