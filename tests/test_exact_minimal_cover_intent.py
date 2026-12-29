@@ -7,15 +7,23 @@ that cost (thesis section 5). The section 5 table makes the gap concrete: A dete
 (sigma = 2). The honest universe (section 13) also excludes a kill obligation whose mutant Wesker
 proved statically subsumed. Line obligations are unchanged by that exclusion.
 
-Hand-written from the spec, not converged: `exact_minimal_cover_2axis` returns a collection (ruling K5).
+Hand-written from the spec, not converged: `exact_minimal_cover_2axis` and `redundant_2axis` return
+collections (ruling K5). The deletion proposal reads the same honest universe as the cover (slice 3
+completion; the last section).
 """
 
 from __future__ import annotations
 
+import random
 from dataclasses import asdict
 
 from Detective.converge import ConvergeResult
-from Detective.minimize import exact_minimal_cover_2axis, minimal_cover_2axis
+from Detective.minimize import (
+    exact_minimal_cover_2axis,
+    minimal_cover_2axis,
+    needed_candidates,
+    redundant_2axis,
+)
 
 # The section 5 relation as the spec states it: obligation -> the tests that kill it.
 SECTION_5 = {
@@ -174,3 +182,140 @@ def test_converge_result_declares_cover_exactness_empty_by_default_and_emits_it(
     assert ConvergeResult(**base).cover_exactness == ""
     assert asdict(ConvergeResult(**base))["cover_exactness"] == ""
     assert asdict(ConvergeResult(**base, cover_exactness="bounded"))["cover_exactness"] == "bounded"
+
+
+# ── the deletion proposal reads the same honest universe (slice 3 completion) ─────
+
+
+def _tests_with_an_obligation(kill_matrix, line_coverage):
+    """Every test the FULL relation names with a kill, or with at least one covered line."""
+    killers = {test for tests in kill_matrix.values() for test in tests}
+    owners = {test for test, lines in line_coverage.items() if lines}
+    return killers | owners
+
+
+def test_a_test_whose_only_kill_is_a_subsumed_mutant_is_proposed_for_deletion():
+    cover, _ = exact_minimal_cover_2axis({**HONEST, **DEAD}, NO_LINES, frozenset({"M7_ggg"}))
+    assert "D" not in cover  # sigma(R) never counted that obligation, and does not now
+    assert redundant_2axis({**HONEST, **DEAD}, NO_LINES, frozenset({"M7_ggg"})) == {"D"}
+
+
+def test_without_the_subsumed_marking_that_test_is_kept_for_its_mutant():
+    assert redundant_2axis({**HONEST, **DEAD}, NO_LINES, NONE_SUBSUMED) == set()
+    assert redundant_2axis({**HONEST, **DEAD}, NO_LINES) == set()
+
+
+def test_a_subsumed_only_test_covering_a_line_no_kept_test_covers_is_not_redundant():
+    assert redundant_2axis({**HONEST, **DEAD}, {"D": [9]}, frozenset({"M7_ggg"})) == set()
+
+
+def test_a_subsumed_only_test_is_redundant_once_a_kept_test_covers_its_line():
+    assert redundant_2axis({**HONEST, **DEAD}, {"A": [9], "D": [9]}, frozenset({"M7_ggg"})) == {"D"}
+
+
+def test_the_subsumed_id_matches_the_whole_id_never_a_prefix():
+    assert redundant_2axis({**HONEST, **DEAD}, NO_LINES, frozenset({"M7"})) == set()
+
+
+def test_a_subsumed_id_that_names_no_mutant_changes_nothing():
+    km = {"M1_aaa: a": ["A", "B"], "M2_bbb: c": ["A", "B"], "M3_ccc: e": ["B"]}
+    assert redundant_2axis(km, NO_LINES) == {"A"}
+    assert redundant_2axis(km, NO_LINES, frozenset({"ZZZ"})) == {"A"}
+
+
+def test_an_empty_subsumed_set_gives_the_redundant_set_of_the_whole_matrix_as_before():
+    """The regression guard: over random relations, with the empty set passed or not, the proposal is the
+    universe minus the cover of the whole matrix, the formula it has always been."""
+    rng = random.Random(54)
+    for _ in range(300):
+        tests = [f"t{j}" for j in range(rng.randint(1, 4))]
+        mutants = [f"M{i}: d{i}" for i in range(rng.randint(0, 5))]
+        matrix = {m: rng.sample(tests, rng.randint(0, len(tests))) for m in mutants}
+        lines = {t: sorted(rng.sample([1, 2, 3], rng.randint(0, 3))) for t in tests}
+        before = _tests_with_an_obligation(matrix, lines) - minimal_cover_2axis(matrix, lines)
+        assert redundant_2axis(matrix, lines) == before
+        assert redundant_2axis(matrix, lines, NONE_SUBSUMED) == before
+
+
+def test_dropping_the_proposal_never_unkills_an_honest_mutant_or_uncovers_a_line():
+    """Exhaustive over 3 tests x 3 mutants (the last one subsumed) and every line ownership of 2 lines: the
+    proposed set, dropped, leaves every honest killed mutant killed and every covered line covered."""
+    tests = ["t.py::a", "t.py::b", "t.py::c"]
+    mutants = ["M0_x: d", "M1_y: d", "M2_z: d"]
+    subsumed = frozenset({"M2_z"})
+    checked = 0
+    for bits in range(2 ** (len(tests) * len(mutants))):
+        matrix = {
+            m: [t for ti, t in enumerate(tests) if bits >> (mi * len(tests) + ti) & 1]
+            for mi, m in enumerate(mutants)
+        }
+        for owners in range(4 ** len(tests)):
+            lines = {
+                t: [ln for li, ln in enumerate((1, 2)) if owners >> (2 * ti + li) & 1]
+                for ti, t in enumerate(tests)
+            }
+            dropped = redundant_2axis(matrix, lines, subsumed)
+            for mutant, killers in matrix.items():
+                if mutant.split(": ", 1)[0] not in subsumed and killers:
+                    assert set(killers) - dropped, (matrix, lines, dropped)
+            for line in {ln for lns in lines.values() for ln in lns}:
+                assert {t for t, lns in lines.items() if line in lns} - dropped, (matrix, lines, dropped)
+            checked += 1
+    assert checked == 512 * 64
+
+
+def _random_relation(rng):
+    """A seeded random kill matrix over keys "M<i>_x: d<i>" and random line ownership of up to three lines."""
+    tests = [f"t{j}" for j in range(rng.randint(1, 4))]
+    matrix = {
+        f"M{i}_x: d{i}": rng.sample(tests, rng.randint(0, len(tests))) for i in range(rng.randint(0, 5))
+    }
+    lines = {t: sorted(rng.sample([1, 2, 3], rng.randint(0, 3))) for t in tests}
+    return matrix, lines
+
+
+def _random_subsumed(rng, matrix):
+    return frozenset(key.split(": ", 1)[0] for key in matrix if rng.random() < 0.4)
+
+
+def _honest(matrix, subsumed):
+    return {key: tests for key, tests in matrix.items() if key.split(": ", 1)[0] not in subsumed}
+
+
+def test_the_greedy_count_and_the_proposal_never_name_one_test_twice_over_the_honest_universe():
+    rng = random.Random(29)
+    for _ in range(300):
+        matrix, lines = _random_relation(rng)
+        subsumed = _random_subsumed(rng, matrix)
+        honest = _honest(matrix, subsumed)
+        cover = minimal_cover_2axis(honest, lines)
+        assert cover.isdisjoint(redundant_2axis(matrix, lines, subsumed))
+        assert cover <= _tests_with_an_obligation(honest, lines)
+
+
+def test_deleting_the_whole_proposal_or_any_one_of_it_needs_nothing_over_the_honest_universe():
+    rng = random.Random(30)
+    for _ in range(300):
+        matrix, lines = _random_relation(rng)
+        subsumed = _random_subsumed(rng, matrix)
+        honest = _honest(matrix, subsumed)
+        proposed = redundant_2axis(matrix, lines, subsumed)
+        assert needed_candidates(honest, lines, proposed) == set()
+        for test in proposed:
+            assert needed_candidates(honest, lines, {test}) == set()
+
+
+def test_an_empty_subsumed_set_changes_neither_the_greedy_count_nor_the_need():
+    rng = random.Random(31)
+    for _ in range(300):
+        matrix, lines = _random_relation(rng)
+        candidates = {t for t in _tests_with_an_obligation(matrix, lines) if rng.random() < 0.5}
+        honest = _honest(matrix, NONE_SUBSUMED)
+        assert minimal_cover_2axis(honest, lines) == minimal_cover_2axis(matrix, lines)
+        assert needed_candidates(honest, lines, candidates) == needed_candidates(matrix, lines, candidates)
+
+
+def test_a_candidate_that_kills_only_a_subsumed_mutant_is_needed_only_over_the_full_matrix():
+    full = {**HONEST, **DEAD}
+    assert needed_candidates(full, NO_LINES, {"D"}) == {"D"}
+    assert needed_candidates(_honest(full, frozenset({"M7_ggg"})), NO_LINES, {"D"}) == set()

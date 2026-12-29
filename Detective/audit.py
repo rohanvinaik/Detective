@@ -1263,8 +1263,15 @@ def audit_suite(
             proof_coverage,
             foreign_generated_test_names(os.path.abspath(project_root), result.function_key),
         )
-        redundant = redundant_2axis(own_matrix, own_lines)
-        minimal = minimal_cover_2axis(own_matrix, own_lines)
+        # The HONEST universe (slice 3 completion): a statically subsumed mutant is not a kill obligation
+        # (Rohan, 2026-12-29). The proposal and the greedy count read it alike, so no test is both minimal
+        # and proposed for deletion.
+        subsumed_ids = frozenset(getattr(result, "static_subsumed", None) or {})
+        honest = {
+            key: tests for key, tests in own_matrix.items() if key.split(": ", 1)[0] not in subsumed_ids
+        }
+        redundant = redundant_2axis(own_matrix, own_lines, subsumed_ids=subsumed_ids)
+        minimal = minimal_cover_2axis(honest, own_lines)
     _basis = function_basis(
         result,
         validity,
@@ -1473,10 +1480,16 @@ def _removal_needs(result, candidates: set[str], root: str) -> RemovalEvidence:
         return RemovalEvidence("unverified", cut_reasons=(relation.standing,))
     # Need is relative to the tests that STAY: every non-candidate stays, so a candidate is needed only for
     # what no staying test discharges (`needed_candidates`). The candidates are named in the relation's own
-    # spellings, since a test arrives as a nodeid or as `legacy:<origin>::<name>`.
+    # spellings, since a test arrives as a nodeid or as `legacy:<origin>::<name>`. Need is read over the
+    # HONEST universe (slice 3 completion): a candidate that kills only statically subsumed mutants is needed
+    # for none of them, so it is never proposed for deletion and then refused as needed.
+    subsumed_ids = frozenset(getattr(result, "static_subsumed", None) or {})
+    honest = {
+        key: tests for key, tests in relation.matrix.items() if key.split(": ", 1)[0] not in subsumed_ids
+    }
     in_relation = set(_obligations_by_test(relation.matrix, result.line_coverage))
     needed = needed_candidates(
-        relation.matrix,
+        honest,
         result.line_coverage,
         {name for name in in_relation if _test_identity(name, root) in wanted_ids},
     )

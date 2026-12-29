@@ -2741,7 +2741,16 @@ def _converge_impl(
         # matched and `drop` was ALWAYS empty — the minimization below existed, announced itself
         # in a `say(...)`, and had not run since the identity moved. Measured: converge shipped 23
         # tests where 8 carry the whole certificate, and its own audit flagged 16 one command later.
-        _redundant = redundant_2axis(own_matrix, own_lines) if _relation.standing == "full_matrix" else set()
+        # The HONEST universe, as the exact cover reads it (slice 3 completion): see minimize.redundant_2axis.
+        _redundant = (
+            redundant_2axis(
+                own_matrix,
+                own_lines,
+                subsumed_ids=frozenset(getattr(final_result, "static_subsumed", None) or {}),
+            )
+            if _relation.standing == "full_matrix"
+            else set()
+        )
         # KEYED BY property_identity, because that is what `accumulated` is keyed by. It used to
         # collect `assertion_code`, which the filter below then looked up among identity keys —
         # two different key spaces, so the drop silently shrank to whatever coincided. Measured:
@@ -3162,7 +3171,13 @@ def _converge_impl(
     _relation = kill_relation_of(final_result, _validity.admits_certificate)
     cover_exactness = ""
     if _relation.standing == "full_matrix":
-        redundant = redundant_2axis(_relation.matrix, proof_coverage)
+        # The deletion proposal reads the SAME honest universe as the exact cover below (slice 3 completion):
+        # a test whose only kills are statically subsumed mutants is proposed for deletion.
+        redundant = redundant_2axis(
+            _relation.matrix,
+            proof_coverage,
+            subsumed_ids=frozenset(getattr(final_result, "static_subsumed", None) or {}),
+        )
         # The minimum cover over the HONEST universe (slice 3 Task D, §13): Wesker's statically subsumed
         # mutant ids are not obligations. A missing or empty `static_subsumed` (an older engine) reads as
         # the empty set.

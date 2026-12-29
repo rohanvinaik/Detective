@@ -340,6 +340,80 @@ def test_an_engine_scan_that_was_not_whole_leaves_the_cover_unestablished_not_fi
     assert a.redundant_tests == () and a.minimal_test_count is None
 
 
+def test_the_audit_proposes_deleting_a_test_whose_only_kill_is_a_statically_subsumed_mutant(
+    monkeypatch, tmp_path
+):
+    """The audit's deletion proposal reads the honest universe the exact cover reads (slice 3 completion). The
+    subsumed mutant's id is not a kill obligation, so the test that kills only it is proposed; without the
+    marking the same suite keeps it, because that mutant forces it into the cover."""
+    # A proposal names the target's file for its removal read, so the module must exist once it is non-empty.
+    (tmp_path / "m.py").write_text("def f(x):\n    return x\n", encoding="utf-8")
+    relation = {"M1_aaa: a": [POS], "M7_ggg: m -> n": [DUP]}
+    lines = {POS: [1], DUP: [1]}
+    proposed = {}
+    for marked in (False, True):
+        subsumed = {"M7_ggg": "dead_region"} if marked else {}
+        monkeypatch.setattr(
+            audit_mod,
+            "profile",
+            lambda *a, _subsumed=subsumed, **k: _result(
+                relation, lines, executable_lines=[1], static_subsumed=_subsumed, **_asked(relation)
+            ),
+        )
+        monkeypatch.setattr(audit_mod, "classify_survivors", lambda *a, **k: _trivial_report())
+        proposed[marked] = audit_suite("m.py", "f", str(tmp_path)).redundant_tests
+    assert proposed == {False: (), True: (DUP,)}
+
+
+def test_the_audit_minimal_suite_excludes_a_subsumed_only_test_and_never_meets_the_proposal(
+    monkeypatch, tmp_path
+):
+    """The audit's greedy count reads the honest universe too (slice 3 completion): a test that kills only a
+    statically subsumed mutant is not in the minimal suite. The proposal is the complement of that same cover,
+    so audit never names one test as both."""
+    (tmp_path / "m.py").write_text("def f(x):\n    return x\n", encoding="utf-8")
+    relation = {"M1_aaa: a": [POS], "M7_ggg: m -> n": [DUP]}
+    lines = {POS: [1], DUP: [1]}
+    real_cover = audit_mod.minimal_cover_2axis
+    covers: list[set[str]] = []
+
+    def recording_cover(kill_matrix, line_coverage):
+        cover = real_cover(kill_matrix, line_coverage)
+        covers.append(cover)
+        return cover
+
+    monkeypatch.setattr(audit_mod, "minimal_cover_2axis", recording_cover)
+    monkeypatch.setattr(audit_mod, "classify_survivors", lambda *a, **k: _trivial_report())
+    for marked, cover, proposed in (({}, {POS, DUP}, ()), ({"M7_ggg": "dead_region"}, {POS}, (DUP,))):
+        covers.clear()
+        monkeypatch.setattr(
+            audit_mod,
+            "profile",
+            lambda *a, _subsumed=marked, **k: _result(
+                relation, lines, executable_lines=[1], static_subsumed=_subsumed, **_asked(relation)
+            ),
+        )
+        a = audit_suite("m.py", "f", str(tmp_path))
+        assert covers == [cover]
+        assert (a.minimal_test_count, a.redundant_tests) == (len(cover), proposed)
+        assert set(a.redundant_tests).isdisjoint(cover)
+
+
+def test_the_removal_need_of_a_subsumed_only_test_agrees_with_the_proposal(tmp_path):
+    """Need is read over the honest universe too (slice 3 completion): a test that kills only a statically
+    subsumed mutant is needed for none, so audit never proposes its deletion and then refuses it as needed."""
+    relation = {"M1_aaa: a": [POS], "M7_ggg: m -> n": [DUP]}
+    lines = {POS: [1], DUP: [1]}
+    marked = _result(
+        relation, lines, executable_lines=[1], static_subsumed={"M7_ggg": "dead_region"}, **_asked(relation)
+    )
+    unmarked = _result(relation, lines, executable_lines=[1], **_asked(relation))
+    evidence = audit_mod._removal_needs(marked, {DUP}, str(tmp_path))
+    assert (evidence.state, evidence.needed) == ("redundant", frozenset())
+    evidence = audit_mod._removal_needs(unmarked, {DUP}, str(tmp_path))
+    assert (evidence.state, evidence.needed) == ("needed", frozenset({DUP}))
+
+
 def test_the_basis_names_what_a_test_kills_only_from_the_full_relation():
     pr = _result({"mid1: d": [POS]}, {POS: [1], DUP: [1]}, executable_lines=[1])
     pr.killed_records = [{"mutant_id": "mid1"}]
@@ -373,6 +447,22 @@ def test_converge_asks_every_profile_that_feeds_a_cover_for_the_relation():
     assert feeding == 5
     assert source.count("full_matrix=True") == feeding
     assert not hasattr(converge_mod, "kill_relation_for")  # one derivation: `audit.kill_relation_of`
+
+
+def test_every_site_that_proposes_deletes_or_counts_reads_the_static_subsumed_ids_the_cover_reads():
+    """Converge's two deletion proposals and its exact cover, and audit's proposal, greedy count and removal
+    need, all read `static_subsumed` (slice 3 completion; Rohan, 2026-12-29: excluded from the kill
+    obligations, generally). A site that dropped it would count or propose a test the honest universe
+    keeps."""
+    import inspect
+
+    converge_source = inspect.getsource(importlib.import_module("Detective.converge"))
+    audit_source = inspect.getsource(audit_mod)
+    assert converge_source.count("redundant_2axis(") == 2
+    assert converge_source.count('getattr(final_result, "static_subsumed", None)') == 3
+    assert audit_source.count("redundant_2axis(") == 1
+    assert audit_source.count('getattr(result, "static_subsumed", None)') == 2
+    assert audit_source.count("needed_candidates(") == 1
 
 
 # --- need, relative to the tests that stay -----------------------------------------------------------------

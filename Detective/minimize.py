@@ -201,13 +201,22 @@ def exact_minimal_cover_2axis(
     return set(upper), "exact"
 
 
-def redundant_2axis(kill_matrix: dict[str, list[str]], line_coverage: dict[str, list[int]]) -> set[str]:
+def redundant_2axis(
+    kill_matrix: dict[str, list[str]],
+    line_coverage: dict[str, list[int]],
+    subsumed_ids: frozenset[str] = frozenset(),
+) -> set[str]:
     """Tests outside the two-axis minimal cover — redundant for BOTH kills and
     lines. This is the set to PROPOSE for deletion (never auto-delete): every test
-    here kills no mutant and covers no line that the kept set does not already."""
-    return set(_obligations_by_test(kill_matrix, line_coverage)) - minimal_cover_2axis(
-        kill_matrix, line_coverage
-    )
+    here kills no kill obligation and covers no line that the kept set does not already.
+
+    The cover is taken over the HONEST universe, as `exact_minimal_cover_2axis` takes it (slice 3
+    completion): a mutant whose id (``key.split(": ", 1)[0]``) is in ``subsumed_ids`` is not a kill
+    obligation. The candidates are every test with an obligation in the FULL matrix, so a test whose
+    only kills are subsumed mutants is outside the cover and is proposed here. With the empty default
+    the honest matrix is the whole matrix, and the result is the one this function always gave."""
+    honest = {key: tests for key, tests in kill_matrix.items() if key.split(": ", 1)[0] not in subsumed_ids}
+    return set(_obligations_by_test(kill_matrix, line_coverage)) - minimal_cover_2axis(honest, line_coverage)
 
 
 def needed_candidates(
