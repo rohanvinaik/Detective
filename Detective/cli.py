@@ -2127,8 +2127,8 @@ def _completeness_verdict(result, *, flag_offered: bool = True) -> str:
         # history-dependent ones included. The residual clauses below carry the crash-only and
         # history-dependent disclosures, so no modulo suffix is added on this surface.
         return (
-            f"? UNKNOWN — every killable mutant killed and line-complete, but {candidate} "
-            "candidate-equivalent survivor(s) unproven (no distinguishing input found) — "
+            f"◦ {candidate} candidate-equivalent survivor(s) unproven (no distinguishing input found); "
+            "every killable mutant killed and line-complete — "
             + "; ".join(_residual_verdict_clauses(rep, candidate, crash_only, flag_offered))
         )
     if candidate == 0 and crash_only == 0:
@@ -2391,7 +2391,10 @@ def _final_banner_status(result) -> str:
         suffix = ""
         if crash_only:
             suffix = f" · modulo {crash_only} crash-only value gap{'s' if crash_only != 1 else ''}"
-        head = f"? UNKNOWN (operator universe · {unknown_count} candidate-equivalent unproven{proven})"
+        head = (
+            f"◦ {unknown_count} candidate-equivalent unproven "
+            f"(operator universe · every killable killed{proven})"
+        )
         status = head + suffix
     elif result.complete and cand == 0 and crash_only == 0 and history == 0:
         status = f"✓ COMPLETE (operator universe{proven})"

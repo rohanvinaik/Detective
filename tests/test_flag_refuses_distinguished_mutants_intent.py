@@ -447,8 +447,8 @@ def interval(tmp_path_factory):
     project = _project(tmp_path_factory.mktemp("interval"), "p", INTERVAL, INTERVAL_TEST, "m")
     run = _cli(project, "converge", "m.py::interval")
     assert (
-        "? UNKNOWN (operator universe · 8 candidate-equivalent unproven) · modulo 2 crash-only value gaps"
-        in run.stdout
+        "◦ 8 candidate-equivalent unproven (operator universe · every killable killed) "
+        "· modulo 2 crash-only value gaps" in run.stdout
     ), run.stdout + run.stderr
     return project
 

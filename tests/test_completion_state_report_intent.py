@@ -84,7 +84,8 @@ def test_a_candidate_equivalent_only_run_stays_admittable_modulo() -> None:
 def test_the_banner_prints_the_unknown_headline_for_an_unknown_run() -> None:
     verdict = _completeness_verdict(_candidate_only_result(state="unknown"))
     assert verdict.startswith(
-        "? UNKNOWN — every killable mutant killed and line-complete, but 1 candidate-equivalent survivor(s)"
+        "◦ 1 candidate-equivalent survivor(s) unproven (no distinguishing input found); "
+        "every killable mutant killed and line-complete"
     )
     assert "no distinguishing input found" in verdict
     assert not verdict.startswith("✓")
@@ -161,8 +162,8 @@ def test_the_full_report_headline_leaves_crash_only_to_the_clauses() -> None:
     )
     verdict = _completeness_verdict(result)
     assert verdict.startswith(
-        "? UNKNOWN — every killable mutant killed and line-complete, but 1 candidate-equivalent survivor(s) "
-        "unproven (no distinguishing input found) — "
+        "◦ 1 candidate-equivalent survivor(s) unproven (no distinguishing input found); "
+        "every killable mutant killed and line-complete — "
     )
     assert "· modulo" not in verdict
     assert verdict.count("crash-only value gap") == 1
@@ -194,6 +195,6 @@ def test_the_full_report_headline_counts_history_dependent_inside_the_unknown() 
         completion_state="unknown",
     )
     assert _completeness_verdict(result).startswith(
-        "? UNKNOWN — every killable mutant killed and line-complete, but 1 candidate-equivalent survivor(s) "
-        "unproven (no distinguishing input found) — 1 history-dependent"
+        "◦ 1 candidate-equivalent survivor(s) unproven (no distinguishing input found); "
+        "every killable mutant killed and line-complete — 1 history-dependent"
     )

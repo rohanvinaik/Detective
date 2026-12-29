@@ -80,7 +80,7 @@ def test_banner_unknown_for_unproven_equivalent():
     # A candidate-equivalent-only run is UNKNOWN, never "✓ COMPLETE … modulo" (slice 4 Task D4).
     rep = SurvivorReport((_equiv(),), ())
     b = _final_banner(_cr(final_survivors=1, killed=9, survivor_report=rep, completion_state="unknown"))
-    assert "? UNKNOWN (operator universe · 1 candidate-equivalent unproven)" in b
+    assert "◦ 1 candidate-equivalent unproven (operator universe · every killable killed)" in b
     assert "✓ COMPLETE" not in b
     assert "9/10 killed" in b
 
@@ -91,7 +91,8 @@ def test_banner_unknown_names_crash_only_as_modulo():
     rep = SurvivorReport((_equiv(), _crash_only()), ())
     b = _final_banner(_cr(final_survivors=2, killed=8, survivor_report=rep, completion_state="unknown"))
     assert (
-        "? UNKNOWN (operator universe · 1 candidate-equivalent unproven) · modulo 1 crash-only value gap" in b
+        "◦ 1 candidate-equivalent unproven (operator universe · every killable killed) "
+        "· modulo 1 crash-only value gap" in b
     )
     assert "✓ COMPLETE" not in b
 
@@ -104,7 +105,7 @@ def test_banner_unknown_counts_history_dependent_inside_the_unknown():
     )
     rep = SurvivorReport((hist,), ())
     b = _final_banner(_cr(final_survivors=1, killed=9, survivor_report=rep, completion_state="unknown"))
-    assert "? UNKNOWN (operator universe · 1 candidate-equivalent unproven)" in b
+    assert "◦ 1 candidate-equivalent unproven (operator universe · every killable killed)" in b
     assert "· modulo" not in b
 
 
