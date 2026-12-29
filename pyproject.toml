@@ -154,24 +154,24 @@ Repository = "https://github.com/rohanvinaik/Detective"
 # indistinguishable from one that does not work (S11).
 dev = ["pytest>=7", "pytest-cov>=4", "ruff==0.16.7", "numpy>=1.24"]
 
-# CI / uv-dev ONLY — resolve Wesker from the GitHub main branch, not PyPI. Detective and Wesker are
-# a co-developed pair whose changes land together; the PUBLISHED PyPI Wesker lags main, so a `uv sync`
-# against the declared floor installs a Wesker that predates the features Detective's integration
-# tests exercise, and CI goes red on green code. A `tool.uv.sources` entry is uv-only dev metadata:
-# it does NOT enter the built wheel — the published `dependencies` above are what a
-# `pip install detective-spec` consumer resolves, so that consumer is unaffected. Local dev is also
-# unaffected: it resolves the pair through PYTHONPATH, which precedes any installed package.
+# Wesker resolves from the LOCAL CHECKOUT beside this repo (`../Wesker`), editable — NOT a pinned
+# commit and NOT a published version (Rohan, 2026-12-29: the trio runs on local checkouts, not a
+# commit or a published version). Detective and Wesker are a co-developed trio (with Uroboros) whose
+# changes land together, so the checkout IS the real code. A version/commit pin drifts from it: a
+# Wesker shape change with no version bump served a stale verdict cache (the 2026-12-29 incident), and
+# the earlier git-main source meant a `detective` run without PYTHONPATH fell back to a stale installed
+# Wesker. The editable path removes that fallback — the local code wins whether or not PYTHONPATH is set.
+# CI checks out Wesker beside Detective (ci.yml) so `../Wesker` resolves there too; both dev and CI run
+# a CHECKOUT, never a pinned install.
 #
-# This comment used to RESTATE the floor ("stays `Wesker>=0.11.2`"), and by the time anyone read it
-# the pin above had moved twice — to 1.0.0, then to 1.1.0 — while the comment went on asserting a
-# version no longer written anywhere else in the file. Same one-fact-two-homes drift the dynamic
-# `version` field exists to prevent; the floor has ONE home, which is the `dependencies` list above.
-#
-# The "does not enter the wheel" claim is checked, not assumed: the built METADATA declares
-# a plain Wesker version spec with no direct reference. A leaked git URL is the one thing PyPI
-# rejects outright, so it is worth re-checking whenever this block changes.
+# A `tool.uv.sources` entry is uv-only dev metadata: it does NOT enter the built wheel — the published
+# `dependencies` above (`Wesker>=1.2.2`) are what a `pip install detective-spec` consumer resolves, so
+# that consumer is unaffected. The floor has ONE home, the `dependencies` list. The "does not enter the
+# wheel" claim is checked, not assumed: the built METADATA must declare a plain Wesker version spec with
+# no path or git URL — re-check it whenever this block changes (a leaked path or git URL is the one
+# thing PyPI rejects outright).
 [tool.uv.sources]
-Wesker = { git = "https://github.com/rohanvinaik/Wesker.git", branch = "main" }
+Wesker = { path = "../Wesker", editable = true }
 
 # The project's interpreter is a uv-MANAGED CPython, never whatever else is active (EP-C4). Measured
 # 2026-09-26: with conda's base environment active, uv resolved the `.python-version` pin to conda's
