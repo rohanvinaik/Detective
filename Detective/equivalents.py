@@ -132,6 +132,32 @@ def flag_verdict(flags: dict[str, EquivalenceFlag], func_key: str, diff: str) ->
     return flag.verdict if flag is not None else ""
 
 
+def authored_verdict(
+    operator: str, authored_fence_ops: tuple[str, ...], equivalence_ops: tuple[str, ...]
+) -> str:
+    """The verdict a contract's AUTHORED declaration gives a survivor, by operator (5.1-U2a, pure — pinned).
+
+    The authored set is keyed by the mutation OPERATOR (the catalog key on the survivor record), not by the
+    mutation diff, so a declared fence or equivalence stays in force when the code is re-written and the diff
+    changes. ``operator`` is the survivor's ``operator``; a μ⁺ survivor carries ``""``. Returns a named code,
+    never a bool:
+
+    * ``"fence"``      — the operator is an authored fence (an authored must-not, as :func:`flag_verdict`'s
+      ``fence``). An operator listed in both tuples resolves here: a must-not is never suppressed.
+    * ``"equivalent"`` — the operator is an authored equivalence and no fence names it (as
+      :func:`flag_verdict`'s ``equivalent``).
+    * ``""``           — no authored declaration names the operator.
+
+    Precedence against :func:`flag_verdict` belongs to the caller, which tries this first. A killable survivor
+    is unaffected: :func:`contract_disposition` returns ``killable`` before it reads any verdict.
+    """
+    if operator in authored_fence_ops:
+        return "fence"
+    if operator in equivalence_ops:
+        return "equivalent"
+    return ""
+
+
 def contract_disposition(
     buildable: bool,
     killable: bool,

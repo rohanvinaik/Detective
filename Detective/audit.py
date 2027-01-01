@@ -1005,6 +1005,7 @@ def audit_suite(
     progress: Callable[[int, int, float], None] | None = None,
     trace_progress: Callable[[int, int, float], None] | None = None,
     two_sign: bool = False,
+    authored: dict[str, dict[str, tuple[str, ...]]] | None = None,
 ) -> SuiteAudit:
     """Assess the function's existing suite on both completeness axes.
 
@@ -1119,7 +1120,9 @@ def audit_suite(
         # mutants it witness-searches, and a one-sign regeneration has no OUTPUT (μ⁻) ids — so under
         # `--two-sign` every surviving negative DOF read "un-buildable" and fell to `unclassified`
         # instead of surfacing in killable_gaps, which is what the two-sign audit exists to gate on.
-        report = classify_survivors(file, function, project_root, profile_result=result, two_sign=two_sign)
+        report = classify_survivors(
+            file, function, project_root, profile_result=result, two_sign=two_sign, authored=authored
+        )
         # `load_failed` is read DIRECTLY (#95): `SurvivorReport` declares it, so a rename fails here and
         # lands in the conservative fallback below (every survivor a gap), never in a clean verdict. A
         # test double must carry it, as it must carry every field this block reads. So are the report's

@@ -33,9 +33,7 @@ from hamilton.function_modifiers import tag
 
 
 @tag(seam="internal", role="measure")
-def profiling_result(
-    target_file: str, target_function: str, project_root: str, two_sign: bool
-) -> Any:
+def profiling_result(target_file: str, target_function: str, project_root: str, two_sign: bool) -> Any:
     """Wesker ``ProfilingResult`` from ``engine.profile(..., full_matrix=True)`` (engine.py:1116; called
     from converge.py ``_converge_impl`` and audit.py:``audit_profile``). Carries the first-killer
     ``kill_matrix``, the per-test ``kill_relation`` (Wesker engine.py:711), line coverage, the mutant
@@ -319,7 +317,9 @@ def load_bearing_tests(scope_map: Any) -> tuple:
 
 
 @tag(seam="internal", role="derive")
-def needed_candidates(kill_relation: Any, proof_coverage: dict, redundant_tests: tuple, static_subsumed: frozenset) -> set:
+def needed_candidates(
+    kill_relation: Any, proof_coverage: dict, redundant_tests: tuple, static_subsumed: frozenset
+) -> set:
     """``minimize.needed_candidates`` (minimize.py:222; greedy over the candidates only). Called from
     audit.py:1491 (``_removal_needs``) over the HONEST matrix (audit.py:1486-1488, daefd0b), i.e. the
     ``audit``/suite-edit verb, not converge. Not part of the converge seam."""
@@ -339,8 +339,10 @@ if __name__ == "__main__":
     print(f"{'node':28} {'seam':9} {'role':8} consumers")
     for name, n in sorted(nodes.items()):
         t = n.tags
-        used_by = sorted(m for m, x in nodes.items() if name in (x.required_dependencies | x.optional_dependencies))
-        print(f"{name:28} {t.get('seam','-'):9} {t.get('role','-'):8} {used_by}")
+        used_by = sorted(
+            m for m, x in nodes.items() if name in (x.required_dependencies | x.optional_dependencies)
+        )
+        print(f"{name:28} {t.get('seam', '-'):9} {t.get('role', '-'):8} {used_by}")
     print("\nTERMINALS (no in-graph consumer):", sorted(n for n in nodes if n not in consumed))
     print("TAGGED ORPHANS:", sorted(n for n, x in nodes.items() if x.tags.get("orphan") == "true"))
     print("INPUTS:", sorted(d for d in consumed if d not in nodes))

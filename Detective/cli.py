@@ -8827,6 +8827,44 @@ def _parse_supplied_inputs(raw: list[str], ns: dict | None = None) -> list[tuple
     return out
 
 
+def _parse_authored(path: str) -> dict[str, dict[str, tuple[str, ...]]]:
+    """Read ``--authored FILE``: the contract's declared fences and equivalences, keyed by qualname (5.1-U2a).
+
+    The file is JSON, ``{qualname: {"authored_fences": [operator, ...], "equivalences": [operator, ...]}}``.
+    It is parsed the way ``--input`` is: a file that cannot be read as JSON, or whose shape is not that, is a
+    usage refusal and is never read as an empty declaration. A key an entry leaves out declares nothing. A
+    declared list must hold non-empty operator strings only. A bare string would be matched one character at
+    a time by the membership test that reads it, and an empty operator is the one a μ⁺ survivor carries, so a
+    blank would match every such survivor.
+    """
+    try:
+        with open(path, encoding="utf-8") as fh:
+            raw = json.load(fh)
+    except (OSError, ValueError) as exc:
+        raise Refusal(f"detective: --authored {path}: not readable as JSON ({exc})", "usage_error") from None
+    if not isinstance(raw, dict):
+        raise Refusal(
+            f"detective: --authored {path}: the top level must be an object keyed by qualname", "usage_error"
+        )
+    declared: dict[str, dict[str, tuple[str, ...]]] = {}
+    for qualname, entry in raw.items():
+        if not isinstance(entry, dict):
+            raise Refusal(f"detective: --authored {path}: {qualname!r} must map to an object", "usage_error")
+        declared[qualname] = {}
+        for key in ("authored_fences", "equivalences"):
+            if key not in entry:
+                continue
+            operators = entry[key]
+            if not isinstance(operators, list) or not all(isinstance(op, str) and op for op in operators):
+                raise Refusal(
+                    f"detective: --authored {path}: {qualname!r}.{key} must be a list of "
+                    "non-empty operator strings",
+                    "usage_error",
+                )
+            declared[qualname][key] = tuple(operators)
+    return declared
+
+
 def _engine_version() -> str:
     """`Wesker X.Y.Z` — the engine actually imported, for `--version`.
 
@@ -9152,6 +9190,16 @@ def _build_parser() -> argparse.ArgumentParser:
                 "tells you which of the two applies; it never asks for an --input it will refuse.",
             )
             p.add_argument(
+                "--authored",
+                metavar="FILE",
+                default=None,
+                help="the contract's authored fences and equivalences, as JSON "
+                '{"<qualname>": {"authored_fences": [operator, ...], "equivalences": [operator, ...]}}. '
+                "A witness-less μ⁻ survivor whose operator is listed is reported as an authored fence, or "
+                "suppressed as manually equivalent; a killable survivor keeps its witness and is unaffected. "
+                "The file is read as given; without this flag nothing is authored.",
+            )
+            p.add_argument(
                 "--clock",
                 type=float,
                 metavar="EPOCH",
@@ -9199,6 +9247,16 @@ def _build_parser() -> argparse.ArgumentParser:
                 "no `✓ COMPLETE`, and decompose will not treat it as a preservation proof.",
             )
         if name == "audit":
+            p.add_argument(
+                "--authored",
+                metavar="FILE",
+                default=None,
+                help="the contract's authored fences and equivalences, as JSON "
+                '{"<qualname>": {"authored_fences": [operator, ...], "equivalences": [operator, ...]}}. '
+                "A witness-less μ⁻ survivor whose operator is listed is reported as an authored fence, or "
+                "suppressed as manually equivalent; a killable survivor keeps its witness and is unaffected. "
+                "The file is read as given; without this flag nothing is authored.",
+            )
             p.add_argument(
                 "--remove",
                 action="store_true",
@@ -10066,6 +10124,10 @@ def _record_invocation(args, exit_code, refusal: str, started: float) -> None:
             "inputs": _L.file_digest(os.path.join(root, _STATE_DIR, "inputs.json")),
             "equivalents": _L.file_digest(os.path.join(root, _STATE_DIR, "equivalents.json")),
         }
+        # The authored file (5.1-U2a) is digested only when given: a changed authored set then reads as
+        # changed ground, and an invocation without it keeps the state it always recorded.
+        if getattr(args, "authored", None):
+            state["authored"] = _L.file_digest(args.authored)
         _escalate_suite_digest(root, write_dir, verb, target, ledger_args, state)
         record = {
             "v": _L.LEDGER_SCHEMA,
@@ -11578,6 +11640,7 @@ def _run_audit(args, file, function) -> int:
     # Tier 0 first (issue #52): the ~0s static read, streamed the instant the file parses, so
     # audit shows a grounded first line immediately instead of a dead terminal — then the trace
     # (tier 1) and mutation (tier 2) heartbeats follow, each carrying its own warrant.
+    authored = _parse_authored(args.authored) if getattr(args, "authored", None) else None
     _print_tier0_static(file, function, args.project_root)
     report = audit_suite(
         file,
@@ -11586,6 +11649,7 @@ def _run_audit(args, file, function) -> int:
         progress=_stream_progress(function),
         trace_progress=_stream_trace_progress(function),
         two_sign=getattr(args, "two_sign", False),
+        authored=authored,
     )
     # THE GATE (B-exit): `--check`, `--check-strict` and `--remove` are GATING verbs, and their exit is the
     # table's code over EVERY cause the audit observed — the measurement's cut reasons (0.18: a collection
@@ -12125,6 +12189,7 @@ def _run_converge(args, file, function) -> int:
         if getattr(args, "input", None)
         else None
     )
+    authored = _parse_authored(args.authored) if getattr(args, "authored", None) else None
     from .capabilities import parse_env
 
     try:
@@ -12157,6 +12222,7 @@ def _run_converge(args, file, function) -> int:
         isolated=getattr(args, "isolated", False),
         progress=_stream_progress(function),
         notify=_notify_stderr,
+        authored=authored,
     )
     # THE DECISION, computed once, here, where the handler holds the result — and its outcome recorded
     # here, once per invocation, whatever the channel: `--json`, the terse page, `--full`, and the stale

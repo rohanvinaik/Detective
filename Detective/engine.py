@@ -3573,6 +3573,7 @@ def classify_survivors(
     profile_result: ProfilingResult | None = None,
     include_shaped: bool = True,
     two_sign: bool = False,
+    authored: dict[str, dict[str, tuple[str, ...]]] | None = None,
 ) -> SurvivorReport:
     """Classify each surviving mutant as killable (with a distinguishing witness),
     equivalent-candidate, or unclassified — by running the original against the
@@ -3588,6 +3589,12 @@ def classify_survivors(
     ``unclassified``; when the integer inputs don't *exercise* the function (it
     takes strings, or it's a method needing ``self``) the whole run is unclassified
     with a ``note``, because a verdict there would be a false "equivalent".
+
+    ``authored`` is the contract's declared fences and equivalences, keyed by qualname:
+    ``{qualname: {"authored_fences": (operator, ...), "equivalences": (operator, ...)}}``. It is
+    consulted before the flag store, by operator: a survivor whose operator is a declared fence is
+    reported as an authored fence, one whose operator is a declared equivalence as manually
+    equivalent. A killable survivor keeps its witness and is unaffected.
     """
     root = os.path.abspath(project_root)
     full = file if os.path.isabs(file) else os.path.join(root, file)
@@ -3642,14 +3649,31 @@ def classify_survivors(
     # mutation diff, which embeds the code, so a flag applies only to the exact
     # version it was made on. A flagged survivor is treated as equivalent UNLESS a
     # real distinguishing witness is found (proof outranks the flag).
-    from .equivalents import contract_disposition, contradicting_fact, flag_verdict, load_flags
+    from .equivalents import (
+        authored_verdict,
+        contract_disposition,
+        contradicting_fact,
+        flag_verdict,
+        load_flags,
+    )
 
     flags = load_flags(root)
     func_key = f"{os.path.relpath(full, root)}::{qualname}"
+    # The contract's authored declaration for THIS function (5.1-U2a), looked up by qualname as the file
+    # is keyed. No entry declares nothing: both tuples are empty, and `authored_verdict` answers "" for
+    # every survivor.
+    _authored_entry = (authored or {}).get(qualname, {})
+    _authored_fences = tuple(_authored_entry.get("authored_fences", ()))
+    _authored_equivs = tuple(_authored_entry.get("equivalences", ()))
 
     def _fv(rec: dict) -> str:
-        # The recorded flag verdict ("" / "equivalent" / "fence") for this exact mutation. A `fence`
-        # is an authored MUST-NOT (Def. 12.1 `invalid`), NEVER collapsed into "equivalent" (Q8).
+        # The authored declaration is the source, keyed by the survivor's OPERATOR, and it is consulted
+        # first: it is NOT gated by the flag store being empty. Then the recorded flag verdict ("" /
+        # "equivalent" / "fence"), keyed by the exact mutation diff. A `fence` is an authored MUST-NOT
+        # (Def. 12.1 `invalid`), NEVER collapsed into "equivalent" (Q8).
+        _authored = authored_verdict(rec.get("operator") or "", _authored_fences, _authored_equivs)
+        if _authored:
+            return _authored
         return flag_verdict(flags, func_key, rec.get("diff_summary", "")) if flags else ""
 
     def _sign_of(rec: dict) -> dict[str, str]:

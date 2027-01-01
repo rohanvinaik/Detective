@@ -603,6 +603,16 @@
     "refusal": "",
     "standing": "complete"
   },
+  "Detective/equivalents.py::authored_verdict": {
+    "cut_reasons": [],
+    "function_digest": "444fcf4b3c0d5a15",
+    "modulo": {
+      "candidate_equivalent": [],
+      "crash_class": []
+    },
+    "refusal": "",
+    "standing": "complete"
+  },
   "Detective/exits.py::exit_code": {
     "cut_reasons": [],
     "function_digest": "c28ca5495e02da8e",

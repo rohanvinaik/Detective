@@ -1959,6 +1959,7 @@ def converge(
     isolated: bool = False,
     progress: Callable[[int, int, float], None] | None = None,
     notify: Callable[[str], None] | None = None,
+    authored: dict[str, dict[str, tuple[str, ...]]] | None = None,
 ) -> ConvergeResult:
     """Converge, with the consumer target's stdout contained off the report channel.
 
@@ -1990,6 +1991,7 @@ def converge(
             isolated=isolated,
             progress=progress,
             notify=notify,
+            authored=authored,
         )
     result = replace(result, stdout_bytes=_sink.bytes_written) if _sink.bytes_written else result
     # §14.1 — record the terminal verdict per (target, definition): the certificate a static reader
@@ -2113,6 +2115,7 @@ def _converge_impl(
     isolated: bool = False,
     progress: Callable[[int, int, float], None] | None = None,
     notify: Callable[[str], None] | None = None,
+    authored: dict[str, dict[str, tuple[str, ...]]] | None = None,
 ) -> ConvergeResult:
     """Iterate diagnose→synthesize-sound→write→re-profile until ceiling or floor.
 
@@ -2551,6 +2554,7 @@ def _converge_impl(
             receiver_factory=_rf,
             include_shaped=include_shaped,
             two_sign=two_sign,
+            authored=authored,
         )
         witnessed = False
         n_witnessed = 0
@@ -2972,6 +2976,7 @@ def _converge_impl(
                 receiver_factory=_rf,
                 include_shaped=include_shaped,
                 two_sign=two_sign,
+                authored=authored,
             )
         except MonitoringUnavailable:
             # Observation refusals invalidate this run; the CLI owns their named outcomes.
